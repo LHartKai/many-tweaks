@@ -21,7 +21,6 @@ Many Tweaks is designed as one package with independently managed features. User
 - Custom ApplicationV2 settings window grouped by feature category.
 - Independent Boolean settings for each registered feature.
 - Portuguese (Brazilian) and English localizations, checked for missing keys.
-- Chat timestamp tooltip as the first end-to-end feature example.
 - GitHub Actions validation and automated lifecycle tests.
 
 All registered features are disabled by default. Open **Configure Features** in the Many Tweaks module settings to enable them.
@@ -63,6 +62,19 @@ Register new features in `scripts/features/index.js`. A feature must not registe
 
 Use `requiresReload: true` only when the feature cannot safely apply changes immediately. Its changed preference is saved, but runtime activation or deactivation is deferred until the next session initialization.
 
+## Current features
+
+| Category | Feature | Default |
+| --- | --- | --- |
+| Tweaks | Chat Message Date and Time Tooltip | Off |
+| Tweaks | Click Anywhere to Close Main Menu | Off |
+
+### Click Anywhere to Close Main Menu
+
+When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu. The listener runs during the click event's bubbling phase, so the clicked control's own action can run first. Right-clicks and clicks made while the menu is not rendered are ignored.
+
+The feature uses the public `ui.menu.rendered` state and `ui.menu.close()` method. It installs one document-level listener while enabled and removes that exact listener when disabled. It does not replace or intercept Foundry's Escape-key behavior.
+
 ## Development
 
 Clone the repository into a folder named `many-tweaks` inside Foundry's `Data/modules` directory:
@@ -80,13 +92,7 @@ npm run validate
 npm test
 ```
 
-Validation checks manifest paths, JSON files, translation-key coverage, and JavaScript syntax. The test suite covers feature registration, default-off behavior, activation, deactivation, reload-required behavior, and initialization idempotency. GitHub Actions runs both commands for pushes and pull requests targeting `main`.
-
-## Current feature
-
-| Category | Feature | Default |
-| --- | --- | --- |
-| Tweaks | Chat Message Date and Time Tooltip | Off |
+Validation checks manifest paths, JSON files, translation-key coverage, and JavaScript syntax. The test suite covers feature registration, default-off behavior, activation, deactivation, reload-required behavior, initialization idempotency, and the main-menu click behavior. GitHub Actions runs both commands for pushes and pull requests targeting `main`.
 
 ## Planned feature groups
 

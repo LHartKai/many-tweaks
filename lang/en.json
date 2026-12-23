@@ -43,6 +43,10 @@
       "ChatTimeTooltip": {
         "Name": "Chat Message Date and Time Tooltip",
         "Hint": "Shows the full date and time when hovering over a chat message timestamp."
+      },
+      "ClickAnywhereCloseMainMenu": {
+        "Name": "Click Anywhere to Close Main Menu",
+        "Hint": "Closes the Main Menu when you click anywhere on the screen, without requiring the Escape key."
       }
     }
   }

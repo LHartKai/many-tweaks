@@ -43,6 +43,10 @@
       "ChatTimeTooltip": {
         "Name": "Tooltip de data e horário no Chat",
         "Hint": "Mostra a data e o horário completos da mensagem ao passar o mouse sobre seu horário."
+      },
+      "ClickAnywhereCloseMainMenu": {
+        "Name": "Fechar Menu Principal ao Clicar na Tela",
+        "Hint": "Fecha o Menu Principal ao clicar em qualquer lugar da tela, sem precisar pressionar ESC."
       }
     }
   }

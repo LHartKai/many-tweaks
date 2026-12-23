@@ -7,4 +7,5 @@
 - Added the feature registry, lifecycle manager, compatibility check, and logger.
 - Added Portuguese (Brazilian) and English localization.
 - Added the Chat timestamp tooltip as the first opt-in feature.
-- Added static validation, automated feature manager tests, and GitHub Actions.
+- Added Click Anywhere to Close Main Menu as an independently configurable feature.
+- Added static validation, automated feature tests, and GitHub Actions.
