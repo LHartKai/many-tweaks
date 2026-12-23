@@ -1058,7 +1058,10 @@ describe("Batch Select — directory root destinations", () => {
     const { getDirectoryDropTarget } = await import("../scripts/features/tweaks/batch-select.js");
     const button = {
       nodeType: 1,
-      closest: (selector) => selector === "button, input, textarea, select, a, .directory-item" ? button : null
+      closest: (selector) => (
+        selector === "button, input, textarea, select, a"
+        || selector === "button, input, textarea, select, a, .directory-item"
+      ) ? button : null
     };
     const root = {
       contains: (element) => element === button,
