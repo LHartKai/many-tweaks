@@ -313,7 +313,7 @@ describe("Added Module Information — feature lifecycle", () => {
       id: "alpha",
       relationships: { requires: [{ id: "missing" }] }
     }];
-    globalThis.game.modules = modules;
+    globalThis.game = { modules };
     const application = new moduleManagerClass();
     application.element = root;
     hookCallbacks.get("renderApplicationV2")(application, root);
