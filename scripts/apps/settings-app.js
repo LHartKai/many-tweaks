@@ -65,7 +65,12 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
     for (const feature of featureManager.getFeatures()) {
       if (!groupedFeatures.has(feature.category)) groupedFeatures.set(feature.category, []);
 
-      const enabled = game.settings.get(MODULE_ID, feature.settingKey) === true;
+      let enabled = false;
+      try {
+        enabled = game.settings.get(MODULE_ID, feature.settingKey) === true;
+      } catch (error) {
+        logger.warn(`Could not read setting for feature "${feature.id}" while rendering settings.`, error);
+      }
       if (enabled) enabledFeatureCount += 1;
 
       const canConfigure = feature.scope !== "world" || game.user.isGM;

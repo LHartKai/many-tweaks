@@ -119,10 +119,18 @@ function getJournalDocument(application) {
 }
 
 export function getCurrentJournalPageId(sheet) {
-  const visiblePage = [...(sheet?.pagesInView ?? [])]
+  const currentPageId = sheet?.pageId;
+  if (typeof currentPageId === "string" && currentPageId.length > 0) return currentPageId;
+  const visiblePages = [...(sheet?.pagesInView ?? [])];
+  const activePage = visiblePages.find((element) =>
+    element?.classList?.contains?.("active")
+    || element?.classList?.contains?.("is-active")
+    || element?.getAttribute?.("aria-current") === "page"
+  );
+  const candidates = activePage ? [activePage, ...visiblePages] : visiblePages;
+  return candidates
     .map((element) => element?.dataset?.pageId ?? element?.getAttribute?.("data-page-id"))
-    .find((pageId) => typeof pageId === "string" && pageId.length > 0);
-  return visiblePage ?? sheet?.pageId ?? null;
+    .find((pageId) => typeof pageId === "string" && pageId.length > 0) ?? null;
 }
 
 export function isJournalEligibleForSharing(journal, {
@@ -245,6 +253,8 @@ export async function shareJournalPage({
     }
   }
 
+  if (typeof showPage !== "function") throw new TypeError("A player handout delivery function is required.");
+
   const existingSharedPage = findLinkedHandoutPage(
     playersJournal, sourceJournal.id, sourcePage.id, "shared"
   );
@@ -287,7 +297,8 @@ export async function shareJournalPage({
   }
 
   try {
-    await showPage(sharedPage);
+    const delivered = await showPage(sharedPage);
+    if (delivered === false) throw new Error("The handout was not delivered to any eligible players.");
   } catch (error) {
     if (createdArchivePage) {
       const archivePage = findLinkedHandoutPage(
@@ -328,7 +339,9 @@ function notifyError(error) {
       ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingSourcePage"
       : error?.message === "The archive Journal is not configured."
         ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal"
-        : "MANY_TWEAKS.OneJournalHandout.Errors.ShareFailed";
+        : error?.message === "The handout was not delivered to any eligible players."
+          ? "MANY_TWEAKS.OneJournalHandout.Errors.NoEligiblePlayers"
+          : "MANY_TWEAKS.OneJournalHandout.Errors.ShareFailed";
   ui.notifications.error(localize(key, "The handout could not be shared."));
 }
 
@@ -370,6 +383,13 @@ async function handleShareAction(sheet, logger) {
   try {
     const excludedUserIds = game.settings.get(MODULE_ID, SETTINGS.EXCLUDED_USERS) ?? [];
     const recipients = getEligiblePlayerIds(game.users, excludedUserIds);
+    if (recipients.length === 0) {
+      ui.notifications.warn(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.NoEligiblePlayers",
+        "No eligible players are available to receive this handout."
+      ));
+      return;
+    }
     const result = await shareJournalPage({
       sourceJournal,
       sourcePage,
@@ -449,17 +469,25 @@ export const oneJournalHandout = Object.freeze({
   hint: "MANY_TWEAKS.Features.OneJournalHandout.Hint",
   registerSettings: registerOneJournalHandoutSettings,
 
-  enable({ logger } = {}) {
-    const v2Hook = Hooks.on("getHeaderControlsJournalEntrySheet", (application, controls) => {
+  enable({ logger, addCleanup } = {}) {
+    const hookIds = [];
+    const cleanup = () => {
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
+    };
+    addCleanup?.(cleanup);
+
+    const v2Hook = Hooks.on("getHeaderControlsApplicationV2", (application, controls) => {
+      if (!getJournalDocument(application)) return;
       addV2ShareButton(application, controls, logger);
     });
+    hookIds.push(["getHeaderControlsApplicationV2", v2Hook]);
+
     const v1Hook = Hooks.on("getJournalSheetHeaderButtons", (sheet, buttons) => {
       addV1ShareButton(sheet, buttons, logger);
     });
+    hookIds.push(["getJournalSheetHeaderButtons", v1Hook]);
 
-    return () => {
-      Hooks.off("getHeaderControlsJournalEntrySheet", v2Hook);
-      Hooks.off("getJournalSheetHeaderButtons", v1Hook);
-    };
+    return cleanup;
   }
 });

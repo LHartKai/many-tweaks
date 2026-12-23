@@ -91,11 +91,17 @@ export class FeatureManager {
   #activate(feature) {
     if (this.#active.has(feature.id)) return;
 
+    const rollbackCleanups = [];
     const context = Object.freeze({
       moduleId: MODULE_ID,
       featureId: feature.id,
       settingKey: feature.settingKey,
-      logger
+      logger,
+      addCleanup: (cleanup) => {
+        if (typeof cleanup !== "function") throw new TypeError("A registered activation cleanup must be a function.");
+        rollbackCleanups.push(cleanup);
+        return cleanup;
+      }
     });
 
     try {
@@ -118,6 +124,19 @@ export class FeatureManager {
       this.#active.set(feature.id, cleanup ?? null);
       logger.info(`Enabled: ${feature.id}`);
     } catch (error) {
+      for (const rollback of rollbackCleanups.reverse()) {
+        try {
+          const result = rollback();
+          if (result && typeof result.then === "function") {
+            Promise.resolve(result).catch((cleanupError) => {
+              logger.error(`Async rollback rejected for feature "${feature.id}".`, cleanupError);
+            });
+            logger.error(`Rollback for feature "${feature.id}" must be synchronous.`);
+          }
+        } catch (cleanupError) {
+          logger.error(`Could not roll back partial activation of feature "${feature.id}".`, cleanupError);
+        }
+      }
       logger.error(`Failed to enable feature "${feature.id}".`, error);
     }
   }
@@ -141,10 +160,9 @@ export class FeatureManager {
       }
 
       logger.info(`Disabled: ${feature.id}`);
-    } catch (error) {
-      logger.error(`Failed to clean up feature "${feature.id}".`, error);
-    } finally {
       this.#active.delete(feature.id);
+    } catch (error) {
+      logger.error(`Failed to clean up feature "${feature.id}". It remains marked active.`, error);
     }
   }
 }

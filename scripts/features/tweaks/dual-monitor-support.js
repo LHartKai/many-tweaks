@@ -91,7 +91,8 @@ export function shouldAutoPositionApplication({
   side
 } = {}) {
   if (hasFrame !== true || !VALID_SIDES.has(side) || side === "none") return false;
-  return !options?.left && !previousPosition?.left;
+  if (options && Object.hasOwn(options, "left") && options.left !== undefined && options.left !== null) return false;
+  return previousPosition?.left === undefined || previousPosition?.left === null || previousPosition.left === 0;
 }
 
 function getApplicationViewportWidth(application) {

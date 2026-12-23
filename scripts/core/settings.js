@@ -4,26 +4,37 @@ import { ManyTweaksSettingsApp } from "../apps/settings-app.js";
 
 export function registerSettings() {
   for (const feature of featureManager.getFeatures()) {
-    feature.registerSettings?.();
-
-    game.settings.register(MODULE_ID, feature.settingKey, {
-      name: feature.name,
-      hint: feature.hint,
-      scope: feature.scope,
-      config: false,
-      type: Boolean,
-      default: feature.defaultEnabled,
-      requiresReload: feature.requiresReload,
-      onChange: (enabled) => featureManager.onSettingChanged(feature.id, enabled)
-    });
+    try {
+      feature.registerSettings?.();
+    } catch (error) {
+      console.error(`[Many Tweaks] Could not register additional settings for "${feature.id}".`, error);
+    }
+    try {
+      game.settings.register(MODULE_ID, feature.settingKey, {
+        name: feature.name,
+        hint: feature.hint,
+        scope: feature.scope,
+        config: false,
+        type: Boolean,
+        default: feature.defaultEnabled,
+        requiresReload: feature.requiresReload,
+        onChange: (enabled) => featureManager.onSettingChanged(feature.id, enabled)
+      });
+    } catch (error) {
+      console.error(`[Many Tweaks] Could not register the toggle for "${feature.id}".`, error);
+    }
   }
 
-  game.settings.registerMenu(MODULE_ID, "settings", {
-    name: "MANY_TWEAKS.Settings.MenuName",
-    label: "MANY_TWEAKS.Settings.MenuLabel",
-    hint: "MANY_TWEAKS.Settings.MenuHint",
-    icon: "fa-solid fa-sliders",
-    type: ManyTweaksSettingsApp,
-    restricted: false
-  });
+  try {
+    game.settings.registerMenu(MODULE_ID, "settings", {
+      name: "MANY_TWEAKS.Settings.MenuName",
+      label: "MANY_TWEAKS.Settings.MenuLabel",
+      hint: "MANY_TWEAKS.Settings.MenuHint",
+      icon: "fa-solid fa-sliders",
+      type: ManyTweaksSettingsApp,
+      restricted: false
+    });
+  } catch (error) {
+    console.error("[Many Tweaks] Could not register the main settings menu.", error);
+  }
 }
