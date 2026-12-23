@@ -209,11 +209,15 @@ export const folderClearing = Object.freeze({
   name: "MANY_TWEAKS.Features.FolderClearing.Name",
   hint: "MANY_TWEAKS.Features.FolderClearing.Hint",
 
-  enable({ logger } = {}) {
-    const hookId = Hooks.on("getFolderContextOptions", (application, entries) => {
+  enable({ logger, addCleanup } = {}) {
+    let hookId = null;
+    const cleanup = () => {
+      if (hookId !== null) Hooks.off("getFolderContextOptions", hookId);
+    };
+    addCleanup?.(cleanup);
+    hookId = Hooks.on("getFolderContextOptions", (application, entries) => {
       addFolderClearingContextOption(application, entries, logger);
     });
-
-    return () => Hooks.off("getFolderContextOptions", hookId);
+    return cleanup;
   }
 });

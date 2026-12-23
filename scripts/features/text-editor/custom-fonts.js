@@ -21,7 +21,16 @@ export function openNativeFontConfig() {
     return false;
   }
 
-  new FontConfig().render(true);
+  const application = new FontConfig();
+  const rendered = application.render(true);
+  if (rendered && typeof rendered.then === "function") {
+    rendered.catch((error) => {
+      globalThis.console?.error?.("Many Tweaks | Could not open the Foundry Font Config.", error);
+      globalThis.ui?.notifications?.error?.(
+        localize("MANY_TWEAKS.Features.CustomFonts.FontManagerUnavailable", "The Foundry font manager could not be opened.")
+      );
+    });
+  }
   return true;
 }
 
@@ -55,11 +64,15 @@ export const customFonts = Object.freeze({
   requiresReload: false,
   name: "MANY_TWEAKS.Features.CustomFonts.Name",
   hint: "MANY_TWEAKS.Features.CustomFonts.Hint",
-  enable() {
-    const dropdownHook = Hooks.on("getProseMirrorMenuDropDowns", (_menu, config) => {
+  enable({ addCleanup } = {}) {
+    let dropdownHook = null;
+    const cleanup = () => {
+      if (dropdownHook !== null) Hooks.off("getProseMirrorMenuDropDowns", dropdownHook);
+    };
+    addCleanup?.(cleanup);
+    dropdownHook = Hooks.on("getProseMirrorMenuDropDowns", (_menu, config) => {
       addFontManagerEntry(config);
     });
-
-    return () => Hooks.off("getProseMirrorMenuDropDowns", dropdownHook);
+    return cleanup;
   }
 });

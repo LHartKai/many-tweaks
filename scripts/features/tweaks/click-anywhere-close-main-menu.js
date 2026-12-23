@@ -41,7 +41,7 @@ export const clickAnywhereCloseMainMenu = Object.freeze({
   name: "MANY_TWEAKS.Features.ClickAnywhereCloseMainMenu.Name",
   hint: "MANY_TWEAKS.Features.ClickAnywhereCloseMainMenu.Hint",
 
-  enable({ logger } = {}) {
+  enable({ logger, addCleanup } = {}) {
     const menuStateAtClickStart = new WeakMap();
 
     const captureMenuState = (event) => {
@@ -65,12 +65,13 @@ export const clickAnywhereCloseMainMenu = Object.freeze({
     // Capture the pre-click state, then close in the bubble phase so the
     // clicked control's own action can run first. The hotbar menu button can safely open
     // the menu from the same click that previously left it closed.
-    document.addEventListener("click", captureMenuState, true);
-    document.addEventListener("click", handleDocumentClick);
-
-    return () => {
+    const cleanup = () => {
       document.removeEventListener("click", captureMenuState, true);
       document.removeEventListener("click", handleDocumentClick);
     };
+    addCleanup?.(cleanup);
+    document.addEventListener("click", captureMenuState, true);
+    document.addEventListener("click", handleDocumentClick);
+    return cleanup;
   }
 });

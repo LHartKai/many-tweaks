@@ -92,13 +92,15 @@ export const chatTimeTooltip = Object.freeze({
   name: "MANY_TWEAKS.Features.ChatTimeTooltip.Name",
   hint: "MANY_TWEAKS.Features.ChatTimeTooltip.Hint",
 
-  enable() {
-    const hookId = Hooks.on(HOOK_NAME, decorateMessage);
-    decorateExistingMessages();
-
-    return () => {
-      Hooks.off(HOOK_NAME, hookId);
+  enable({ addCleanup } = {}) {
+    let hookId = null;
+    const cleanup = () => {
+      if (hookId !== null) Hooks.off(HOOK_NAME, hookId);
       restoreExistingTooltips();
     };
+    addCleanup?.(cleanup);
+    hookId = Hooks.on(HOOK_NAME, decorateMessage);
+    decorateExistingMessages();
+    return cleanup;
   }
 });

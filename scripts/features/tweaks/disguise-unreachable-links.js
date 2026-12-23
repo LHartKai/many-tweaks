@@ -159,7 +159,7 @@ export const disguiseUnreachableLinksFeature = Object.freeze({
   name: "MANY_TWEAKS.Features.DisguiseUnreachableLinks.Name",
   hint: "MANY_TWEAKS.Features.DisguiseUnreachableLinks.Hint",
 
-  enable({ logger } = {}) {
+  enable({ logger, addCleanup } = {}) {
     // The feature is intended to protect player-facing presentation.
     // GMs can always inspect all linked documents normally.
     if (!game.user || game.user.isGM) return undefined;
@@ -186,15 +186,14 @@ export const disguiseUnreachableLinksFeature = Object.freeze({
       }
     };
 
-    const hookIds = [
-      ["renderApplicationV1", Hooks.on("renderApplicationV1", processRender)],
-      ["renderApplicationV2", Hooks.on("renderApplicationV2", processRender)]
-    ];
-
-    return () => {
-      for (const [hookName, hookId] of hookIds) {
-        Hooks.off(hookName, hookId);
-      }
+    const hookIds = [];
+    const cleanup = () => {
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
     };
+    addCleanup?.(cleanup);
+    hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", processRender)]);
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", processRender)]);
+    return cleanup;
   }
 });
