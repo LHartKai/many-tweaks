@@ -270,32 +270,54 @@ describe("Batch Select — rendering and lifecycle", () => {
 
   it("clears selected rows when the Sidebar changes tabs", () => {
     const listeners = new Map();
-    let tabChange = null;
+    const hooks = new Map();
+    let nextId = 0;
+    const selectedRow = makeRow({ entryId: "actor-1" });
 
     globalThis.document = {
-      addEventListener(name, callback) {
-        listeners.set(name, callback);
+      addEventListener(name, callback, capture) {
+        listeners.set(name, { callback, capture });
       },
-      removeEventListener() {},
+      removeEventListener(name, callback, capture) {
+        const current = listeners.get(name);
+        if (current?.callback === callback && current.capture === capture) listeners.delete(name);
+      },
       querySelectorAll() {
-        return [];
+        return selectedRow.classList.contains("many-tweaks-batch-selected")
+          ? [selectedRow]
+          : [];
       }
     };
     globalThis.Hooks = {
       on(name, callback) {
-        if (name === "changeSidebarTab") tabChange = callback;
-        return name;
+        const id = ++nextId;
+        hooks.set(id, { name, callback });
+        return id;
       },
-      off() {}
+      off(name, id) {
+        if (hooks.get(id)?.name === name) hooks.delete(id);
+      }
     };
 
     const cleanup = batchSelect.enable();
-    assert.equal(typeof tabChange, "function");
+    const clickListener = listeners.get("click").callback;
+    clickListener(makeClick(selectedRow));
 
-    // The hook is installed as the selection reset boundary.
+    assert.equal(
+      selectedRow.classList.contains("many-tweaks-batch-selected"),
+      true
+    );
+
+    const tabChange = [...hooks.values()].find((hook) => hook.name === "changeSidebarTab").callback;
     tabChange({ tabName: "items" });
-    cleanup();
 
-    assert.equal(listeners.has("click"), false);
+    assert.equal(
+      selectedRow.classList.contains("many-tweaks-batch-selected"),
+      false
+    );
+
+    cleanup();
+    assert.equal(listeners.size, 0);
+    assert.equal(hooks.size, 0);
   });
 });
