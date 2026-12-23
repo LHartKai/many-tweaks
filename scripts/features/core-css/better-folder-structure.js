@@ -57,9 +57,10 @@ export const betterFolderStructure = Object.freeze({
   name: "MANY_TWEAKS.Features.BetterFolderStructure.Name",
   hint: "MANY_TWEAKS.Features.BetterFolderStructure.Hint",
   registerSettings: registerBetterFolderStructureSettings,
-  enable() {
+  enable({ addCleanup } = {}) {
     const originalValues = new Map();
     let active = true;
+    let renderHook = null;
     const trackDocument = (targetDocument) => {
       if (!active || !targetDocument?.documentElement?.style || originalValues.has(targetDocument)) return;
       const rootStyle = targetDocument.documentElement.style;
@@ -75,13 +76,9 @@ export const betterFolderStructure = Object.freeze({
       for (const targetDocument of originalValues.keys()) applyToDocument(targetDocument, value);
     };
     activeController = { update };
-    trackDocument(globalThis.document);
-    const renderHook = Hooks.on("renderApplicationV2", (application, element) => {
-      trackDocument(element?.ownerDocument ?? application?.element?.ownerDocument);
-    });
-    return () => {
+    const cleanup = () => {
       active = false;
-      Hooks.off("renderApplicationV2", renderHook);
+      if (renderHook !== null) Hooks.off("renderApplicationV2", renderHook);
       for (const [targetDocument, original] of originalValues) {
         const rootStyle = targetDocument.documentElement.style;
         if (original.value) rootStyle.setProperty(CSS_VARIABLE, original.value, original.priority);
@@ -91,5 +88,11 @@ export const betterFolderStructure = Object.freeze({
       originalValues.clear();
       if (activeController?.update === update) activeController = null;
     };
+    addCleanup?.(cleanup);
+    trackDocument(globalThis.document);
+    renderHook = Hooks.on("renderApplicationV2", (application, element) => {
+      trackDocument(element?.ownerDocument ?? application?.element?.ownerDocument);
+    });
+    return cleanup;
   }
 });

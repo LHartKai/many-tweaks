@@ -240,17 +240,19 @@ export const textEditorLayout = Object.freeze({
   requiresReload: false,
   name: "MANY_TWEAKS.Features.TextEditorLayout.Name",
   hint: "MANY_TWEAKS.Features.TextEditorLayout.Hint",
-  enable() {
-    const dropdownHook = Hooks.on("getProseMirrorMenuDropDowns", (menu, config) => {
-      configureTextEditorDropdowns(menu, config);
-    });
-    const menuItemsHook = Hooks.on("getProseMirrorMenuItems", (_menu, items) => {
-      organizeQuickFormatItems(items);
-    });
-
-    return () => {
-      Hooks.off("getProseMirrorMenuDropDowns", dropdownHook);
-      Hooks.off("getProseMirrorMenuItems", menuItemsHook);
+  enable({ addCleanup } = {}) {
+    const hookIds = [];
+    const cleanup = () => {
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
     };
+    addCleanup?.(cleanup);
+    hookIds.push(["getProseMirrorMenuDropDowns", Hooks.on("getProseMirrorMenuDropDowns", (menu, config) => {
+      configureTextEditorDropdowns(menu, config);
+    })]);
+    hookIds.push(["getProseMirrorMenuItems", Hooks.on("getProseMirrorMenuItems", (_menu, items) => {
+      organizeQuickFormatItems(items);
+    })]);
+    return cleanup;
   }
 });

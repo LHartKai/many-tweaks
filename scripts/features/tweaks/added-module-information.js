@@ -39,9 +39,10 @@ export function analyzeModuleRelationships(source) {
   const dependentsByModule = new Map();
 
   for (const module of modules) {
-    const relationships = Array.isArray(module.relationships?.requires)
-      ? module.relationships.requires
-      : [];
+    const manifestRequires = module.relationships?.requires
+      ?? module.manifest?.relationships?.requires
+      ?? module.metadata?.relationships?.requires;
+    const relationships = Array.isArray(manifestRequires) ? manifestRequires : [];
     const dependencyIds = [...new Set(relationships.map(getRelationshipId).filter(Boolean))];
     requiredByModule.set(module.id, dependencyIds);
 
@@ -64,15 +65,17 @@ export function getDependencyStatus(dependencyId, modulesById) {
 function getPackageId(element) {
   return element?.dataset?.packageId
     ?? element?.dataset?.moduleId
+    ?? element?.dataset?.package
     ?? element?.getAttribute?.("data-package-id")
     ?? element?.getAttribute?.("data-module-id")
+    ?? element?.getAttribute?.("data-package")
     ?? null;
 }
 
 function findPackageRows(root) {
   if (!root?.querySelectorAll) return [];
-  const rows = [...root.querySelectorAll("[data-package-id], [data-module-id]")];
-  if (root.matches?.("[data-package-id], [data-module-id]")) rows.unshift(root);
+  const rows = [...root.querySelectorAll("[data-package-id], [data-module-id], [data-package]")];
+  if (root.matches?.("[data-package-id], [data-module-id], [data-package]")) rows.unshift(root);
   return rows.filter((row) => typeof getPackageId(row) === "string");
 }
 
@@ -325,7 +328,8 @@ export function enhanceModuleManagement(root, sourceModules) {
 function isModuleManagementApplication(application) {
   const ModuleManagement = globalThis.foundry?.applications?.sidebar?.apps?.ModuleManagement;
   if (typeof ModuleManagement === "function" && application instanceof ModuleManagement) return true;
-  return application?.constructor?.name === "ModuleManagement";
+  return application?.constructor?.name === "ModuleManagement"
+    || application?.options?.id === "module-management";
 }
 
 export const addedModuleInformation = Object.freeze({
@@ -336,31 +340,36 @@ export const addedModuleInformation = Object.freeze({
   requiresReload: false,
   name: "MANY_TWEAKS.Features.AddedModuleInformation.Name",
   hint: "MANY_TWEAKS.Features.AddedModuleInformation.Hint",
-  enable() {
+  enable({ addCleanup } = {}) {
     const decoratedApplications = new Map();
+    const hookIds = [];
+    const cleanup = () => {
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
+      for (const entry of decoratedApplications.values()) entry.cleanup();
+      decoratedApplications.clear();
+    };
+    addCleanup?.(cleanup);
 
-    const renderHook = Hooks.on("renderApplicationV2", (application, element) => {
+    const render = (application, element) => {
       if (!isModuleManagementApplication(application)) return;
       const root = element?.querySelectorAll ? element : application?.element;
       if (!root) return;
-
-      decoratedApplications.get(application)?.();
-      const cleanup = enhanceModuleManagement(root, globalThis.game?.modules);
-      decoratedApplications.set(application, cleanup);
-    });
-
-    const closeHook = Hooks.on("closeApplicationV2", (application) => {
-      const cleanup = decoratedApplications.get(application);
-      if (!cleanup) return;
-      cleanup();
-      decoratedApplications.delete(application);
-    });
-
-    return () => {
-      Hooks.off("renderApplicationV2", renderHook);
-      Hooks.off("closeApplicationV2", closeHook);
-      for (const cleanup of decoratedApplications.values()) cleanup();
-      decoratedApplications.clear();
+      const previous = decoratedApplications.get(application);
+      if (previous?.root === root) return;
+      previous?.cleanup();
+      const applicationCleanup = enhanceModuleManagement(root, globalThis.game?.modules);
+      decoratedApplications.set(application, { root, cleanup: applicationCleanup });
     };
+    const close = (application) => {
+      const entry = decoratedApplications.get(application);
+      if (!entry) return;
+      entry.cleanup();
+      decoratedApplications.delete(application);
+    };
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", render)]);
+    hookIds.push(["renderModuleManagement", Hooks.on("renderModuleManagement", render)]);
+    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", close)]);
+    return cleanup;
   }
 });
