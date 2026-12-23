@@ -90,6 +90,12 @@ Choose **None**, **Left**, or **Right** in the Many Tweaks module settings. When
 
 The feature measures the viewport belonging to the application's own document. This supports the Foundry desktop application (which embeds Chromium) as well as browser clients, and avoids using the main renderer's dimensions for a detached ApplicationV2 window. To use the feature across two physical monitors, stretch the main Foundry window across both displays. It does not move native operating-system windows between monitors or detect the physical monitor arrangement.
 
+### Folder Clearing
+
+Right-click a folder in a Foundry sidebar directory and choose **Clear Folder Contents**. The action is available only to the GM and asks for confirmation before deleting any documents. It deletes only documents assigned directly to the selected folder; the folder itself and all nested folders are preserved, including their contents. Empty folders show an informational message, and compendium folders are ignored.
+
+The operation uses the folder's Foundry v14 `documentCollection` and `documentClass.deleteDocuments` APIs. It re-checks which selected documents still belong to the folder after confirmation so a document moved elsewhere while the dialog was open is not deleted.
+
 ### Disguise Unreachable Links
 
 When enabled by the GM, players see links to Actors, Journal Entries, and Journal Entry Pages as ordinary text when they do not have at least `LIMITED` permission on the target. The original link and its icon are removed, but the visible link text is preserved.

@@ -78,6 +78,18 @@
       "DualMonitorSupport": {
         "Name": "Suporte a Dois Monitores",
         "Hint": "Centraliza novos diálogos e popups na metade esquerda ou direita da janela do Foundry. Funciona no navegador e no aplicativo desktop. Para usar as duas telas, deixe a janela do Foundry estendida entre os monitores."
+      },
+      "FolderClearing": {
+        "Name": "Limpar Conteúdo de Pasta",
+        "Hint": "Adiciona uma opção ao menu de contexto das pastas para excluir, após confirmação, os documentos diretamente dentro dela. A pasta e suas subpastas são preservadas.",
+        "ContextMenuLabel": "Limpar conteúdo da pasta",
+        "ConfirmTitle": "Limpar pasta: {{folder}}",
+        "ConfirmMessage": "Esta ação excluirá permanentemente {{count}} documento(s) diretamente dentro de “{{folder}}”.",
+        "ConfirmDetail": "A pasta e todas as subpastas serão mantidas. Os documentos dentro das subpastas não serão excluídos.",
+        "Empty": "Esta pasta não contém documentos diretamente nela.",
+        "Success": "{{count}} documento(s) excluído(s) da pasta “{{folder}}”.",
+        "Failed": "Não foi possível excluir o conteúdo da pasta.",
+        "FolderNotFound": "Não foi possível identificar a pasta selecionada."
       }
     },
     "OneJournalHandout": {

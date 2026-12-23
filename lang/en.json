@@ -78,6 +78,18 @@
       "DualMonitorSupport": {
         "Name": "Dual Monitor Support",
         "Hint": "Centers new dialogs and popups in the left or right half of the Foundry window. Works in both the browser and the desktop application. To use both displays, stretch the Foundry window across the monitors."
+      },
+      "FolderClearing": {
+        "Name": "Folder Clearing",
+        "Hint": "Adds a folder context-menu option to delete, after confirmation, documents directly inside it. The folder and its subfolders are preserved.",
+        "ContextMenuLabel": "Clear Folder Contents",
+        "ConfirmTitle": "Clear folder: {{folder}}",
+        "ConfirmMessage": "This will permanently delete {{count}} document(s) directly inside “{{folder}}”.",
+        "ConfirmDetail": "The folder and all subfolders will be kept. Documents inside subfolders will not be deleted.",
+        "Empty": "This folder has no documents directly inside it.",
+        "Success": "Deleted {{count}} document(s) from “{{folder}}”.",
+        "Failed": "The folder contents could not be deleted.",
+        "FolderNotFound": "Could not identify the selected folder."
       }
     },
     "OneJournalHandout": {
