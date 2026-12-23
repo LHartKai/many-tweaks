@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added Better Thumbnails Display: preserve full images in File Picker and compendium thumbnails, improve Scene compendium previews, and open Scene artwork in Image Popout.
+- Added Better Folder Structure: adjustable visual depth guides for nested Sidebar folders (1–10 px, world setting).
+
 - Added Folder Clearing: a GM-only folder context-menu action that confirms and deletes direct contents while preserving the folder and all subfolders.
 
 - Added Dual Monitor Support for centering new ApplicationV2 dialogs and popups on the left or right half of the current Foundry viewport, including the desktop application.

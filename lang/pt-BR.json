@@ -90,6 +90,21 @@
         "Success": "{{count}} documento(s) excluído(s) da pasta “{{folder}}”.",
         "Failed": "Não foi possível excluir o conteúdo da pasta.",
         "FolderNotFound": "Não foi possível identificar a pasta selecionada."
+      },
+      "BetterThumbnailsDisplay": {
+        "Name": "Miniaturas Aprimoradas",
+        "Hint": "Exibe imagens inteiras nas miniaturas do File Picker e dos compêndios, e oferece uma ação para abrir a arte de cenas de compêndios em uma janela de imagem.",
+        "ViewSceneArtwork": "Visualizar arte da cena",
+        "NoSceneArtwork": "Esta cena não possui uma imagem de fundo para visualizar.",
+        "SceneArtworkFailed": "Não foi possível abrir a arte da cena."
+      },
+      "BetterFolderStructure": {
+        "Name": "Estrutura de Pastas Aprimorada",
+        "Hint": "Adiciona guias visuais à hierarquia de pastas na Sidebar. O espaçamento entre níveis pode ser ajustado nas configurações do módulo.",
+        "Settings": {
+          "Padding": "Espaçamento visual das pastas",
+          "PaddingHint": "Define a largura das guias que indicam a profundidade das pastas na Sidebar. Valores maiores destacam mais os níveis aninhados."
+        }
       }
     },
     "OneJournalHandout": {

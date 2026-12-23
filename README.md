@@ -73,6 +73,8 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Disguise Unreachable Links | Off | World |
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | One Journal Handout | Off | World |
+| Core CSS | Better Thumbnails Display | Off | Client |
+| Core CSS | Better Folder Structure | Off | World |
 
 ### One Journal Handout
 
@@ -91,6 +93,14 @@ When enabled, a primary-button click anywhere in the game interface closes the F
 Choose **None**, **Left**, or **Right** in the Many Tweaks module settings. When a new framed ApplicationV2 dialog or popup is opened without an explicit position, it is centered in the selected half of the Foundry window. Existing and explicitly positioned windows are left alone.
 
 The feature measures the viewport belonging to the application's own document. This supports the Foundry desktop application (which embeds Chromium) as well as browser clients, and avoids using the main renderer's dimensions for a detached ApplicationV2 window. To use the feature across two physical monitors, stretch the main Foundry window across both displays. It does not move native operating-system windows between monitors or detect the physical monitor arrangement.
+
+### Better Thumbnails Display
+
+Image thumbnails in the File Picker and compendium entry lists use `object-fit: contain` so the full image remains visible instead of being cropped to fill a square. Scene compendium entries receive a wider preview area. Each Scene entry also gets a dedicated artwork button that opens its background in Foundry's shareable Image Popout; video backgrounds are converted to a still thumbnail using the Scene thumbnail API. The normal Scene entry action remains unchanged.
+
+### Better Folder Structure
+
+The Sidebar folder tree receives visual depth guides for nested folders. A world setting lets the GM choose the guide spacing from 1 to 10 pixels (default 4 px), following the Directory Padding concept in Monk's Little Details. This affects presentation only; it does not move documents, rename folders, or change folder nesting. The setting updates live and is applied to detached ApplicationV2 windows as well.
 
 ### Folder Clearing
 

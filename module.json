@@ -21,7 +21,8 @@
     "scripts/main.js"
   ],
   "styles": [
-    "styles/many-tweaks.css"
+    "styles/many-tweaks.css",
+    "styles/core-css-tweaks.css"
   ],
   "languages": [
     {

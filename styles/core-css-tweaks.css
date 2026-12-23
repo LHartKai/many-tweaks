@@ -1,0 +1,63 @@
+/* Better Thumbnails Display — preserve the complete source image. */
+body.many-tweaks-better-thumbnails #file-picker .file img,
+body.many-tweaks-better-thumbnails .file-picker .file img,
+body.many-tweaks-better-thumbnails .filepicker .file img,
+body.many-tweaks-better-thumbnails .file-list .file img,
+body.many-tweaks-better-thumbnails .compendium-directory .directory-list .directory-item img,
+body.many-tweaks-better-thumbnails .compendium .directory-list .directory-item img {
+  object-fit: contain !important;
+  object-position: center center;
+}
+
+/* Wide Scene previews and an image-only action beside the normal entry action. */
+body.many-tweaks-better-thumbnails .many-tweaks-scene-entry {
+  position: relative;
+  min-height: 6.5rem;
+}
+
+body.many-tweaks-better-thumbnails .many-tweaks-scene-entry img {
+  display: block;
+  width: 100%;
+  height: 6.5rem;
+  object-fit: contain !important;
+  object-position: center center;
+  background: color-mix(in srgb, var(--color-cool-5, #202020) 24%, transparent);
+}
+
+body.many-tweaks-better-thumbnails .many-tweaks-scene-artwork-button {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  border: 1px solid var(--color-border-light-2);
+  border-radius: 4px;
+  color: var(--color-text-light-1);
+  background: color-mix(in srgb, #000 68%, transparent);
+  cursor: pointer;
+}
+
+body.many-tweaks-better-thumbnails .many-tweaks-scene-artwork-button:hover {
+  color: var(--color-text-highlight);
+  background: color-mix(in srgb, #000 82%, transparent);
+}
+
+/* Better Folder Structure — adjustable depth guides for nested Sidebar folders. */
+body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory {
+  border-left: var(--many-tweaks-folder-padding, 4px) solid color-mix(in srgb, var(--color-border-dark-1) 45%, transparent);
+  border-bottom: var(--many-tweaks-folder-padding, 4px) solid color-mix(in srgb, var(--color-border-dark-1) 24%, transparent);
+  margin-bottom: 0;
+}
+
+body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory .subdirectory {
+  border-left-color: color-mix(in srgb, var(--color-border-light-1) 36%, transparent);
+}
+
+body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory > .directory-item:last-child {
+  border-bottom: 1px solid var(--color-border-dark-1);
+}

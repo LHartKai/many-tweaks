@@ -1,0 +1,133 @@
+const BODY_CLASS = "many-tweaks-better-thumbnails";
+const BUTTON_CLASS = "many-tweaks-scene-artwork-button";
+const BUTTON_ACTION = "many-tweaks-scene-artwork";
+
+function localize(key, fallback) {
+  const value = game.i18n?.localize?.(key);
+  return typeof value === "string" && value !== key ? value : fallback;
+}
+
+export function getSceneBackgroundSource(scene) {
+  const levels = scene?.levels?.contents
+    ?? scene?.levels?.sorted
+    ?? (Array.isArray(scene?.levels) ? scene.levels : []);
+  const candidates = [
+    scene?.initialLevel?.background?.src,
+    scene?.firstLevel?.background?.src,
+    ...levels.map((level) => level?.background?.src),
+    scene?.background?.src,
+    scene?.img
+  ];
+  return candidates.find((source) => typeof source === "string" && source.trim().length > 0)
+    ?? null;
+}
+
+export function isVideoSource(source, videoHelper = foundry.helpers?.media?.VideoHelper) {
+  if (typeof source !== "string" || !source) return false;
+  if (typeof videoHelper?.hasVideoExtension === "function") return videoHelper.hasVideoExtension(source);
+  return /\.(mp4|webm|m4v|ogv)(?:[?#].*)?$/i.test(source);
+}
+
+export async function openSceneArtwork(scene, {
+  ImagePopout = foundry.applications?.apps?.ImagePopout,
+  VideoHelper = foundry.helpers?.media?.VideoHelper
+} = {}) {
+  const background = getSceneBackgroundSource(scene);
+  if (!background) return { status: "missing-image" };
+
+  let src = background;
+  if (isVideoSource(background, VideoHelper)) {
+    if (typeof scene?.createThumbnail !== "function") {
+      throw new Error("Scene.createThumbnail is unavailable for this video background.");
+    }
+    const thumbnail = await scene.createThumbnail({ width: 960, height: 540 });
+    src = thumbnail?.thumb ?? null;
+    if (!src) throw new Error("Foundry could not generate a preview for this Scene video.");
+  }
+
+  if (typeof ImagePopout !== "function") throw new Error("Foundry ImagePopout is unavailable.");
+  const popout = new ImagePopout({
+    src,
+    uuid: scene.uuid,
+    shareable: true,
+    window: { title: scene.name }
+  });
+  await popout.render(true);
+  return { status: "opened", popout, src };
+}
+
+async function handleArtworkClick(application, entryId, event, logger) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  event?.stopImmediatePropagation?.();
+  try {
+    const scene = await application.collection.getDocument(entryId);
+    if (!scene) throw new Error("The selected compendium Scene could not be loaded.");
+    const result = await openSceneArtwork(scene);
+    if (result.status === "missing-image") {
+      ui.notifications.info(localize(
+        "MANY_TWEAKS.Features.BetterThumbnailsDisplay.NoSceneArtwork",
+        "This Scene does not have a background image to preview."
+      ));
+    }
+  } catch (error) {
+    logger?.error?.("Could not open Scene artwork from the compendium.", error);
+    ui.notifications.error(localize(
+      "MANY_TWEAKS.Features.BetterThumbnailsDisplay.SceneArtworkFailed",
+      "The Scene artwork could not be opened."
+    ));
+  }
+}
+
+export function addSceneArtworkButtons(application, element, logger) {
+  if (application?.collection?.documentName !== "Scene") return 0;
+  const root = element?.querySelectorAll ? element : application.element;
+  const rows = root?.querySelectorAll?.(".directory-item[data-entry-id]") ?? [];
+  let added = 0;
+  for (const row of rows) {
+    if (row.querySelector?.(`.${BUTTON_CLASS}`)) continue;
+    const entryId = row.dataset?.entryId ?? row.getAttribute?.("data-entry-id") ?? null;
+    if (!entryId || !row.ownerDocument?.createElement) continue;
+    row.classList?.add("many-tweaks-scene-entry");
+    const button = row.ownerDocument.createElement("button");
+    button.type = "button";
+    button.className = BUTTON_CLASS;
+    button.dataset.action = BUTTON_ACTION;
+    button.title = localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.ViewSceneArtwork", "View Scene artwork");
+    button.setAttribute("aria-label", button.title);
+    button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i>';
+    button.addEventListener("click", (event) => handleArtworkClick(application, entryId, event, logger));
+    row.append(button);
+    added += 1;
+  }
+  return added;
+}
+
+export const betterThumbnailsDisplay = Object.freeze({
+  id: "better-thumbnails-display",
+  category: "coreCss",
+  scope: "client",
+  defaultEnabled: false,
+  requiresReload: false,
+  name: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Name",
+  hint: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Hint",
+  enable({ logger } = {}) {
+    const documents = new Set();
+    const addDocumentClass = (targetDocument) => {
+      if (!targetDocument?.body || documents.has(targetDocument)) return;
+      targetDocument.body.classList.add(BODY_CLASS);
+      documents.add(targetDocument);
+    };
+    addDocumentClass(globalThis.document);
+    const renderHook = Hooks.on("renderApplicationV2", (application, element) => {
+      if (application?.collection?.documentName !== "Scene") return;
+      addDocumentClass(element?.ownerDocument ?? application?.element?.ownerDocument);
+      addSceneArtworkButtons(application, element, logger);
+    });
+    return () => {
+      Hooks.off("renderApplicationV2", renderHook);
+      for (const targetDocument of documents) targetDocument.body?.classList.remove(BODY_CLASS);
+      documents.clear();
+    };
+  }
+});

@@ -90,6 +90,21 @@
         "Success": "Deleted {{count}} document(s) from “{{folder}}”.",
         "Failed": "The folder contents could not be deleted.",
         "FolderNotFound": "Could not identify the selected folder."
+      },
+      "BetterThumbnailsDisplay": {
+        "Name": "Better Thumbnails Display",
+        "Hint": "Shows full images in File Picker and compendium thumbnails, and adds an action to open Scene artwork from Scene compendiums in an image window.",
+        "ViewSceneArtwork": "View Scene artwork",
+        "NoSceneArtwork": "This Scene does not have a background image to preview.",
+        "SceneArtworkFailed": "The Scene artwork could not be opened."
+      },
+      "BetterFolderStructure": {
+        "Name": "Better Folder Structure",
+        "Hint": "Adds visual guides to the folder hierarchy in the Sidebar. The spacing between levels can be adjusted in the module settings.",
+        "Settings": {
+          "Padding": "Folder structure spacing",
+          "PaddingHint": "Sets the width of the guides that indicate folder depth in the Sidebar. Larger values make nested levels more distinct."
+        }
       }
     },
     "OneJournalHandout": {
