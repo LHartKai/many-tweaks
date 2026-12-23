@@ -227,7 +227,8 @@ export function organizeQuickFormatItems(items) {
     classes.add("many-tweaks-pm-quick-format");
     item.class = [...classes].join(" ");
   }
-  items.splice(0, items.length, ...quickItems, ...otherItems);
+  const orderedItems = [...quickItems, ...otherItems].map(({ item }) => item);
+  items.splice(0, items.length, ...orderedItems);
   return quickItems.length;
 }
 
