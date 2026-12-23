@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { closeMainMenuOnPrimaryClick } from "../scripts/features/tweaks/click-anywhere-close-main-menu.js";
+import {
+  clickAnywhereCloseMainMenu,
+  closeMainMenuOnPrimaryClick
+} from "../scripts/features/tweaks/click-anywhere-close-main-menu.js";
 
 describe("Click Anywhere to Close Main Menu", () => {
   it("closes the menu after a primary-button click anywhere on the screen", () => {
@@ -102,6 +105,42 @@ describe("Click Anywhere to Close Main Menu", () => {
 
     assert.equal(requested, true);
     assert.equal(reportedError, expectedError);
+  });
+
+  it("registers one document listener and removes it when the feature is disabled", () => {
+    const listeners = new Map();
+    let closeCount = 0;
+
+    globalThis.document = {
+      addEventListener(type, listener) {
+        listeners.set(type, listener);
+      },
+      removeEventListener(type, listener) {
+        if (listeners.get(type) === listener) listeners.delete(type);
+      }
+    };
+    globalThis.ui = {
+      menu: {
+        rendered: true,
+        close() {
+          closeCount += 1;
+          return Promise.resolve();
+        }
+      }
+    };
+
+    const cleanup = clickAnywhereCloseMainMenu.enable({
+      logger: { error() {} }
+    });
+
+    const listener = listeners.get("click");
+    assert.equal(typeof listener, "function");
+
+    listener({ button: 0 });
+    assert.equal(closeCount, 1);
+
+    cleanup();
+    assert.equal(listeners.has("click"), false);
   });
 
   it("does not close the menu for synthetic keyboard activation without a primary button", () => {
