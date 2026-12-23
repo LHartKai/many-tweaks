@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Dual Monitor Support for centering new ApplicationV2 dialogs and popups on the left or right half of the current Foundry viewport, including the desktop application.
+
 - Added One Journal Handout: share the current Journal page into a dedicated players Journal, with keep/archive/delete source modes, a player opening blacklist, and optional GM opening.
 
 - Fixed batch drag identity when a directory row exposes both its document ID and parent folder ID.
