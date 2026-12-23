@@ -74,6 +74,10 @@
       "OneJournalHandout": {
         "Name": "One Journal Handout",
         "Hint": "Adiciona um botão ao cabeçalho do Journal para compartilhar a página atual em um Journal dedicado aos jogadores, preservando a ordem dos handouts."
+      },
+      "DualMonitorSupport": {
+        "Name": "Suporte a Dois Monitores",
+        "Hint": "Centraliza novos diálogos e popups na metade esquerda ou direita da janela do Foundry. Funciona no navegador e no aplicativo desktop. Para usar as duas telas, deixe a janela do Foundry estendida entre os monitores."
       }
     },
     "OneJournalHandout": {
@@ -111,6 +115,15 @@
         "MissingArchiveJournal": "Selecione um Journal de arquivo antes de usar o modo Arquivar.",
         "MissingSourcePage": "Não foi possível identificar a página atual do Journal.",
         "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações."
+      }
+    },
+    "DualMonitorSupport": {
+      "Settings": {
+        "Side": "Lado para abrir novos diálogos e popups",
+        "SideHint": "Escolha em qual metade da janela do Foundry os novos diálogos e popups devem ser centralizados. Use Nenhum para manter o posicionamento padrão.",
+        "None": "Nenhum — posicionamento padrão",
+        "Left": "Esquerda",
+        "Right": "Direita"
       }
     }
   }

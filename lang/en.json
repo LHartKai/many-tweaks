@@ -74,6 +74,10 @@
       "OneJournalHandout": {
         "Name": "One Journal Handout",
         "Hint": "Adds a button to Journal headers to share the current page to a dedicated players Journal, preserving handout order."
+      },
+      "DualMonitorSupport": {
+        "Name": "Dual Monitor Support",
+        "Hint": "Centers new dialogs and popups in the left or right half of the Foundry window. Works in both the browser and the desktop application. To use both displays, stretch the Foundry window across the monitors."
       }
     },
     "OneJournalHandout": {
@@ -111,6 +115,15 @@
         "MissingArchiveJournal": "Choose an archive Journal before using the Archive sharing mode.",
         "MissingSourcePage": "The current Journal page could not be identified.",
         "ShareFailed": "The page could not be shared. Check permissions and settings."
+      }
+    },
+    "DualMonitorSupport": {
+      "Settings": {
+        "Side": "Side for new dialogs and popups",
+        "SideHint": "Choose which half of the Foundry window should center new dialogs and popups. Select None to keep the default positioning.",
+        "None": "None — default positioning",
+        "Left": "Left",
+        "Right": "Right"
       }
     }
   }

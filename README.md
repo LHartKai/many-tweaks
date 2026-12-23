@@ -67,7 +67,7 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Category | Feature | Default | Scope |
 | --- | --- | --- | --- |
 | Tweaks | Chat Message Date and Time Tooltip | Off | Client |
-| Tweaks | Click Anywhere to Close Main Menu | Off | Client |
+| Tweaks | Click Anywhere to Close Main Menu | Off | Client |\n| Tweaks | Dual Monitor Support | Off | Client |
 | Tweaks | Disguise Unreachable Links | Off | World |
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | One Journal Handout | Off | World |
@@ -83,6 +83,12 @@ Player delivery uses Foundry v14's `Journal.show` API with the selected recipien
 ### Click Anywhere to Close Main Menu
 
 When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu if it was already open when the click began. The feature records the menu state during the capture phase and closes it in the bubble phase, after the clicked control's own action has run. This means the hotbar's menu button can open the Main Menu from the same click without the new menu being immediately closed. Right-clicks are ignored.
+
+### Dual Monitor Support
+
+Choose **None**, **Left**, or **Right** in the Many Tweaks module settings. When a new framed ApplicationV2 dialog or popup is opened without an explicit position, it is centered in the selected half of the Foundry window. Existing and explicitly positioned windows are left alone.
+
+The feature measures the viewport belonging to the application's own document. This supports the Foundry desktop application (which embeds Chromium) as well as browser clients, and avoids using the main renderer's dimensions for a detached ApplicationV2 window. To use the feature across two physical monitors, stretch the main Foundry window across both displays. It does not move native operating-system windows between monitors or detect the physical monitor arrangement.
 
 ### Disguise Unreachable Links
 

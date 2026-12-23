@@ -3,6 +3,7 @@ import { clickAnywhereCloseMainMenu } from "./tweaks/click-anywhere-close-main-m
 import { disguiseUnreachableLinksFeature } from "./tweaks/disguise-unreachable-links.js";
 import { batchSelect } from "./tweaks/batch-select.js";
 import { oneJournalHandout } from "./tweaks/one-journal-handout.js";
+import { dualMonitorSupport } from "./tweaks/dual-monitor-support.js";
 
 export function registerFeatures(manager) {
   manager.register(chatTimeTooltip);
@@ -10,4 +11,5 @@ export function registerFeatures(manager) {
   manager.register(disguiseUnreachableLinksFeature);
   manager.register(batchSelect);
   manager.register(oneJournalHandout);
+  manager.register(dualMonitorSupport);
 }
