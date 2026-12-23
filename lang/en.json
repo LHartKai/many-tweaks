@@ -47,6 +47,10 @@
       "ClickAnywhereCloseMainMenu": {
         "Name": "Click Anywhere to Close Main Menu",
         "Hint": "Closes the Main Menu when you click anywhere on the screen, without requiring the Escape key."
+      },
+      "DisguiseUnreachableLinks": {
+        "Name": "Disguise Unreachable Links",
+        "Hint": "For players, replaces Actor and Journal links without LIMITED permission with plain text, removing the icon and link."
       }
     }
   }

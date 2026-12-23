@@ -64,16 +64,25 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 
 ## Current features
 
-| Category | Feature | Default |
-| --- | --- | --- |
-| Tweaks | Chat Message Date and Time Tooltip | Off |
-| Tweaks | Click Anywhere to Close Main Menu | Off |
+| Category | Feature | Default | Scope |
+| --- | --- | --- | --- |
+| Tweaks | Chat Message Date and Time Tooltip | Off | Client |
+| Tweaks | Click Anywhere to Close Main Menu | Off | Client |
+| Tweaks | Disguise Unreachable Links | Off | World |
 
 ### Click Anywhere to Close Main Menu
 
 When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu. The listener runs during the click event's bubbling phase, so the clicked control's own action can run first. Right-clicks and clicks made while the menu is not rendered are ignored.
 
 The feature uses the public `ui.menu.rendered` state and `ui.menu.close()` method. It installs one document-level listener while enabled and removes that exact listener when disabled. It does not replace or intercept Foundry's Escape-key behavior.
+
+### Disguise Unreachable Links
+
+When enabled by the GM, players see links to Actors, Journal Entries, and Journal Entry Pages as ordinary text when they do not have at least `LIMITED` permission on the target. The original link and its icon are removed, but the visible link text is preserved.
+
+Both legacy ApplicationV1 and modern ApplicationV2 render hooks are supported. Compendium links are evaluated using the compendium pack's permissions. The GM is not affected. If a target cannot be resolved or its permission cannot be checked, the link is left unchanged rather than guessing.
+
+This is a presentation improvement, not an access-control mechanism: Foundry's document permissions remain responsible for preventing unauthorized access.
 
 ## Development
 
@@ -92,7 +101,7 @@ npm run validate
 npm test
 ```
 
-Validation checks manifest paths, JSON files, translation-key coverage, and JavaScript syntax. The test suite covers feature registration, default-off behavior, activation, deactivation, reload-required behavior, initialization idempotency, and the main-menu click behavior. GitHub Actions runs both commands for pushes and pull requests targeting `main`.
+Validation checks manifest paths, JSON files, translation-key coverage, and JavaScript syntax. The test suite covers feature registration, lifecycle management, and individual feature behavior. GitHub Actions runs both commands for pushes and pull requests targeting `main`.
 
 ## Planned feature groups
 
@@ -109,6 +118,6 @@ Validation checks manifest paths, JSON files, translation-key coverage, and Java
 
 ## Reference projects and licensing
 
-Monk's Little Details and the other repositories identified in the project brief are references for behavior and user experience. This repository does not assume that reference code or assets may be copied. Before reusing any third-party implementation, review its license and record required attribution and notices.
+Monk's Little Details and the other repositories identified in the project brief are references for behavior and user experience. Before reusing any third-party implementation, review its license and record required attribution and notices.
 
 No project license has been selected yet. A license file will be added once the owner chooses the terms under which Many Tweaks may be redistributed.

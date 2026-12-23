@@ -8,4 +8,5 @@
 - Added Portuguese (Brazilian) and English localization.
 - Added the Chat timestamp tooltip as the first opt-in feature.
 - Added Click Anywhere to Close Main Menu as an independently configurable feature.
+- Added Disguise Unreachable Links for player-facing Actor and Journal sheets.
 - Added static validation, automated feature tests, and GitHub Actions.

@@ -47,6 +47,10 @@
       "ClickAnywhereCloseMainMenu": {
         "Name": "Fechar Menu Principal ao Clicar na Tela",
         "Hint": "Fecha o Menu Principal ao clicar em qualquer lugar da tela, sem precisar pressionar ESC."
+      },
+      "DisguiseUnreachableLinks": {
+        "Name": "Disfarçar Links Inacessíveis",
+        "Hint": "Para os jogadores, transforma links de Actors e Journals sem permissão LIMITED em texto simples, ocultando o ícone e o link."
       }
     }
   }
