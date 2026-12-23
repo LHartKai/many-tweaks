@@ -738,7 +738,7 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
       event,
       user: globalThis.game?.user
     }).then(({ created, failed }) => {
-      if (created > 0) {
+      if (created > 0 && failed === 0) {
         selection.clear();
         clearRenderedSelection();
         globalThis.ui?.notifications?.info?.(
@@ -777,7 +777,7 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
       clientX: event.clientX,
       clientY: event.clientY
     }).then(({ created, failed }) => {
-      if (created > 0) {
+      if (created > 0 && failed === 0) {
         selection.clear();
         clearRenderedSelection();
         globalThis.ui?.notifications?.info?.(
@@ -804,7 +804,9 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
     folder: target.folder,
     user: globalThis.game?.user
   }).then((result) => {
-    if (result.moved > 0) {
+    // Keep the selection after a partial move so the failed documents can be retried.
+    // Documents already moved will be skipped by the next attempt.
+    if (result.failed === 0) {
       selection.clear();
       clearRenderedSelection();
     }
@@ -828,7 +830,7 @@ export const batchSelect = Object.freeze({
   name: "MANY_TWEAKS.Features.BatchSelect.Name",
   hint: "MANY_TWEAKS.Features.BatchSelect.Hint",
 
-  enable() {
+  enable({ addCleanup } = {}) {
     const selection = new BatchSelectionState();
     const directoryContexts = new Map();
     const actorSheetContexts = new Map();
@@ -896,30 +898,33 @@ export const batchSelect = Object.freeze({
       clearRenderedSelection();
     };
 
-    document.addEventListener("click", handleClick, true);
-    document.addEventListener("dragstart", handleDragStart, true);
-    document.addEventListener("dragover", handleDragOver, true);
-    document.addEventListener("drop", handleDrop, true);
-    document.addEventListener("dragend", handleDragEnd, true);
-
-    const applicationV1Hook = Hooks.on("renderApplicationV1", handleDirectoryRender);
-    const applicationV2Hook = Hooks.on("renderApplicationV2", handleDirectoryRender);
-    const sidebarTabHook = Hooks.on("changeSidebarTab", handleSidebarTabChange);
-
-    return () => {
+    const hookIds = [];
+    const cleanup = () => {
       document.removeEventListener("click", handleClick, true);
       document.removeEventListener("dragstart", handleDragStart, true);
       document.removeEventListener("dragover", handleDragOver, true);
       document.removeEventListener("drop", handleDrop, true);
       document.removeEventListener("dragend", handleDragEnd, true);
-      Hooks.off("renderApplicationV1", applicationV1Hook);
-      Hooks.off("renderApplicationV2", applicationV2Hook);
-      Hooks.off("changeSidebarTab", sidebarTabHook);
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
       selection.clear();
       activeDragPayload = null;
       directoryContexts.clear();
       actorSheetContexts.clear();
       clearRenderedSelection();
     };
+    addCleanup?.(cleanup);
+
+    document.addEventListener("click", handleClick, true);
+    document.addEventListener("dragstart", handleDragStart, true);
+    document.addEventListener("dragover", handleDragOver, true);
+    document.addEventListener("drop", handleDrop, true);
+    document.addEventListener("dragend", handleDragEnd, true);
+
+    hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", handleDirectoryRender)]);
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", handleDirectoryRender)]);
+    hookIds.push(["changeSidebarTab", Hooks.on("changeSidebarTab", handleSidebarTabChange)]);
+
+    return cleanup;
   }
 });

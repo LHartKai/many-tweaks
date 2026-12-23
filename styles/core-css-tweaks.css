@@ -48,16 +48,24 @@ body.many-tweaks-better-thumbnails .many-tweaks-scene-artwork-button:hover {
 }
 
 /* Better Folder Structure — adjustable depth guides for nested Sidebar folders. */
-body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory {
+body.many-tweaks-better-folder-structure #sidebar .directory-list .subdirectory,
+body.many-tweaks-better-folder-structure #sidebar .directory .subdirectory,
+body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory,
+body.many-tweaks-better-folder-structure .sidebar-tab .directory .subdirectory,
+body.many-tweaks-better-folder-structure .tab .directory-list .subdirectory {
   border-left: var(--many-tweaks-folder-padding, 4px) solid color-mix(in srgb, var(--color-border-dark-1) 45%, transparent);
   border-bottom: var(--many-tweaks-folder-padding, 4px) solid color-mix(in srgb, var(--color-border-dark-1) 24%, transparent);
   margin-bottom: 0;
 }
 
+body.many-tweaks-better-folder-structure #sidebar .directory-list .subdirectory .subdirectory,
+body.many-tweaks-better-folder-structure #sidebar .directory .subdirectory .subdirectory,
 body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory .subdirectory {
   border-left-color: color-mix(in srgb, var(--color-border-light-1) 36%, transparent);
 }
 
-body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory > .directory-item:last-child {
+body.many-tweaks-better-folder-structure #sidebar .subdirectory > .directory-item:last-child,
+body.many-tweaks-better-folder-structure .sidebar-tab .subdirectory > .directory-item:last-child,
+body.many-tweaks-better-folder-structure .tab .subdirectory > .directory-item:last-child {
   border-bottom: 1px solid var(--color-border-dark-1);
 }

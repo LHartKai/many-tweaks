@@ -79,7 +79,7 @@ async function handleArtworkClick(application, entryId, event, logger) {
   }
 }
 
-export function addSceneArtworkButtons(application, element, logger) {
+export function addSceneArtworkButtons(application, element, logger, onButtonCreated = null) {
   if (application?.collection?.documentName !== "Scene") return 0;
   const root = element?.querySelectorAll ? element : application.element;
   const rows = root?.querySelectorAll?.(".directory-item[data-entry-id]") ?? [];
@@ -88,6 +88,7 @@ export function addSceneArtworkButtons(application, element, logger) {
     if (row.querySelector?.(`.${BUTTON_CLASS}`)) continue;
     const entryId = row.dataset?.entryId ?? row.getAttribute?.("data-entry-id") ?? null;
     if (!entryId || !row.ownerDocument?.createElement) continue;
+    const hadEntryClass = row.classList?.contains?.("many-tweaks-scene-entry") === true;
     row.classList?.add("many-tweaks-scene-entry");
     const button = row.ownerDocument.createElement("button");
     button.type = "button";
@@ -98,6 +99,7 @@ export function addSceneArtworkButtons(application, element, logger) {
     button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i>';
     button.addEventListener("click", (event) => handleArtworkClick(application, entryId, event, logger));
     row.append(button);
+    onButtonCreated?.(row, button, hadEntryClass);
     added += 1;
   }
   return added;
@@ -111,23 +113,50 @@ export const betterThumbnailsDisplay = Object.freeze({
   requiresReload: false,
   name: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Name",
   hint: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Hint",
-  enable({ logger } = {}) {
-    const documents = new Set();
+  enable({ logger, addCleanup } = {}) {
+    const documentStates = new Map();
+    const insertedButtons = new Map();
+    const hookIds = [];
     const addDocumentClass = (targetDocument) => {
-      if (!targetDocument?.body || documents.has(targetDocument)) return;
+      if (!targetDocument?.body || documentStates.has(targetDocument)) return;
+      const hadClass = targetDocument.body.classList.contains?.(BODY_CLASS) === true;
+      documentStates.set(targetDocument, { hadClass });
       targetDocument.body.classList.add(BODY_CLASS);
-      documents.add(targetDocument);
     };
+    const cleanup = () => {
+      for (const [row, state] of insertedButtons) {
+        state.button.remove?.();
+        if (!state.hadEntryClass) row.classList?.remove?.("many-tweaks-scene-entry");
+      }
+      insertedButtons.clear();
+      for (const [targetDocument, state] of documentStates) {
+        if (!state.hadClass) targetDocument.body?.classList.remove(BODY_CLASS);
+      }
+      documentStates.clear();
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
+    };
+    addCleanup?.(cleanup);
+
     addDocumentClass(globalThis.document);
-    const renderHook = Hooks.on("renderApplicationV2", (application, element) => {
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", (application, element) => {
       if (application?.collection?.documentName !== "Scene") return;
       addDocumentClass(element?.ownerDocument ?? application?.element?.ownerDocument);
-      addSceneArtworkButtons(application, element, logger);
-    });
-    return () => {
-      Hooks.off("renderApplicationV2", renderHook);
-      for (const targetDocument of documents) targetDocument.body?.classList.remove(BODY_CLASS);
-      documents.clear();
-    };
+      addSceneArtworkButtons(application, element, logger, (row, button, hadEntryClass) => {
+        insertedButtons.set(row, { button, hadEntryClass, application });
+      });
+    })]);
+    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", (application) => {
+      if (application?.collection?.documentName !== "Scene") return;
+      for (const [row, state] of insertedButtons) {
+        if (state.application === application) {
+          state.button.remove?.();
+          if (!state.hadEntryClass) row.classList?.remove?.("many-tweaks-scene-entry");
+          insertedButtons.delete(row);
+        }
+      }
+    })]);
+
+    return cleanup;
   }
 });
