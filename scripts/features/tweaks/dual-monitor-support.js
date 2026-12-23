@@ -136,7 +136,9 @@ export const dualMonitorSupport = Object.freeze({
       return () => {};
     }
 
+    let active = true;
     const wrappedSetPosition = function (...args) {
+      if (!active) return originalSetPosition.apply(this, args);
       const options = args[0] ?? {};
       const previousPosition = this.position;
       const side = readPreferredSide();
@@ -192,7 +194,9 @@ export const dualMonitorSupport = Object.freeze({
     prototype.setPosition = wrappedSetPosition;
 
     return () => {
-      // Do not overwrite a wrapper installed by another module after ours.
+      // If another module wrapped us later, leave its wrapper in place but make
+      // ours a pass-through. Otherwise restore the original Foundry method.
+      active = false;
       if (prototype.setPosition === wrappedSetPosition) {
         prototype.setPosition = originalSetPosition;
       }

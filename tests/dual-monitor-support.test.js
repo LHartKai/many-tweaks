@@ -153,8 +153,8 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
 
     application.setPosition({});
 
-    assert.equal(application.position.left, 200);
-    assert.equal(application.element.style.left, "200px");
+    assert.equal(application.position.left, 100);
+    assert.equal(application.element.style.left, "100px");
     cleanup();
     delete globalThis.window;
   });
@@ -183,6 +183,24 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
     assert.equal(explicit.position.left, 125);
     assert.equal(existing.position.left, 250);
     cleanup();
+  });
+
+  it("becomes inert after deactivation even if another module wrapped it later", () => {
+    preferredSide = "left";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const ourWrapper = ApplicationV2.prototype.setPosition;
+    const anotherModuleWrapper = function (...args) {
+      return ourWrapper.apply(this, args);
+    };
+    ApplicationV2.prototype.setPosition = anotherModuleWrapper;
+
+    cleanup();
+    const application = new ApplicationV2({ width: 600 });
+    application.setPosition({});
+
+    assert.equal(application.position.left, 0);
+    assert.equal(ApplicationV2.prototype.setPosition, anotherModuleWrapper);
+    ApplicationV2.prototype.setPosition = ourWrapper;
   });
 
   it("ignores applications without a frame and restores the original method", () => {
