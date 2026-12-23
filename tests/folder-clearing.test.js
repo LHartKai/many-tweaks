@@ -262,7 +262,7 @@ describe("Folder Clearing — context menu lifecycle", () => {
     featureApi.addFolderClearingContextOption({}, entries, {});
 
     assert.equal(entries.length, 3);
-    assert.equal(entries[0].action, "many-tweaks-clear-folder");
+    assert.equal(entries[2].action, "many-tweaks-clear-folder");
     featureApi.addFolderClearingContextOption({}, entries, {});
     assert.equal(entries.length, 3);
   });
