@@ -328,6 +328,16 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
   const element = getElement(eventTarget);
   if (!element || !payload) return null;
 
+  const row = element.closest?.(DIRECTORY_ITEM_SELECTOR) ?? null;
+  const folderContainer = element.closest?.(".folder[data-folder-id]")
+    ?? element.closest?.("[data-folder-id].folder");
+
+  // Do not treat directory controls as a root drop area. A draggable document
+  // row may contain an anchor, so the row/folder checks take precedence.
+  if (!row && !folderContainer && element.closest?.("button, input, textarea, select, a")) {
+    return null;
+  }
+
   const tabId = getSidebarTabId(element);
   if (tabId && tabId !== payload.tabId) return null;
 
@@ -341,20 +351,19 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
     return null;
   }
 
-  // Foundry v14 folder rows are rendered as .folder containers with
-  // data-folder-id; the nested documents themselves are .directory-item rows.
-  // Accept a drop anywhere in a folder container, not just on a directory item.
-  const folderContainer = element.closest?.(".folder[data-folder-id]")
-    ?? element.closest?.("[data-folder-id].folder");
+  // Foundry v14 normally uses a .folder wrapper with data-folder-id. Also
+  // support directory variants that put the folder ID on the row itself.
+  const rowIdentity = row ? getDirectoryItemIdentity(row) : null;
   const folderId = folderContainer?.dataset?.folderId
-    ?? folderContainer?.getAttribute?.("data-folder-id");
+    ?? folderContainer?.getAttribute?.("data-folder-id")
+    ?? (rowIdentity?.type === "folder" ? rowIdentity.id : null);
   if (folderId) {
     const folder = globalThis.game?.folders?.get?.(folderId);
     if (!folder || folder.type !== payload.documentName) return null;
     return {
       context,
       folder,
-      row: folderContainer,
+      row: folderContainer ?? row,
       tabId: context.tabId,
       isRoot: false
     };
@@ -362,7 +371,6 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
 
   // If the drop lands on a document row inside a folder, use that containing
   // folder. If it lands on a root-level document, treat it as a root drop.
-  const row = element.closest?.(DIRECTORY_ITEM_SELECTOR) ?? null;
   if (row) {
     const parentFolder = row.closest?.(".folder[data-folder-id]")
       ?? row.closest?.("[data-folder-id].folder");
@@ -383,10 +391,7 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
   }
 
   // Any non-interactive area in the matching directory can be used to move
-  // documents back to folder: null. Exclude controls so search/filter buttons
-  // retain their native behavior.
-  if (element.closest?.("button, input, textarea, select, a")) return null;
-
+  // documents back to folder: null.
   const directoryList = context.root.querySelector?.(".directory-list");
   const rootElement = directoryList
     && (directoryList === element || directoryList.contains?.(element))
