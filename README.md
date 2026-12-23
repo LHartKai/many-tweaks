@@ -52,7 +52,7 @@ export const exampleFeature = Object.freeze({
 });
 ```
 
-The `enable(context)` method must perform setup synchronously and return either a cleanup function or `undefined`. Async activation is intentionally not accepted by the initial manager: Foundry lifecycle hooks are not generally awaited, and async setup could race with later initialization. When a feature needs asynchronous work, register its synchronous listeners first and manage the asynchronous task inside the feature with explicit error handling and cancellation.
+Both setup and cleanup must be synchronous. The `enable(context)` method returns either a cleanup function or `undefined`. Async activation is intentionally not accepted by the initial manager: Foundry lifecycle hooks are not generally awaited, and asynchronous setup could race with later initialization. When a feature needs asynchronous work, register its synchronous listeners first and manage the asynchronous task inside the feature with explicit error handling and cancellation.
 
 Register new features in `scripts/features/index.js`. A feature must not register hooks, patch prototypes, or change the DOM at import time. All runtime behavior belongs inside `enable()`.
 
@@ -61,7 +61,7 @@ Register new features in `scripts/features/index.js`. A feature must not registe
 - `client`: personal interface and workflow preferences. This is the default.
 - `world`: shared behavior that should be configured by the GM and applied consistently to the world.
 
-Use `requiresReload: true` only when the feature cannot safely apply changes immediately. Prefer a cleanup function and live re-activation instead.
+Use `requiresReload: true` only when the feature cannot safely apply changes immediately. Its changed preference is saved, but runtime activation or deactivation is deferred until the next session initialization.
 
 ## Development
 
@@ -80,7 +80,7 @@ npm run validate
 npm test
 ```
 
-Validation checks manifest paths, JSON files, translation-key coverage, and JavaScript syntax. The test suite covers feature registration, default-off behavior, activation, deactivation, and initialization idempotency. GitHub Actions runs both commands for pushes and pull requests targeting `main`.
+Validation checks manifest paths, JSON files, translation-key coverage, and JavaScript syntax. The test suite covers feature registration, default-off behavior, activation, deactivation, reload-required behavior, and initialization idempotency. GitHub Actions runs both commands for pushes and pull requests targeting `main`.
 
 ## Current feature
 

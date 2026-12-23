@@ -16,10 +16,7 @@ beforeEach(() => {
 describe("FeatureManager registration", () => {
   it("accepts a valid feature and assigns a stable setting key", () => {
     const manager = new FeatureManager();
-    const feature = manager.register({
-      id: "sample-feature",
-      enable() {}
-    });
+    const feature = manager.register({ id: "sample-feature", enable() {} });
 
     assert.equal(feature.id, "sample-feature");
     assert.equal(feature.settingKey, "feature-sample-feature");
@@ -41,7 +38,6 @@ describe("FeatureManager registration", () => {
       () => manager.register({ id: "unique-feature", enable() {} }),
       /already registered/
     );
-
     assert.throws(
       () => manager.register({ id: "bad-scope", scope: "session", enable() {} }),
       /unsupported settings scope/
@@ -121,6 +117,38 @@ describe("FeatureManager lifecycle", () => {
 
     assert.equal(cleanupCount, 1);
     assert.equal(manager.isActive("toggle-feature"), false);
+  });
+
+  it("does not apply reload-required changes until the next initialization", () => {
+    const manager = new FeatureManager();
+    let enableCount = 0;
+
+    manager.register({
+      id: "reload-feature",
+      requiresReload: true,
+      enable() {
+        enableCount += 1;
+      }
+    });
+
+    manager.initialize();
+    manager.onSettingChanged("reload-feature", true);
+    assert.equal(enableCount, 0);
+    assert.equal(manager.isActive("reload-feature"), false);
+
+    storedSettings.set("feature-reload-feature", true);
+    const nextSessionManager = new FeatureManager();
+    nextSessionManager.register({
+      id: "reload-feature",
+      requiresReload: true,
+      enable() {
+        enableCount += 1;
+      }
+    });
+    nextSessionManager.initialize();
+
+    assert.equal(enableCount, 1);
+    assert.equal(nextSessionManager.isActive("reload-feature"), true);
   });
 
   it("initializes only once", () => {

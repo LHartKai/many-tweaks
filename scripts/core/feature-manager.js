@@ -79,6 +79,11 @@ export class FeatureManager {
   onSettingChanged(id, enabled) {
     const feature = this.#features.get(id);
     if (!feature || !this.#initialized) return;
+
+    // A reload-required feature must not be half-applied to the current session.
+    // Its new saved value will be read on the next setup lifecycle.
+    if (feature.requiresReload) return;
+
     if (enabled === true) this.#activate(feature);
     else this.#deactivate(feature);
   }
@@ -97,7 +102,6 @@ export class FeatureManager {
       const cleanup = feature.enable(context);
 
       if (cleanup && typeof cleanup.then === "function") {
-        // Consume a possible rejection before reporting the unsupported async contract.
         Promise.resolve(cleanup).catch((error) => {
           logger.error(`Async activation rejected for feature "${feature.id}".`, error);
         });
@@ -123,8 +127,19 @@ export class FeatureManager {
     const cleanup = this.#active.get(feature.id);
 
     try {
-      if (typeof cleanup === "function") cleanup();
-      else if (typeof feature.disable === "function") feature.disable();
+      const result = typeof cleanup === "function"
+        ? cleanup()
+        : feature.disable?.();
+
+      if (result && typeof result.then === "function") {
+        Promise.resolve(result).catch((error) => {
+          logger.error(`Async cleanup rejected for feature "${feature.id}".`, error);
+        });
+        throw new TypeError(
+          `Feature "${feature.id}" returned a Promise during cleanup. Cleanup must be synchronous.`
+        );
+      }
+
       logger.info(`Disabled: ${feature.id}`);
     } catch (error) {
       logger.error(`Failed to clean up feature "${feature.id}".`, error);
