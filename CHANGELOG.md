@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added One Journal Handout: share the current Journal page into a dedicated players Journal, with keep/archive/delete source modes, a player opening blacklist, and optional GM opening.
+
 - Fixed batch drag identity when a directory row exposes both its document ID and parent folder ID.
 - Recognize Foundry v14 `.folder` wrappers and root-level `.directory-item` rows as multi-drop destinations; no longer fall back to single-item native drops on these targets.
 - Resolve drag source context by Sidebar tab when the rendered application root and row are not in the same DOM subtree.

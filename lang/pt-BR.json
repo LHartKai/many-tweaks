@@ -70,6 +70,47 @@
         "ItemsAdded": "{{count}} item(ns) adicionado(s) à ficha.",
         "ItemsAddFailed": "Não foi possível adicionar {{count}} item(ns). Verifique as permissões da ficha.",
         "ItemsAddError": "Ocorreu um erro ao adicionar os itens à ficha."
+      },
+      "OneJournalHandout": {
+        "Name": "One Journal Handout",
+        "Hint": "Adiciona um botão ao cabeçalho do Journal para compartilhar a página atual em um Journal dedicado aos jogadores, preservando a ordem dos handouts."
+      }
+    },
+    "OneJournalHandout": {
+      "ShareCurrentPage": "Compartilhar página com os jogadores",
+      "Settings": {
+        "SourceJournal": "Journal de origem",
+        "SourceJournalHint": "Journal usado para organizar as páginas originais. 'Todos os Journals' permite compartilhar páginas de qualquer Journal, exceto os destinos configurados.",
+        "PlayersJournal": "Journal dos jogadores",
+        "PlayersJournalHint": "Journal que receberá as cópias das páginas compartilhadas. Compartilhe este Journal com os jogadores usando as permissões normais do Foundry.",
+        "SharingMode": "O que fazer com a página original",
+        "SharingModeHint": "Manter preserva a página no Journal de origem. Arquivar cria uma cópia no Journal de arquivo e remove a original. Excluir remove a original depois que a cópia dos jogadores foi criada e compartilhada.",
+        "KeepOriginal": "Manter no Journal de origem",
+        "ArchiveOriginal": "Mover para o Journal de arquivo",
+        "DeleteOriginal": "Excluir do Journal de origem",
+        "ArchiveJournal": "Journal de arquivo",
+        "ArchiveJournalHint": "Destino das cópias arquivadas. Obrigatório quando o modo de compartilhamento estiver definido como Arquivar.",
+        "OpenForGM": "Abrir a página compartilhada para o Mestre",
+        "OpenForGMHint": "Após compartilhar, abre a página recém-criada no Journal dos jogadores também para o Mestre.",
+        "ExcludedUsers": "Jogadores excluídos da abertura automática",
+        "ConfigureExcludedUsers": "Configurar jogadores excluídos",
+        "ExcludedUsersHint": "Selecione os jogadores que não devem ter o handout aberto automaticamente.",
+        "ExcludedUsersDescription": "Jogadores marcados continuarão tendo acesso normal ao Journal se possuírem permissão, mas não receberão a abertura automática da página compartilhada.",
+        "NoPlayers": "Não há jogadores neste mundo.",
+        "Players": "Jogadores",
+        "SaveBlacklist": "Salvar exclusões",
+        "AllJournals": "Todos os Journals",
+        "SelectJournal": "Selecione um Journal"
+      },
+      "Messages": {
+        "Shared": "Página compartilhada com os jogadores.",
+        "AlreadyShared": "Esta página já foi compartilhada. A cópia existente foi aberta novamente."
+      },
+      "Errors": {
+        "MissingPlayersJournal": "Configure um Journal dos jogadores nas configurações do módulo.",
+        "MissingArchiveJournal": "Selecione um Journal de arquivo antes de usar o modo Arquivar.",
+        "MissingSourcePage": "Não foi possível identificar a página atual do Journal.",
+        "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações."
       }
     }
   }

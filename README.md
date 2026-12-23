@@ -70,6 +70,15 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Click Anywhere to Close Main Menu | Off | Client |
 | Tweaks | Disguise Unreachable Links | Off | World |
 | Tweaks | Batch Select | Off | Client |
+| Tweaks | One Journal Handout | Off | World |
+
+### One Journal Handout
+
+When enabled, a **Share page with players** control appears in eligible Journal Entry sheet headers for GMs. It copies the currently viewed page into a configured players Journal, appending it after existing pages and recording a source flag to prevent duplicate copies. The source Journal can be restricted to one Journal or left open to all Journals.
+
+The GM configures the players Journal and chooses how the original page is handled: keep it in the source Journal, move it to an archive Journal, or delete it after the player copy has been created and shown. A separate user blacklist excludes selected players from automatic opening without changing their document permissions. The GM can also choose whether the shared page opens in their own Journal sheet.
+
+Player delivery uses Foundry v14's `Journal.show` API with the selected recipients. The players Journal still needs normal Foundry ownership permissions; this feature does not bypass access controls.
 
 ### Click Anywhere to Close Main Menu
 

@@ -70,6 +70,47 @@
         "ItemsAdded": "Added {{count}} item(s) to the character sheet.",
         "ItemsAddFailed": "Could not add {{count}} item(s). Check the sheet permissions.",
         "ItemsAddError": "An error occurred while adding the items to the sheet."
+      },
+      "OneJournalHandout": {
+        "Name": "One Journal Handout",
+        "Hint": "Adds a button to Journal headers to share the current page to a dedicated players Journal, preserving handout order."
+      }
+    },
+    "OneJournalHandout": {
+      "ShareCurrentPage": "Share page with players",
+      "Settings": {
+        "SourceJournal": "Source Journal",
+        "SourceJournalHint": "Journal used to organize original pages. 'All Journals' allows sharing from any Journal except the configured destinations.",
+        "PlayersJournal": "Players Journal",
+        "PlayersJournalHint": "Journal that receives copies of shared pages. Share this Journal with players using Foundry's normal ownership permissions.",
+        "SharingMode": "What to do with the original page",
+        "SharingModeHint": "Keep leaves the page in its source Journal. Archive creates a copy in the archive Journal and removes the original. Delete removes the original after the players' copy has been created and shared.",
+        "KeepOriginal": "Keep in source Journal",
+        "ArchiveOriginal": "Move to archive Journal",
+        "DeleteOriginal": "Delete from source Journal",
+        "ArchiveJournal": "Archive Journal",
+        "ArchiveJournalHint": "Destination for archived copies. Required when the sharing mode is Archive.",
+        "OpenForGM": "Open the shared page for the GM",
+        "OpenForGMHint": "After sharing, also opens the newly created page in the players Journal for the GM.",
+        "ExcludedUsers": "Players excluded from automatic opening",
+        "ConfigureExcludedUsers": "Configure excluded players",
+        "ExcludedUsersHint": "Choose players who should not have shared handouts opened automatically.",
+        "ExcludedUsersDescription": "Excluded players will still have normal access to the Journal if they have permission, but the shared page will not be opened automatically for them.",
+        "NoPlayers": "There are no players in this world.",
+        "Players": "Players",
+        "SaveBlacklist": "Save exclusions",
+        "AllJournals": "All Journals",
+        "SelectJournal": "Select a Journal"
+      },
+      "Messages": {
+        "Shared": "Page shared with players.",
+        "AlreadyShared": "This page has already been shared. The existing copy was opened again."
+      },
+      "Errors": {
+        "MissingPlayersJournal": "Choose a players Journal in the module settings first.",
+        "MissingArchiveJournal": "Choose an archive Journal before using the Archive sharing mode.",
+        "MissingSourcePage": "The current Journal page could not be identified.",
+        "ShareFailed": "The page could not be shared. Check permissions and settings."
       }
     }
   }

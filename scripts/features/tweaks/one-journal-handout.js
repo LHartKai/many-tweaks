@@ -1,0 +1,465 @@
+import { MODULE_ID } from "../../core/constants.js";
+import { OneJournalHandoutBlacklistApp } from "../../apps/one-journal-handout-blacklist-app.js";
+
+const SETTINGS = Object.freeze({
+  SOURCE_JOURNAL: "one-journal-source-journal",
+  PLAYERS_JOURNAL: "one-journal-players-journal",
+  SHARING_MODE: "one-journal-sharing-mode",
+  ARCHIVE_JOURNAL: "one-journal-archive-journal",
+  OPEN_FOR_GM: "one-journal-open-for-gm",
+  EXCLUDED_USERS: "one-journal-excluded-users"
+});
+
+const FLAG_KEY = "oneJournalHandout";
+const SHARE_ACTION = "manyTweaksShareCurrentHandout";
+const SHARE_BUTTON_CLASS = "many-tweaks-share-current-handout";
+const VALID_SHARING_MODES = new Set(["keep", "archive", "delete"]);
+
+function localize(key, fallback = key) {
+  const value = game.i18n.localize(key);
+  return value === key ? fallback : value;
+}
+
+function journalChoices({ includeAll = false, includeBlank = false } = {}) {
+  const choices = {};
+  if (includeAll) {
+    choices.all = localize("MANY_TWEAKS.OneJournalHandout.Settings.AllJournals", "All journals");
+  }
+  if (includeBlank) {
+    choices[""] = localize("MANY_TWEAKS.OneJournalHandout.Settings.SelectJournal", "Select a journal");
+  }
+  for (const journal of game.journal?.contents ?? []) choices[journal.id] = journal.name;
+  return choices;
+}
+
+export function registerOneJournalHandoutSettings() {
+  const { StringField, ArrayField } = foundry.data.fields;
+
+  game.settings.register(MODULE_ID, SETTINGS.SOURCE_JOURNAL, {
+    name: "MANY_TWEAKS.OneJournalHandout.Settings.SourceJournal",
+    hint: "MANY_TWEAKS.OneJournalHandout.Settings.SourceJournalHint",
+    scope: "world",
+    config: true,
+    default: "all",
+    type: new StringField({
+      blank: false,
+      choices: () => journalChoices({ includeAll: true })
+    })
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS.PLAYERS_JOURNAL, {
+    name: "MANY_TWEAKS.OneJournalHandout.Settings.PlayersJournal",
+    hint: "MANY_TWEAKS.OneJournalHandout.Settings.PlayersJournalHint",
+    scope: "world",
+    config: true,
+    default: "",
+    type: new StringField({
+      blank: true,
+      choices: () => journalChoices({ includeBlank: true })
+    })
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS.SHARING_MODE, {
+    name: "MANY_TWEAKS.OneJournalHandout.Settings.SharingMode",
+    hint: "MANY_TWEAKS.OneJournalHandout.Settings.SharingModeHint",
+    scope: "world",
+    config: true,
+    default: "keep",
+    type: new StringField({
+      blank: false,
+      choices: {
+        keep: localize("MANY_TWEAKS.OneJournalHandout.Settings.KeepOriginal", "Keep in source Journal"),
+        archive: localize("MANY_TWEAKS.OneJournalHandout.Settings.ArchiveOriginal", "Move to archive Journal"),
+        delete: localize("MANY_TWEAKS.OneJournalHandout.Settings.DeleteOriginal", "Delete from source Journal")
+      }
+    })
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL, {
+    name: "MANY_TWEAKS.OneJournalHandout.Settings.ArchiveJournal",
+    hint: "MANY_TWEAKS.OneJournalHandout.Settings.ArchiveJournalHint",
+    scope: "world",
+    config: true,
+    default: "",
+    type: new StringField({
+      blank: true,
+      choices: () => journalChoices({ includeBlank: true })
+    })
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS.OPEN_FOR_GM, {
+    name: "MANY_TWEAKS.OneJournalHandout.Settings.OpenForGM",
+    hint: "MANY_TWEAKS.OneJournalHandout.Settings.OpenForGMHint",
+    scope: "world",
+    config: true,
+    default: true,
+    type: Boolean
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS.EXCLUDED_USERS, {
+    scope: "world",
+    config: false,
+    default: [],
+    type: new ArrayField(new StringField(), { initial: [] })
+  });
+
+  game.settings.registerMenu(MODULE_ID, SETTINGS.EXCLUDED_USERS, {
+    name: "MANY_TWEAKS.OneJournalHandout.Settings.ExcludedUsers",
+    label: "MANY_TWEAKS.OneJournalHandout.Settings.ConfigureExcludedUsers",
+    hint: "MANY_TWEAKS.OneJournalHandout.Settings.ExcludedUsersHint",
+    icon: "fa-solid fa-user-slash",
+    restricted: true,
+    type: OneJournalHandoutBlacklistApp
+  });
+}
+
+function getJournalDocument(application) {
+  const candidates = [application?.document, application?.object, application?.entry];
+  return candidates.find((candidate) => candidate?.documentName === "JournalEntry") ?? null;
+}
+
+export function getCurrentJournalPageId(sheet) {
+  const visiblePage = [...(sheet?.pagesInView ?? [])]
+    .map((element) => element?.dataset?.pageId ?? element?.getAttribute?.("data-page-id"))
+    .find((pageId) => typeof pageId === "string" && pageId.length > 0);
+  return visiblePage ?? sheet?.pageId ?? null;
+}
+
+export function isJournalEligibleForSharing(journal, {
+  sourceJournalId = "all",
+  playersJournalId,
+  archiveJournalId = ""
+} = {}) {
+  if (!journal?.id || !playersJournalId || journal.id === playersJournalId) return false;
+  if (archiveJournalId && journal.id === archiveJournalId) return false;
+  return sourceJournalId === "all" || journal.id === sourceJournalId;
+}
+
+function getPageFlag(page) {
+  if (typeof page?.getFlag === "function") return page.getFlag(MODULE_ID, FLAG_KEY) ?? null;
+  return page?.flags?.[MODULE_ID]?.[FLAG_KEY] ?? null;
+}
+
+export function findLinkedHandoutPage(journal, sourceJournalId, sourcePageId, purpose = "shared") {
+  return [...(journal?.pages ?? [])].find((page) => {
+    const flag = getPageFlag(page);
+    return flag?.sourceJournalId === sourceJournalId
+      && flag?.sourcePageId === sourcePageId
+      && (flag?.purpose ?? "shared") === purpose;
+  }) ?? null;
+}
+
+function nextPageSort(journal) {
+  const currentSort = [...(journal?.pages ?? [])].map((page) => Number(page.sort) || 0);
+  return (currentSort.length ? Math.max(...currentSort) : 0) + 10_000;
+}
+
+export async function createHandoutPageCopy({
+  sourceJournal,
+  sourcePage,
+  destinationJournal,
+  purpose = "shared"
+}) {
+  if (!sourceJournal?.id || !sourcePage?.id || !destinationJournal?.createEmbeddedDocuments) {
+    throw new TypeError("A valid source page and destination Journal are required.");
+  }
+
+  const data = sourcePage.toObject();
+  delete data._id;
+  delete data.id;
+  data.sort = nextPageSort(destinationJournal);
+  data.flags ??= {};
+  data.flags[MODULE_ID] ??= {};
+  data.flags[MODULE_ID][FLAG_KEY] = {
+    sourceJournalId: sourceJournal.id,
+    sourcePageId: sourcePage.id,
+    purpose
+  };
+
+  const [createdPage] = await destinationJournal.createEmbeddedDocuments(
+    "JournalEntryPage",
+    [data]
+  );
+  if (!createdPage) throw new Error("Foundry did not return the created Journal page.");
+  return createdPage;
+}
+
+export function getEligiblePlayerIds(users, excludedUserIds = []) {
+  const excluded = new Set(excludedUserIds);
+  return [...(users ?? [])]
+    .filter((user) => !user.isGM && !excluded.has(user.id))
+    .map((user) => user.id);
+}
+
+export async function showHandoutToPlayers(page, userIds, showPage) {
+  if (!Array.isArray(userIds) || userIds.length === 0) return false;
+
+  const journalCollection = foundry.documents?.collections?.Journal ?? game.journal?.constructor;
+  const show = showPage ?? journalCollection?.show?.bind(journalCollection);
+  if (typeof show !== "function") throw new Error("The Foundry Journal.show API is unavailable.");
+
+  await show(page, { users: userIds });
+  return true;
+}
+
+export async function openHandoutForGM(journal, pageId) {
+  const sheet = journal?.sheet;
+  if (!sheet || !pageId) return false;
+
+  const JournalEntrySheet = foundry.applications?.sheets?.journal?.JournalEntrySheet;
+  if (JournalEntrySheet && sheet instanceof JournalEntrySheet) {
+    if (sheet.rendered) await sheet.goToPage(pageId);
+    else await sheet.render({ force: true, pageId });
+    return true;
+  }
+
+  if (typeof sheet.render !== "function") return false;
+  const singleMode = foundry.appv1?.sheets?.JournalSheet?.VIEW_MODES?.SINGLE;
+  await sheet.render(true, { pageId, mode: singleMode });
+  return true;
+}
+
+export async function shareJournalPage({
+  sourceJournal,
+  sourcePage,
+  playersJournal,
+  archiveJournal = null,
+  sharingMode = "keep",
+  showPage = async () => {},
+  openForGM = false,
+  openPageForGM = async () => {}
+}) {
+  if (!sourceJournal?.id || !sourcePage?.id || !playersJournal?.id) {
+    throw new TypeError("The source page, source Journal, and players Journal are required.");
+  }
+  if (sourceJournal.id === playersJournal.id) {
+    throw new Error("The source Journal and players Journal must be different.");
+  }
+  if (!VALID_SHARING_MODES.has(sharingMode)) {
+    throw new RangeError("Unsupported sharing mode: " + sharingMode);
+  }
+  if (sharingMode === "archive") {
+    if (!archiveJournal?.id) throw new Error("An archive Journal must be selected.");
+    if (archiveJournal.id === sourceJournal.id || archiveJournal.id === playersJournal.id) {
+      throw new Error("The archive Journal must be different from the source and players Journals.");
+    }
+  }
+
+  const existingSharedPage = findLinkedHandoutPage(
+    playersJournal, sourceJournal.id, sourcePage.id, "shared"
+  );
+  let sharedPage = existingSharedPage;
+  let createdSharedPage = false;
+
+  if (!sharedPage) {
+    sharedPage = await createHandoutPageCopy({
+      sourceJournal,
+      sourcePage,
+      destinationJournal: playersJournal,
+      purpose: "shared"
+    });
+    createdSharedPage = true;
+  }
+
+  let createdArchivePage = false;
+  if (sharingMode === "archive") {
+    const existingArchivePage = findLinkedHandoutPage(
+      archiveJournal, sourceJournal.id, sourcePage.id, "archive"
+    );
+
+    if (!existingArchivePage) {
+      try {
+        await createHandoutPageCopy({
+          sourceJournal,
+          sourcePage,
+          destinationJournal: archiveJournal,
+          purpose: "archive"
+        });
+        createdArchivePage = true;
+      } catch (error) {
+        if (createdSharedPage) {
+          await playersJournal.deleteEmbeddedDocuments("JournalEntryPage", [sharedPage.id])
+            .catch(() => {});
+        }
+        throw error;
+      }
+    }
+  }
+
+  try {
+    await showPage(sharedPage);
+  } catch (error) {
+    if (createdArchivePage) {
+      const archivePage = findLinkedHandoutPage(
+        archiveJournal, sourceJournal.id, sourcePage.id, "archive"
+      );
+      if (archivePage) {
+        await archiveJournal.deleteEmbeddedDocuments("JournalEntryPage", [archivePage.id])
+          .catch(() => {});
+      }
+    }
+    if (createdSharedPage) {
+      await playersJournal.deleteEmbeddedDocuments("JournalEntryPage", [sharedPage.id])
+        .catch(() => {});
+    }
+    throw error;
+  }
+
+  let sourceDeleted = false;
+  if (sharingMode === "archive" || sharingMode === "delete") {
+    await sourceJournal.deleteEmbeddedDocuments("JournalEntryPage", [sourcePage.id]);
+    sourceDeleted = true;
+  }
+
+  if (openForGM) await openPageForGM(playersJournal, sharedPage.id);
+
+  return {
+    page: sharedPage,
+    alreadyShared: !createdSharedPage,
+    sourceDeleted,
+    archived: sharingMode === "archive"
+  };
+}
+
+function notifyError(error) {
+  const key = error?.message === "The players Journal is not configured."
+    ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingPlayersJournal"
+    : error?.message === "The selected source page could not be found."
+      ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingSourcePage"
+      : error?.message === "The archive Journal is not configured."
+        ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal"
+        : "MANY_TWEAKS.OneJournalHandout.Errors.ShareFailed";
+  ui.notifications.error(localize(key, "The handout could not be shared."));
+}
+
+async function handleShareAction(sheet, logger) {
+  const sourceJournal = getJournalDocument(sheet);
+  const sourcePageId = getCurrentJournalPageId(sheet);
+  const sourcePage = sourceJournal?.pages?.get?.(sourcePageId)
+    ?? [...(sourceJournal?.pages ?? [])].find((page) => page.id === sourcePageId);
+
+  if (!sourcePage) {
+    ui.notifications.warn(localize(
+      "MANY_TWEAKS.OneJournalHandout.Errors.MissingSourcePage",
+      "No Journal page is currently selected."
+    ));
+    return;
+  }
+
+  const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
+  const playersJournal = playersJournalId ? game.journal.get(playersJournalId) : null;
+  if (!playersJournal) {
+    ui.notifications.error(localize(
+      "MANY_TWEAKS.OneJournalHandout.Errors.MissingPlayersJournal",
+      "Choose a players Journal in Many Tweaks settings first."
+    ));
+    return;
+  }
+
+  const sharingMode = game.settings.get(MODULE_ID, SETTINGS.SHARING_MODE);
+  const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
+  const archiveJournal = archiveJournalId ? game.journal.get(archiveJournalId) : null;
+  if (sharingMode === "archive" && !archiveJournal) {
+    ui.notifications.error(localize(
+      "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal",
+      "Choose an archive Journal before using the archive sharing mode."
+    ));
+    return;
+  }
+
+  try {
+    const excludedUserIds = game.settings.get(MODULE_ID, SETTINGS.EXCLUDED_USERS) ?? [];
+    const recipients = getEligiblePlayerIds(game.users, excludedUserIds);
+    const result = await shareJournalPage({
+      sourceJournal,
+      sourcePage,
+      playersJournal,
+      archiveJournal,
+      sharingMode,
+      showPage: (page) => showHandoutToPlayers(page, recipients),
+      openForGM: game.settings.get(MODULE_ID, SETTINGS.OPEN_FOR_GM) === true,
+      openPageForGM: openHandoutForGM
+    });
+
+    ui.notifications.info(localize(
+      result.alreadyShared
+        ? "MANY_TWEAKS.OneJournalHandout.Messages.AlreadyShared"
+        : "MANY_TWEAKS.OneJournalHandout.Messages.Shared",
+      result.alreadyShared
+        ? "This handout was already shared; the existing page was opened."
+        : "Journal page shared with players."
+    ));
+  } catch (error) {
+    logger?.error?.("Could not share the current Journal page.", error);
+    notifyError(error);
+  }
+}
+
+function addV2ShareButton(application, controls, logger) {
+  if (!Array.isArray(controls) || !game.user?.isGM) return;
+  if (controls.some((control) => control.action === SHARE_ACTION)) return;
+
+  const journal = getJournalDocument(application);
+  if (!journal) return;
+
+  const sourceJournalId = game.settings.get(MODULE_ID, SETTINGS.SOURCE_JOURNAL);
+  const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
+  const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
+  if (!isJournalEligibleForSharing(journal, {
+    sourceJournalId, playersJournalId, archiveJournalId
+  })) return;
+
+  controls.unshift({
+    action: SHARE_ACTION,
+    icon: "fa-solid fa-share-nodes",
+    label: "MANY_TWEAKS.OneJournalHandout.ShareCurrentPage",
+    onClick: () => handleShareAction(application, logger)
+  });
+}
+
+function addV1ShareButton(sheet, buttons, logger) {
+  if (!Array.isArray(buttons) || !game.user?.isGM) return;
+  if (buttons.some((button) => button.class === SHARE_BUTTON_CLASS)) return;
+
+  const journal = getJournalDocument(sheet);
+  if (!journal) return;
+
+  const sourceJournalId = game.settings.get(MODULE_ID, SETTINGS.SOURCE_JOURNAL);
+  const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
+  const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
+  if (!isJournalEligibleForSharing(journal, {
+    sourceJournalId, playersJournalId, archiveJournalId
+  })) return;
+
+  buttons.unshift({
+    icon: "fa-solid fa-share-nodes",
+    label: "MANY_TWEAKS.OneJournalHandout.ShareCurrentPage",
+    class: SHARE_BUTTON_CLASS,
+    onclick: () => handleShareAction(sheet, logger)
+  });
+}
+
+export const oneJournalHandout = Object.freeze({
+  id: "one-journal-handout",
+  category: "tweaks",
+  scope: "world",
+  defaultEnabled: false,
+  requiresReload: false,
+  name: "MANY_TWEAKS.Features.OneJournalHandout.Name",
+  hint: "MANY_TWEAKS.Features.OneJournalHandout.Hint",
+  registerSettings: registerOneJournalHandoutSettings,
+
+  enable({ logger } = {}) {
+    const v2Hook = Hooks.on("getHeaderControlsJournalEntrySheet", (application, controls) => {
+      addV2ShareButton(application, controls, logger);
+    });
+    const v1Hook = Hooks.on("getJournalSheetHeaderButtons", (sheet, buttons) => {
+      addV1ShareButton(sheet, buttons, logger);
+    });
+
+    return () => {
+      Hooks.off("getHeaderControlsJournalEntrySheet", v2Hook);
+      Hooks.off("getJournalSheetHeaderButtons", v1Hook);
+    };
+  }
+});

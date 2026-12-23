@@ -1,0 +1,362 @@
+import assert from "node:assert/strict";
+import { before, describe, it } from "node:test";
+
+let featureApi;
+
+before(async () => {
+  class ApplicationV2 {}
+  const HandlebarsApplicationMixin = (Base) => class extends Base {};
+  class StringField {
+    constructor(options = {}) { this.options = options; }
+  }
+  class ArrayField {
+    constructor(element, options = {}) {
+      this.element = element;
+      this.options = options;
+    }
+  }
+
+  globalThis.foundry = {
+    applications: {
+      api: { ApplicationV2, HandlebarsApplicationMixin },
+      sheets: { journal: {} }
+    },
+    data: { fields: { StringField, ArrayField } },
+    documents: { collections: { Journal: { show: async () => {} } } }
+  };
+
+  featureApi = await import("../scripts/features/tweaks/one-journal-handout.js");
+});
+
+function createPage(id, sort = 0, flags = {}) {
+  return {
+    id,
+    _id: id,
+    sort,
+    name: "Page " + id,
+    type: "text",
+    text: { content: "<p>Handout</p>" },
+    flags,
+    toObject() {
+      return {
+        _id: this.id,
+        name: this.name,
+        type: this.type,
+        sort: this.sort,
+        text: { ...this.text },
+        flags: structuredClone(this.flags)
+      };
+    }
+  };
+}
+
+function createJournal(id, pages = []) {
+  let nextId = 0;
+  const journal = {
+    id,
+    documentName: "JournalEntry",
+    pages: [...pages],
+    deletedIds: [],
+    async createEmbeddedDocuments(type, data) {
+      assert.equal(type, "JournalEntryPage");
+      const created = data.map((entry) => ({
+        ...structuredClone(entry),
+        id: id + "-page-" + (++nextId),
+        getFlag(scope, key) {
+          return this.flags?.[scope]?.[key] ?? null;
+        },
+        toObject() {
+          const clone = structuredClone(this);
+          delete clone.id;
+          return clone;
+        }
+      }));
+      this.pages.push(...created);
+      return created;
+    },
+    async deleteEmbeddedDocuments(type, ids) {
+      assert.equal(type, "JournalEntryPage");
+      this.deletedIds.push(...ids);
+      this.pages = this.pages.filter((page) => !ids.includes(page.id));
+      return ids.map((pageId) => ({ id: pageId }));
+    }
+  };
+  return journal;
+}
+
+describe("One Journal Handout — Journal filtering", () => {
+  it("allows the configured source Journal", () => {
+    assert.equal(featureApi.isJournalEligibleForSharing(
+      { id: "source" },
+      { sourceJournalId: "source", playersJournalId: "players" }
+    ), true);
+  });
+
+  it("allows any Journal when All Journals is selected, except configured destinations", () => {
+    assert.equal(featureApi.isJournalEligibleForSharing(
+      { id: "random" },
+      { sourceJournalId: "all", playersJournalId: "players", archiveJournalId: "archive" }
+    ), true);
+    assert.equal(featureApi.isJournalEligibleForSharing(
+      { id: "players" },
+      { sourceJournalId: "all", playersJournalId: "players" }
+    ), false);
+    assert.equal(featureApi.isJournalEligibleForSharing(
+      { id: "archive" },
+      { sourceJournalId: "all", playersJournalId: "players", archiveJournalId: "archive" }
+    ), false);
+  });
+
+  it("does not add sharing controls for an unconfigured source Journal", () => {
+    assert.equal(featureApi.isJournalEligibleForSharing(
+      { id: "other" },
+      { sourceJournalId: "source", playersJournalId: "players" }
+    ), false);
+  });
+
+  it("prefers the page currently in view, then falls back to the sheet pageId", () => {
+    assert.equal(featureApi.getCurrentJournalPageId({
+      pagesInView: [{ dataset: { pageId: "page-in-view" } }],
+      pageId: "fallback"
+    }), "page-in-view");
+    assert.equal(featureApi.getCurrentJournalPageId({ pagesInView: [], pageId: "fallback" }), "fallback");
+    assert.equal(featureApi.getCurrentJournalPageId({ pagesInView: [] }), null);
+  });
+});
+
+describe("One Journal Handout — source flags and copy", () => {
+  it("finds a page linked to its original Journal page", async () => {
+    const source = createJournal("source");
+    const players = createJournal("players");
+    const original = createPage("original");
+    const [copy] = await players.createEmbeddedDocuments("JournalEntryPage", [{
+      name: "Copied",
+      flags: {
+        "many-tweaks": {
+          oneJournalHandout: {
+            sourceJournalId: "source",
+            sourcePageId: "original",
+            purpose: "shared"
+          }
+        }
+      }
+    }]);
+
+    assert.equal(
+      featureApi.findLinkedHandoutPage(players, source.id, original.id, "shared"),
+      copy
+    );
+    assert.equal(
+      featureApi.findLinkedHandoutPage(players, source.id, original.id, "archive"),
+      null
+    );
+  });
+
+  it("copies page content without reusing its document ID and appends it after existing pages", async () => {
+    const source = createJournal("source");
+    const players = createJournal("players", [createPage("existing", 50)]);
+    const original = createPage("source-page", 20);
+
+    const copy = await featureApi.createHandoutPageCopy({
+      sourceJournal: source,
+      sourcePage: original,
+      destinationJournal: players,
+      purpose: "shared"
+    });
+
+    assert.notEqual(copy.id, original.id);
+    assert.equal(copy.name, original.name);
+    assert.equal(copy.text.content, original.text.content);
+    assert.equal(copy.sort, 10_050);
+    assert.equal(copy.flags["many-tweaks"].oneJournalHandout.sourceJournalId, "source");
+    assert.equal(copy.flags["many-tweaks"].oneJournalHandout.sourcePageId, "source-page");
+    assert.equal(copy.flags["many-tweaks"].oneJournalHandout.purpose, "shared");
+  });
+});
+
+describe("One Journal Handout — sharing lifecycle", () => {
+  it("keeps the original page by default and shows the copied page", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    const events = [];
+
+    const result = await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      showPage: async (page) => events.push(["show", page.id]),
+      openForGM: true,
+      openPageForGM: async (_journal, pageId) => events.push(["gm", pageId])
+    });
+
+    assert.equal(source.deletedIds.length, 0);
+    assert.equal(players.pages.length, 1);
+    assert.equal(result.alreadyShared, false);
+    assert.equal(result.sourceDeleted, false);
+    assert.deepEqual(events.map(([type]) => type), ["show", "gm"]);
+    assert.equal(events[0][1], result.page.id);
+    assert.equal(events[1][1], result.page.id);
+  });
+
+  it("does not create duplicate player pages when the source page is shared again", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    let shown = 0;
+
+    await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      showPage: async () => { shown += 1; }
+    });
+    const second = await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      showPage: async () => { shown += 1; }
+    });
+
+    assert.equal(players.pages.length, 1);
+    assert.equal(second.alreadyShared, true);
+    assert.equal(shown, 2);
+  });
+
+  it("deletes the source only after the player copy was successfully shown", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    const events = [];
+
+    const result = await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      sharingMode: "delete",
+      showPage: async () => {
+        events.push("show");
+        assert.equal(source.deletedIds.length, 0);
+      }
+    });
+    events.push("deleted:" + source.deletedIds.length);
+
+    assert.equal(result.sourceDeleted, true);
+    assert.deepEqual(events, ["show", "deleted:1"]);
+  });
+
+  it("creates an archive copy and a players copy before deleting the source", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    const archive = createJournal("archive");
+
+    const result = await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      archiveJournal: archive,
+      sharingMode: "archive",
+      showPage: async () => {
+        assert.equal(players.pages.length, 1);
+        assert.equal(archive.pages.length, 1);
+        assert.equal(source.deletedIds.length, 0);
+      }
+    });
+
+    assert.equal(result.archived, true);
+    assert.equal(result.sourceDeleted, true);
+    assert.equal(players.pages.length, 1);
+    assert.equal(archive.pages.length, 1);
+    assert.equal(archive.pages[0].flags["many-tweaks"].oneJournalHandout.purpose, "archive");
+    assert.deepEqual(source.deletedIds, ["page-a"]);
+  });
+
+  it("rolls back newly created copies if the player show operation fails", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    const archive = createJournal("archive");
+
+    await assert.rejects(
+      featureApi.shareJournalPage({
+        sourceJournal: source,
+        sourcePage,
+        playersJournal: players,
+        archiveJournal: archive,
+        sharingMode: "archive",
+        showPage: async () => { throw new Error("permission failure"); }
+      }),
+      /permission failure/
+    );
+
+    assert.equal(source.deletedIds.length, 0);
+    assert.equal(players.pages.length, 0);
+    assert.equal(archive.pages.length, 0);
+  });
+
+  it("requires an archive Journal in archive mode and rejects destination collisions", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+
+    await assert.rejects(
+      featureApi.shareJournalPage({
+        sourceJournal: source,
+        sourcePage,
+        playersJournal: players,
+        sharingMode: "archive"
+      }),
+      /archive Journal must be selected/
+    );
+
+    await assert.rejects(
+      featureApi.shareJournalPage({
+        sourceJournal: source,
+        sourcePage,
+        playersJournal: source,
+        sharingMode: "keep"
+      }),
+      /must be different/
+    );
+  });
+});
+
+describe("One Journal Handout — recipients and delivery", () => {
+  it("excludes GMs and blacklisted users from automatic opening", () => {
+    const users = [
+      { id: "gm", isGM: true },
+      { id: "player-a", isGM: false },
+      { id: "player-b", isGM: false },
+      { id: "player-c", isGM: false }
+    ];
+    assert.deepEqual(
+      featureApi.getEligiblePlayerIds(users, ["player-b"]),
+      ["player-a", "player-c"]
+    );
+  });
+
+  it("does not call Journal.show when the recipient list is empty", async () => {
+    let showCalls = 0;
+    const shown = await featureApi.showHandoutToPlayers(
+      createPage("page-a"),
+      [],
+      async () => { showCalls += 1; }
+    );
+    assert.equal(shown, false);
+    assert.equal(showCalls, 0);
+  });
+
+  it("calls Journal.show with only the selected player IDs", async () => {
+    let args = null;
+    const page = createPage("page-a");
+    const shown = await featureApi.showHandoutToPlayers(
+      page,
+      ["player-a", "player-c"],
+      async (...values) => { args = values; }
+    );
+    assert.equal(shown, true);
+    assert.equal(args[0], page);
+    assert.deepEqual(args[1], { users: ["player-a", "player-c"] });
+  });
+});

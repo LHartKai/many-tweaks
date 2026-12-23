@@ -4,6 +4,8 @@ import { ManyTweaksSettingsApp } from "../apps/settings-app.js";
 
 export function registerSettings() {
   for (const feature of featureManager.getFeatures()) {
+    feature.registerSettings?.();
+
     game.settings.register(MODULE_ID, feature.settingKey, {
       name: feature.name,
       hint: feature.hint,

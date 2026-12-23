@@ -942,3 +942,34 @@
   outline-offset: -3px;
   background-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 7%, transparent);
 }
+
+.many-tweaks-one-journal-blacklist-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.many-tweaks-one-journal-blacklist-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 340px;
+  overflow: auto;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 8px;
+}
+
+.many-tweaks-one-journal-blacklist-form label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0;
+  color: var(--color-text-primary);
+}
+
+.many-tweaks-one-journal-blacklist-form .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+}
