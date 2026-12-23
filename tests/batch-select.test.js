@@ -6,6 +6,8 @@ import {
   BatchSelectionState,
   createBatchDragPayload,
   getDirectoryItemIdentity,
+  getDirectoryDropTarget,
+  handleBatchDragStart,
   handleBatchSelectionClick,
   isBatchSelectionGesture,
   moveBatchDocuments,
@@ -1069,5 +1071,303 @@ describe("Batch Select — directory root destinations", () => {
     };
 
     assert.equal(getDirectoryDropTarget(button, contexts, payload), null);
+  });
+});
+
+
+describe("Batch Select — Foundry v14 directory drag targets", () => {
+  it("prefers an entry ID over the containing folder ID on a directory row", () => {
+    assert.deepEqual(getDirectoryItemIdentity(makeRow({
+      entryId: "item-1",
+      folderId: "parent-folder"
+    })), {
+      type: "document",
+      id: "item-1",
+      key: "document:item-1"
+    });
+  });
+
+  it("recognizes a folder container as a folder drop target", () => {
+    const folder = { id: "folder-1", type: "Item" };
+    const folderContainer = {
+      nodeType: 1,
+      dataset: { folderId: "folder-1" },
+      classList: makeClassList(),
+      closest(selector) {
+        if (selector === ".folder[data-folder-id]" || selector === "[data-folder-id].folder") return this;
+        if (selector === ".sidebar-tab") return { id: "items", dataset: {} };
+        if (selector === "#sidebar") return {};
+        return null;
+      }
+    };
+    const root = {
+      contains: (element) => element === folderContainer
+    };
+    const application = {
+      documentName: "Item",
+      collection: { get() {} },
+      tabName: "items"
+    };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    globalThis.game = { folders: { get: (id) => id === "folder-1" ? folder : null } };
+
+    const target = getDirectoryDropTarget(folderContainer, contexts, {
+      version: 1,
+      tabId: "items",
+      documentName: "Item",
+      ids: ["item-a", "item-b"]
+    });
+
+    assert.equal(target.folder, folder);
+    assert.equal(target.isRoot, false);
+    assert.equal(target.row, folderContainer);
+  });
+
+  it("treats a root-level document row as a root destination for the complete batch", () => {
+    const row = makeRow({ entryId: "root-item" }, "items");
+    const root = { contains: () => false };
+    const application = {
+      documentName: "Item",
+      collection: { get() {} },
+      tabName: "items"
+    };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+
+    const target = getDirectoryDropTarget(row, contexts, {
+      version: 1,
+      tabId: "items",
+      documentName: "Item",
+      ids: ["item-a", "item-b"]
+    });
+
+    assert.equal(target.folder, null);
+    assert.equal(target.isRoot, true);
+  });
+
+  it("moves all selected documents to the parent folder when dropped on a child row", () => {
+    const folder = { id: "folder-1", type: "Item" };
+    const parentFolder = {
+      dataset: { folderId: "folder-1" },
+      closest(selector) {
+        if (selector === ".folder[data-folder-id]" || selector === "[data-folder-id].folder") return this;
+        return null;
+      }
+    };
+    const row = makeRow({ entryId: "item-in-folder" }, "items");
+    row.closest = (selector) => {
+      if (selector === ".directory-item") return row;
+      if (selector === ".folder[data-folder-id]" || selector === "[data-folder-id].folder") return parentFolder;
+      if (selector === ".sidebar-tab") return { id: "items", dataset: {} };
+      if (selector === "#sidebar") return {};
+      return null;
+    };
+    const root = { contains: () => false };
+    const application = {
+      documentName: "Item",
+      collection: { get() {} },
+      tabName: "items"
+    };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    globalThis.game = { folders: { get: () => folder } };
+
+    const target = getDirectoryDropTarget(row, contexts, {
+      version: 1,
+      tabId: "items",
+      documentName: "Item",
+      ids: ["item-a", "item-b"]
+    });
+
+    assert.equal(target.folder, folder);
+    assert.equal(target.isRoot, false);
+  });
+
+  it("builds a multi-document drag payload when the application root does not contain the row node", () => {
+    const selection = new BatchSelectionState();
+    selection.toggle("items", "document:item-a");
+    selection.toggle("items", "document:item-b");
+    const row = makeRow({ entryId: "item-a", folderId: "folder-parent" }, "items");
+    const root = { contains: () => false };
+    const application = {
+      documentName: "Item",
+      collection: { get() {} },
+      tabName: "items"
+    };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    const stored = new Map();
+    const event = {
+      target: row,
+      dataTransfer: {
+        effectAllowed: "none",
+        setData(type, value) { stored.set(type, value); }
+      }
+    };
+
+    const payload = handleBatchDragStart(event, contexts, selection);
+
+    assert.deepEqual(payload, {
+      version: 1,
+      tabId: "items",
+      documentName: "Item",
+      ids: ["item-a", "item-b"]
+    });
+    assert.equal(JSON.parse(stored.get(BATCH_DRAG_MIME)).ids.length, 2);
+    assert.equal(event.dataTransfer.effectAllowed, "copyMove");
+  });
+});
+
+
+describe("Batch Select — end-to-end bulk drop interception", () => {
+  it("moves the full selection when dropped over a root-level document row", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const updates = [];
+    const docs = ["item-a", "item-b", "item-c"].map((id) => ({
+      id,
+      folder: { id: "nested-folder" },
+      canUserModify: () => true,
+      async update(data) { updates.push({ id, data }); }
+    }));
+    const row = makeRow({ entryId: "root-item" }, "items");
+    const root = { contains: () => false };
+    const application = {
+      documentName: "Item",
+      collection: { get: (id) => docs.find((doc) => doc.id === id) },
+      tabName: "items"
+    };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    const event = {
+      target: row,
+      dataTransfer: { getData: () => "" },
+      prevented: false,
+      stopped: false,
+      preventDefault() { this.prevented = true; },
+      stopPropagation() { this.stopped = true; },
+      stopImmediatePropagation() {}
+    };
+    globalThis.game = {
+      user: { id: "gm" },
+      i18n: { format: (key) => key, localize: (key) => key }
+    };
+    globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+
+    const handled = handleBatchDrop(event, contexts, new BatchSelectionState(), {
+      version: 1,
+      tabId: "items",
+      documentName: "Item",
+      ids: ["item-a", "item-b", "item-c"]
+    });
+
+    assert.equal(handled, true);
+    assert.equal(event.prevented, true);
+    assert.equal(event.stopped, true);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(updates.length, 3);
+    assert.ok(updates.every(({ data }) => data.folder === null));
+  });
+
+  it("moves the full selection when dropped on the real folder wrapper rather than a directory-item", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const updates = [];
+    const docs = ["item-a", "item-b"].map((id) => ({
+      id,
+      folder: null,
+      canUserModify: () => true,
+      async update(data) { updates.push({ id, data }); }
+    }));
+    const folderContainer = {
+      nodeType: 1,
+      dataset: { folderId: "destination-folder" },
+      classList: makeClassList(),
+      closest(selector) {
+        if (selector === ".folder[data-folder-id]" || selector === "[data-folder-id].folder") return this;
+        if (selector === ".sidebar-tab") return { id: "items", dataset: {} };
+        if (selector === "#sidebar") return {};
+        return null;
+      }
+    };
+    const root = { contains: (element) => element === folderContainer };
+    const application = {
+      documentName: "Item",
+      collection: { get: (id) => docs.find((doc) => doc.id === id) },
+      tabName: "items"
+    };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    const destinationFolder = { id: "destination-folder", type: "Item" };
+    globalThis.game = {
+      user: { id: "gm" },
+      folders: { get: (id) => id === destinationFolder.id ? destinationFolder : null },
+      i18n: { format: (key) => key, localize: (key) => key }
+    };
+    globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+    const event = {
+      target: folderContainer,
+      dataTransfer: { getData: () => "" },
+      preventDefault() {},
+      stopPropagation() {},
+      stopImmediatePropagation() {}
+    };
+
+    assert.equal(handleBatchDrop(event, contexts, new BatchSelectionState(), {
+      version: 1,
+      tabId: "items",
+      documentName: "Item",
+      ids: ["item-a", "item-b"]
+    }), true);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(updates.length, 2);
+    assert.ok(updates.every(({ data }) => data.folder === "destination-folder"));
+  });
+
+  it("routes all selected Items into an ActorSheet from the document-level drop handler", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const items = ["item-a", "item-b", "item-c"].map((id) => ({
+      id,
+      toObject() { return { _id: id, name: id, type: "loot" }; }
+    }));
+    const sourceApplication = {
+      documentName: "Item",
+      collection: { get: (id) => items.find((item) => item.id === id) },
+      tabName: "items"
+    };
+    const sourceRoot = { contains: () => false };
+    const sourceContexts = new Map([
+      [sourceRoot, { application: sourceApplication, tabId: "items" }]
+    ]);
+    const sheetTarget = { nodeType: 1 };
+    let createdItemCount = 0;
+    const actor = {
+      documentName: "Actor",
+      canUserModify: () => true,
+      async createEmbeddedDocuments(type, data) {
+        assert.equal(type, "Item");
+        createdItemCount = data.length;
+        return data.map((item, index) => ({ id: String(index), ...item }));
+      }
+    };
+    const sheetApplication = { actor };
+    const sheetRoot = { contains: (element) => element === sheetTarget };
+    const sheetContexts = new Map([
+      [sheetRoot, { application: sheetApplication, actor }]
+    ]);
+    globalThis.game = {
+      user: { id: "gm" },
+      i18n: { format: (key) => key, localize: (key) => key }
+    };
+    globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+    const event = {
+      target: sheetTarget,
+      preventDefault() {},
+      stopPropagation() {},
+      stopImmediatePropagation() {}
+    };
+
+    assert.equal(handleBatchDrop(
+      event,
+      sourceContexts,
+      new BatchSelectionState(),
+      { version: 1, tabId: "items", documentName: "Item", ids: ["item-a", "item-b", "item-c"] },
+      sheetContexts
+    ), true);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(createdItemCount, 3);
   });
 });

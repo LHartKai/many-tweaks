@@ -12,7 +12,9 @@ function getElement(target) {
 }
 
 function getSidebarTabId(row) {
-  const tab = row?.closest?.(".sidebar-tab");
+  const tab = row?.closest?.(".sidebar-tab")
+    ?? row?.closest?.("#sidebar [data-tab]")
+    ?? row?.closest?.("#sidebar .tab[id]");
   if (!tab) return null;
 
   return tab.dataset?.tab
@@ -30,17 +32,17 @@ export function getDirectoryItemIdentity(row) {
   const data = row?.dataset;
   if (!data) return null;
 
-  if (data.folderId) {
-    return { type: "folder", id: data.folderId, key: `folder:${data.folderId}` };
+  const entryId = data.entryId || data.documentId;
+  if (entryId) {
+    return { type: "document", id: entryId, key: `document:${entryId}` };
   }
 
   if (data.pack) {
     return { type: "pack", id: data.pack, key: `pack:${data.pack}` };
   }
 
-  const entryId = data.entryId || data.documentId;
-  if (entryId) {
-    return { type: "document", id: entryId, key: `document:${entryId}` };
+  if (data.folderId) {
+    return { type: "folder", id: data.folderId, key: `folder:${data.folderId}` };
   }
 
   return null;
@@ -132,14 +134,19 @@ function clearRenderedSelection(root = globalThis.document) {
 
 function getSidebarDirectoryTarget(eventTarget) {
   const target = getElement(eventTarget);
-  const row = target?.closest?.(DIRECTORY_ITEM_SELECTOR);
-  if (!row || !row.closest?.("#sidebar")) return null;
+  if (!target || !target.closest?.("#sidebar")) return null;
 
-  const tabId = getSidebarTabId(row);
-  const identity = getDirectoryItemIdentity(row);
+  const row = target.closest?.(DIRECTORY_ITEM_SELECTOR);
+  const folderContainer = target.closest?.(".folder[data-folder-id]")
+    ?? target.closest?.("[data-folder-id].folder");
+  const selectionRow = row ?? folderContainer;
+  if (!selectionRow) return null;
+
+  const tabId = getSidebarTabId(selectionRow);
+  const identity = getDirectoryItemIdentity(selectionRow);
   if (!tabId || !identity) return null;
 
-  return { row, tabId, identity };
+  return { row: selectionRow, tabId, identity };
 }
 
 export function handleBatchSelectionClick(event, selection) {
@@ -296,6 +303,24 @@ function getDirectoryContext(contexts, element) {
   for (const [root, context] of contexts) {
     if (root === target || root.contains?.(target)) return { ...context, root };
   }
+
+  const tabId = getSidebarTabId(target);
+  if (!tabId) return null;
+  for (const [root, context] of contexts) {
+    if (context.tabId === tabId) return { ...context, root };
+  }
+  return null;
+}
+
+function getDirectoryContextByTab(contexts, tabId, documentName) {
+  for (const [root, context] of contexts) {
+    if (
+      context.tabId === tabId
+      && (!documentName || context.application.documentName === documentName)
+    ) {
+      return { ...context, root };
+    }
+  }
   return null;
 }
 
@@ -303,31 +328,11 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
   const element = getElement(eventTarget);
   if (!element || !payload) return null;
 
-  const row = element.closest?.(DIRECTORY_ITEM_SELECTOR) ?? null;
-  if (row) {
-    const identity = getDirectoryItemIdentity(row);
-    if (identity?.type !== "folder") return null;
+  const tabId = getSidebarTabId(element);
+  if (tabId && tabId !== payload.tabId) return null;
 
-    const tabId = getSidebarTabId(row);
-    if (tabId !== payload.tabId) return null;
-
-    const context = getDirectoryContext(contexts, row);
-    if (
-      !context
-      || context.tabId !== payload.tabId
-      || context.application.documentName !== payload.documentName
-    ) {
-      return null;
-    }
-
-    const folder = globalThis.game?.folders?.get?.(identity.id);
-    if (!folder || folder.type !== payload.documentName) return null;
-    return { context, folder, row, tabId, isRoot: false };
-  }
-
-  // Dropping into the empty area of a directory restores documents to the
-  // directory root (folder: null), instead of falling back to a single native drop.
-  const context = getDirectoryContext(contexts, element);
+  const context = getDirectoryContext(contexts, element)
+    ?? getDirectoryContextByTab(contexts, payload.tabId, payload.documentName);
   if (
     !context
     || context.tabId !== payload.tabId
@@ -336,16 +341,57 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
     return null;
   }
 
-  // Any non-interactive area inside this directory application is a valid
-  // root destination. The folder breadcrumb/header is outside .directory-list
-  // in some Foundry layouts, so limiting this to the list made drops fall
-  // through to Foundry's native single-document handler.
-  if (element.closest?.("button, input, textarea, select, a, .directory-item")) return null;
+  // Foundry v14 folder rows are rendered as .folder containers with
+  // data-folder-id; the nested documents themselves are .directory-item rows.
+  // Accept a drop anywhere in a folder container, not just on a directory item.
+  const folderContainer = element.closest?.(".folder[data-folder-id]")
+    ?? element.closest?.("[data-folder-id].folder");
+  const folderId = folderContainer?.dataset?.folderId
+    ?? folderContainer?.getAttribute?.("data-folder-id");
+  if (folderId) {
+    const folder = globalThis.game?.folders?.get?.(folderId);
+    if (!folder || folder.type !== payload.documentName) return null;
+    return {
+      context,
+      folder,
+      row: folderContainer,
+      tabId: context.tabId,
+      isRoot: false
+    };
+  }
+
+  // If the drop lands on a document row inside a folder, use that containing
+  // folder. If it lands on a root-level document, treat it as a root drop.
+  const row = element.closest?.(DIRECTORY_ITEM_SELECTOR) ?? null;
+  if (row) {
+    const parentFolder = row.closest?.(".folder[data-folder-id]")
+      ?? row.closest?.("[data-folder-id].folder");
+    const parentFolderId = parentFolder?.dataset?.folderId
+      ?? parentFolder?.getAttribute?.("data-folder-id");
+    const folder = parentFolderId
+      ? globalThis.game?.folders?.get?.(parentFolderId)
+      : null;
+
+    if (parentFolderId && (!folder || folder.type !== payload.documentName)) return null;
+    return {
+      context,
+      folder,
+      row: parentFolder ?? row,
+      tabId: context.tabId,
+      isRoot: !parentFolderId
+    };
+  }
+
+  // Any non-interactive area in the matching directory can be used to move
+  // documents back to folder: null. Exclude controls so search/filter buttons
+  // retain their native behavior.
+  if (element.closest?.("button, input, textarea, select, a")) return null;
 
   const directoryList = context.root.querySelector?.(".directory-list");
-  const rootElement = directoryList && (
-    directoryList === element || directoryList.contains?.(element)
-  ) ? directoryList : context.root;
+  const rootElement = directoryList
+    && (directoryList === element || directoryList.contains?.(element))
+    ? directoryList
+    : context.root;
 
   return {
     context,
@@ -489,9 +535,10 @@ function getBatchDropTarget(eventTarget, contexts, sheetContexts, payload) {
 
 export function handleBatchDragStart(event, contexts, selection) {
   const target = getSidebarDirectoryTarget(event.target);
-  if (!target || target.identity.type !== "document" || !event.dataTransfer) return null;
+  if (!target || target.identity.type !== "document") return null;
 
-  const context = getDirectoryContext(contexts, target.row);
+  const context = getDirectoryContext(contexts, target.row)
+    ?? getDirectoryContextByTab(contexts, target.tabId);
   if (!context || context.tabId !== target.tabId) return null;
   if (!selection.has(target.tabId, target.identity.key)) return null;
 
@@ -506,8 +553,8 @@ export function handleBatchDragStart(event, contexts, selection) {
   // Keep the payload in memory for the entire drag session. Some native drop
   // targets consume or replace custom DataTransfer types while the drag travels.
   try {
-    event.dataTransfer.setData(BATCH_DRAG_MIME, JSON.stringify(payload));
-    event.dataTransfer.effectAllowed = "copyMove";
+    event.dataTransfer?.setData?.(BATCH_DRAG_MIME, JSON.stringify(payload));
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "copyMove";
   } catch {
     // The in-memory payload remains available as the reliable fallback.
   }
