@@ -28,6 +28,38 @@ before(async () => {
   featureApi = await import("../scripts/features/tweaks/one-journal-handout.js");
 });
 
+describe("One Journal Handout — opening a copy for the GM", () => {
+  it("renders the v14 JournalEntrySheet before navigating to the requested page", async () => {
+    const calls = [];
+    class JournalEntrySheet {}
+    globalThis.foundry.applications.sheets.journal.JournalEntrySheet = JournalEntrySheet;
+    const sheet = new JournalEntrySheet();
+    sheet.rendered = false;
+    sheet.render = async (options) => {
+      calls.push(["render", options]);
+      sheet.rendered = true;
+    };
+    sheet.goToPage = async (pageId) => calls.push(["goToPage", pageId]);
+    assert.equal(await featureApi.openHandoutForGM({ sheet }, "target-page"), true);
+    assert.deepEqual(calls, [
+      ["render", { force: true }],
+      ["goToPage", "target-page"]
+    ]);
+  });
+
+  it("navigates an already-rendered v14 JournalEntrySheet without rendering again", async () => {
+    class JournalEntrySheet {}
+    globalThis.foundry.applications.sheets.journal.JournalEntrySheet = JournalEntrySheet;
+    const calls = [];
+    const sheet = new JournalEntrySheet();
+    sheet.rendered = true;
+    sheet.render = async () => calls.push(["render"]);
+    sheet.goToPage = async (pageId) => calls.push(["goToPage", pageId]);
+    assert.equal(await featureApi.openHandoutForGM({ sheet }, "target-page"), true);
+    assert.deepEqual(calls, [["goToPage", "target-page"]]);
+  });
+});
+
 function createPage(id, sort = 0, flags = {}) {
   return {
     id,

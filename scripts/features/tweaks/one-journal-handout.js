@@ -216,8 +216,8 @@ export async function openHandoutForGM(journal, pageId) {
 
   const JournalEntrySheet = foundry.applications?.sheets?.journal?.JournalEntrySheet;
   if (JournalEntrySheet && sheet instanceof JournalEntrySheet) {
-    if (sheet.rendered) await sheet.goToPage(pageId);
-    else await sheet.render({ force: true, pageId });
+    if (!sheet.rendered) await sheet.render({ force: true });
+    await sheet.goToPage(pageId);
     return true;
   }
 
