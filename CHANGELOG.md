@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0 — Foundation
+
+- Added the Foundry VTT v14 module manifest and ES module entry point.
+- Added independent feature settings and a grouped ApplicationV2 settings window.
+- Added the feature registry, lifecycle manager, compatibility check, and logger.
+- Added Portuguese (Brazilian) and English localization.
+- Added the Chat timestamp tooltip as the first opt-in feature.
+- Added static validation, automated feature manager tests, and GitHub Actions.

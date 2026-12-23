@@ -97,6 +97,10 @@ export class FeatureManager {
       const cleanup = feature.enable(context);
 
       if (cleanup && typeof cleanup.then === "function") {
+        // Consume a possible rejection before reporting the unsupported async contract.
+        Promise.resolve(cleanup).catch((error) => {
+          logger.error(`Async activation rejected for feature "${feature.id}".`, error);
+        });
         throw new TypeError(
           `Feature "${feature.id}" returned a Promise. Feature activation must be synchronous.`
         );

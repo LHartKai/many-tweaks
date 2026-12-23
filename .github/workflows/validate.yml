@@ -22,3 +22,5 @@ jobs:
           node-version: 22
       - name: Validate manifest, localizations, and JavaScript
         run: npm run validate
+      - name: Run feature manager tests
+        run: npm test

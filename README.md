@@ -16,16 +16,13 @@ Many Tweaks is designed as one package with independently managed features. User
 
 ## Current foundation
 
-The repository currently contains:
-
-- A Foundry v14 module manifest and ES module entry point.
-- A feature registry and lifecycle manager.
-- A custom ApplicationV2 settings window grouped by feature category.
+- Foundry v14 module manifest and ES module entry point.
+- Feature registry and lifecycle manager with isolated activation and cleanup.
+- Custom ApplicationV2 settings window grouped by feature category.
 - Independent Boolean settings for each registered feature.
-- A synchronous enable/cleanup contract to prevent settings toggles from leaving stale listeners behind.
-- Portuguese (Brazilian) and English localizations.
-- A small Chat timestamp tooltip feature serving as the first end-to-end example.
-- A GitHub Actions validation workflow for manifest paths, JSON, and JavaScript syntax.
+- Portuguese (Brazilian) and English localizations, checked for missing keys.
+- Chat timestamp tooltip as the first end-to-end feature example.
+- GitHub Actions validation and automated lifecycle tests.
 
 All registered features are disabled by default. Open **Configure Features** in the Many Tweaks module settings to enable them.
 
@@ -55,7 +52,7 @@ export const exampleFeature = Object.freeze({
 });
 ```
 
-The `enable(context)` method must perform setup synchronously and return either a cleanup function or `undefined`. Async activation is intentionally not accepted by the initial manager: Foundry lifecycle hooks are not generally awaited, and an async setup could race with later initialization. When a feature needs asynchronous work, register its synchronous listeners first and manage the asynchronous task inside the feature with explicit error handling and cancellation.
+The `enable(context)` method must perform setup synchronously and return either a cleanup function or `undefined`. Async activation is intentionally not accepted by the initial manager: Foundry lifecycle hooks are not generally awaited, and async setup could race with later initialization. When a feature needs asynchronous work, register its synchronous listeners first and manage the asynchronous task inside the feature with explicit error handling and cancellation.
 
 Register new features in `scripts/features/index.js`. A feature must not register hooks, patch prototypes, or change the DOM at import time. All runtime behavior belongs inside `enable()`.
 
@@ -76,13 +73,14 @@ git clone https://github.com/LHartKai/Many-Tweaks.git many-tweaks
 
 The lowercase folder name must match the package ID in `module.json`.
 
-Validate local changes with Node.js 22 or newer:
+Use Node.js 22 or newer:
 
 ```bash
 npm run validate
+npm test
 ```
 
-The validation workflow runs automatically for pushes and pull requests targeting `main`.
+Validation checks manifest paths, JSON files, translation-key coverage, and JavaScript syntax. The test suite covers feature registration, default-off behavior, activation, deactivation, and initialization idempotency. GitHub Actions runs both commands for pushes and pull requests targeting `main`.
 
 ## Current feature
 
@@ -91,8 +89,6 @@ The validation workflow runs automatically for pushes and pull requests targetin
 | Tweaks | Chat Message Date and Time Tooltip | Off |
 
 ## Planned feature groups
-
-The initial roadmap is documented in the project discussion and will be implemented feature by feature:
 
 - Tweaks
 - Core CSS

@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import { beforeEach, describe, it } from "node:test";
+import { FeatureManager } from "../scripts/core/feature-manager.js";
+
+let storedSettings;
+
+beforeEach(() => {
+  storedSettings = new Map();
+  globalThis.game = {
+    settings: {
+      get: (_namespace, key) => storedSettings.get(key) ?? false
+    }
+  };
+});
+
+describe("FeatureManager registration", () => {
+  it("accepts a valid feature and assigns a stable setting key", () => {
+    const manager = new FeatureManager();
+    const feature = manager.register({
+      id: "sample-feature",
+      enable() {}
+    });
+
+    assert.equal(feature.id, "sample-feature");
+    assert.equal(feature.settingKey, "feature-sample-feature");
+    assert.equal(feature.scope, "client");
+    assert.equal(feature.defaultEnabled, false);
+    assert.equal(feature.requiresReload, false);
+  });
+
+  it("rejects invalid identifiers, duplicate identifiers, and unsupported scopes", () => {
+    const manager = new FeatureManager();
+
+    assert.throws(
+      () => manager.register({ id: "Invalid Feature", enable() {} }),
+      /Invalid feature id/
+    );
+
+    manager.register({ id: "unique-feature", enable() {} });
+    assert.throws(
+      () => manager.register({ id: "unique-feature", enable() {} }),
+      /already registered/
+    );
+
+    assert.throws(
+      () => manager.register({ id: "bad-scope", scope: "session", enable() {} }),
+      /unsupported settings scope/
+    );
+  });
+
+  it("requires an enable function", () => {
+    const manager = new FeatureManager();
+    assert.throws(
+      () => manager.register({ id: "missing-enable" }),
+      /must provide an enable/
+    );
+  });
+});
+
+describe("FeatureManager lifecycle", () => {
+  it("leaves features disabled when their saved setting is false", () => {
+    const manager = new FeatureManager();
+    let enableCount = 0;
+
+    manager.register({
+      id: "disabled-feature",
+      enable() {
+        enableCount += 1;
+      }
+    });
+
+    manager.initialize();
+
+    assert.equal(enableCount, 0);
+    assert.equal(manager.isActive("disabled-feature"), false);
+  });
+
+  it("activates features enabled in saved settings during initialization", () => {
+    const manager = new FeatureManager();
+    let enableCount = 0;
+    storedSettings.set("feature-start-on", true);
+
+    manager.register({
+      id: "start-on",
+      enable() {
+        enableCount += 1;
+      }
+    });
+
+    manager.initialize();
+
+    assert.equal(enableCount, 1);
+    assert.equal(manager.isActive("start-on"), true);
+    assert.deepEqual(manager.getActiveFeatureIds(), ["start-on"]);
+  });
+
+  it("activates and cleans up a feature when its setting changes", () => {
+    const manager = new FeatureManager();
+    let enableCount = 0;
+    let cleanupCount = 0;
+
+    manager.register({
+      id: "toggle-feature",
+      enable() {
+        enableCount += 1;
+        return () => {
+          cleanupCount += 1;
+        };
+      }
+    });
+
+    manager.initialize();
+    manager.onSettingChanged("toggle-feature", true);
+    manager.onSettingChanged("toggle-feature", true);
+
+    assert.equal(enableCount, 1);
+    assert.equal(manager.isActive("toggle-feature"), true);
+
+    manager.onSettingChanged("toggle-feature", false);
+    manager.onSettingChanged("toggle-feature", false);
+
+    assert.equal(cleanupCount, 1);
+    assert.equal(manager.isActive("toggle-feature"), false);
+  });
+
+  it("initializes only once", () => {
+    const manager = new FeatureManager();
+    let enableCount = 0;
+    storedSettings.set("feature-once-only", true);
+
+    manager.register({
+      id: "once-only",
+      enable() {
+        enableCount += 1;
+      }
+    });
+
+    manager.initialize();
+    manager.initialize();
+
+    assert.equal(enableCount, 1);
+  });
+
+  it("ignores setting changes until initialization has completed", () => {
+    const manager = new FeatureManager();
+    let enableCount = 0;
+
+    manager.register({
+      id: "before-init",
+      enable() {
+        enableCount += 1;
+      }
+    });
+
+    manager.onSettingChanged("before-init", true);
+    assert.equal(enableCount, 0);
+
+    storedSettings.set("feature-before-init", true);
+    manager.initialize();
+
+    assert.equal(enableCount, 1);
+  });
+});

@@ -4,5 +4,8 @@
   "private": true,
   "type": "module",
   "description": "Development and validation scripts for the Many Tweaks Foundry VTT module.",
-  "scripts": { "validate": "node scripts/dev/validate.mjs" }
+  "scripts": {
+    "validate": "node scripts/dev/validate.mjs",
+    "test": "node --test"
+  }
 }
