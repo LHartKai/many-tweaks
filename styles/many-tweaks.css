@@ -1046,3 +1046,35 @@ button.many-tweaks-module-information-tag:hover {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
+
+
+/* Text Editor: keep common formatting actions visually grouped and easy to reach. */
+.many-tweaks-pm-quick-format {
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.many-tweaks-pm-quick-format:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.many-tweaks-pm-quick-format:hover {
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 12%, transparent);
+}
+
+.many-tweaks-pm-headings,
+.many-tweaks-pm-font-size {
+  white-space: nowrap;
+}
+
+.many-tweaks-pm-font-size-entry {
+  min-width: 4.5rem;
+  text-align: center;
+}
+
+.many-tweaks-pm-font-manager-item {
+  border-top: 1px solid var(--color-border-light-primary);
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+}

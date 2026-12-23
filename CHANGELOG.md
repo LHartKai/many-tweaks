@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added Custom Fonts: a GM-only shortcut to Foundry's native world font manager from the Text Editor's Font dropdown.
+- Added Text Editor Layout: a dedicated Headings dropdown, prioritized common formatting controls, and a 14-step font-size selector (8–72 px).
+
 - Added Module Information: color-coded required-module status in Manage Modules and clickable lists of dependent modules, adapted to Foundry v14 ApplicationV2.
 
 - Added Better Thumbnails Display: preserve full images in File Picker and compendium thumbnails, improve Scene compendium previews, and open Scene artwork in Image Popout.

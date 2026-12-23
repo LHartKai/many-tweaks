@@ -115,6 +115,18 @@
         "DependencyInactive": "Required module is installed but inactive",
         "DependencyMissing": "Required module is not installed",
         "JumpToDependent": "Jump to a module that requires this package"
+      },
+      "CustomFonts": {
+        "Name": "Custom Fonts",
+        "Hint": "Lets the GM add local font files through Foundry's native font manager and expose fonts marked for the Text Editor to everyone in the world.",
+        "ManageFonts": "Manage fonts…",
+        "FontManagerUnavailable": "The Foundry font manager is not available in this version."
+      },
+      "TextEditorLayout": {
+        "Name": "Text Editor Layout",
+        "Hint": "Separates heading styles into their own dropdown, groups common formatting controls at the start of the toolbar, and adds a font-size selector.",
+        "Headings": "Headings",
+        "FontSize": "Font Size"
       }
     },
     "OneJournalHandout": {

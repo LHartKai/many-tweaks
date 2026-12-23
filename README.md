@@ -76,6 +76,8 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | One Journal Handout | Off | World |
 | Core CSS | Better Thumbnails Display | Off | Client |
 | Core CSS | Better Folder Structure | Off | World |
+| Text Editor | Custom Fonts | Off | World |
+| Text Editor | Text Editor Layout | Off | Client |
 
 ### One Journal Handout
 
@@ -116,6 +118,14 @@ When enabled by the GM, players see links to Actors, Journal Entries, and Journa
 Both legacy ApplicationV1 and modern ApplicationV2 render hooks are supported. Compendium links are evaluated using the compendium pack's permissions. The GM is not affected. If a target cannot be resolved or its permission cannot be checked, the link is left unchanged rather than guessing.
 
 This is a presentation improvement, not an access-control mechanism: Foundry's document permissions remain responsible for preventing unauthorized access.
+
+### Custom Fonts
+
+When enabled, GMs get a **Manage fonts…** action in the Text Editor's Font dropdown. It opens Foundry v14's native Font Configuration window, where local font files can be selected through the Foundry File Picker and saved as world fonts. Mark a font as available to the Text Editor in the native font configuration; Foundry then makes that world font available to connected users. Font files must be stored somewhere the Foundry server can serve to every player. This feature adds a shortcut to the native manager and does not upload files from a GM's desktop directly to other clients.
+
+### Text Editor Layout
+
+The heading styles are moved out of the general Format dropdown into a dedicated **Headings** dropdown. Common formatting controls (bold, italic, underline, strike-through, code, and clear formatting when provided by the editor) are grouped at the beginning of the toolbar. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
 
 ### Added Module Information
 

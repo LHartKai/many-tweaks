@@ -1,0 +1,255 @@
+const FONT_SIZES = Object.freeze([8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72]);
+const FONT_SIZE_DROPDOWN_ID = "many-tweaks-font-size";
+
+function localize(key, fallback) {
+  const value = globalThis.game?.i18n?.localize?.(key);
+  return typeof value === "string" && value !== key ? value : fallback;
+}
+
+function readStyleDeclarations(styleText = "") {
+  const declarations = new Map();
+  for (const part of String(styleText).split(";")) {
+    const separator = part.indexOf(":");
+    if (separator < 0) continue;
+    const property = part.slice(0, separator).trim().toLowerCase();
+    const value = part.slice(separator + 1).trim();
+    if (property && value) declarations.set(property, value);
+  }
+  return declarations;
+}
+
+function serializeStyleDeclarations(declarations) {
+  return [...declarations].map(([property, value]) => `${property}: ${value}`).join("; ");
+}
+
+export function updateFontSizeStyle(styleText, size) {
+  const declarations = readStyleDeclarations(styleText);
+  const nextSize = `${Number(size)}px`;
+  if (declarations.get("font-size")?.toLowerCase() === nextSize.toLowerCase()) {
+    declarations.delete("font-size");
+  } else {
+    declarations.set("font-size", nextSize);
+  }
+  return serializeStyleDeclarations(declarations);
+}
+
+function getPreservedStyle(mark) {
+  return mark?.attrs?._preserve?.style ?? "";
+}
+
+function createSpanMark(markType, existingMark, style) {
+  const priorAttrs = existingMark?.attrs ?? {};
+  const priorPreserve = priorAttrs._preserve ?? {};
+  const preserve = { ...priorPreserve };
+  if (style) preserve.style = style;
+  else delete preserve.style;
+
+  const attrs = { ...priorAttrs };
+  if (Object.keys(preserve).length) attrs._preserve = preserve;
+  else delete attrs._preserve;
+
+  return Object.keys(attrs).length ? markType.create(attrs) : null;
+}
+
+function applySizeToStoredMarks(state, dispatch, markType, size) {
+  const currentMarks = state.storedMarks ?? state.selection.$from?.marks?.() ?? [];
+  const existingMark = currentMarks.find((mark) => mark.type === markType) ?? null;
+  const nextStyle = updateFontSizeStyle(getPreservedStyle(existingMark), size);
+  const nextMark = createSpanMark(markType, existingMark, nextStyle);
+
+  if (!dispatch) return true;
+  let transaction = state.tr;
+  if (existingMark) transaction = transaction.removeStoredMark(existingMark);
+  if (nextMark) transaction = transaction.addStoredMark(nextMark);
+  dispatch(transaction);
+  return true;
+}
+
+function applySizeToSelection(state, dispatch, markType, size) {
+  const selection = state.selection;
+  if (selection.empty) return applySizeToStoredMarks(state, dispatch, markType, size);
+  if (!dispatch) return true;
+
+  const ranges = selection.ranges?.length
+    ? selection.ranges.map(({ $from, $to }) => ({ from: $from.pos, to: $to.pos }))
+    : [{ from: selection.from, to: selection.to }];
+  let transaction = state.tr;
+  let changed = false;
+
+  for (const { from, to } of ranges) {
+    state.doc.nodesBetween(from, to, (node, position) => {
+      if (!node.isText || !node.nodeSize) return;
+      const start = Math.max(from, position);
+      const end = Math.min(to, position + node.nodeSize);
+      if (end <= start) return;
+
+      const existingMark = node.marks?.find((mark) => mark.type === markType) ?? null;
+      const nextStyle = updateFontSizeStyle(getPreservedStyle(existingMark), size);
+      const nextMark = createSpanMark(markType, existingMark, nextStyle);
+
+      transaction = transaction.removeMark(start, end, markType);
+      if (nextMark) transaction = transaction.addMark(start, end, nextMark);
+      changed = true;
+    });
+  }
+
+  if (changed) dispatch(transaction.scrollIntoView());
+  return true;
+}
+
+export function createFontSizeCommand(markType, size) {
+  return (state, dispatch) => {
+    const numericSize = Number(size);
+    if (!markType || !Number.isFinite(numericSize) || numericSize < 1 || numericSize > 256) return false;
+    return applySizeToSelection(state, dispatch, markType, numericSize);
+  };
+}
+
+function isHeadingEntry(entry) {
+  const nodeName = typeof entry?.node === "string" ? entry.node : entry?.node?.name;
+  const markName = typeof entry?.mark === "string" ? entry.mark : entry?.mark?.name;
+  const actionText = [
+    entry?.action,
+    entry?.title,
+    nodeName,
+    markName,
+    entry?.icon
+  ].filter(Boolean).join(" ").toLowerCase();
+
+  return nodeName === "heading"
+    || Number.isInteger(entry?.attrs?.level)
+    || /\b(?:headings?|headers?|h[1-6])(?:[-_ ]?[1-6])?\b/.test(actionText);
+}
+
+function createHeadingDropdown(config) {
+  const format = config?.format;
+  const formatEntries = Array.isArray(format?.entries) ? format.entries : [];
+  const headings = formatEntries.filter(isHeadingEntry);
+  if (!headings.length) return false;
+
+  format.entries = formatEntries.filter((entry) => !isHeadingEntry(entry));
+  const dropdown = config.headings ?? {
+    title: localize("MANY_TWEAKS.Features.TextEditorLayout.Headings", "Headings"),
+    cssClass: "many-tweaks-pm-headings",
+    entries: []
+  };
+  if (!Array.isArray(dropdown.entries)) dropdown.entries = [];
+
+  const existingActions = new Set(dropdown.entries.map((entry) => entry.action).filter(Boolean));
+  for (const entry of headings) {
+    if (!entry.action || !existingActions.has(entry.action)) dropdown.entries.push(entry);
+    if (entry.action) existingActions.add(entry.action);
+  }
+  config.headings = dropdown;
+  return true;
+}
+
+function createFontSizeDropdown(menu, config) {
+  if (!config || config[FONT_SIZE_DROPDOWN_ID]) return false;
+  const spanMark = menu?.schema?.marks?.span;
+  if (!spanMark) return false;
+
+  config[FONT_SIZE_DROPDOWN_ID] = {
+    title: localize("MANY_TWEAKS.Features.TextEditorLayout.FontSize", "Font Size"),
+    cssClass: "many-tweaks-pm-font-size",
+    entries: FONT_SIZES.map((size) => ({
+      action: `${FONT_SIZE_DROPDOWN_ID}-${size}`,
+      title: `${size}px`,
+      class: "many-tweaks-pm-font-size-entry",
+      weight: 1,
+      cmd: createFontSizeCommand(spanMark, size)
+    }))
+  };
+  return true;
+}
+
+function orderDropdowns(config) {
+  if (!config || typeof config !== "object") return;
+  const preferred = ["headings", "format", "fonts", FONT_SIZE_DROPDOWN_ID];
+  const currentEntries = Object.entries(config);
+  const orderedEntries = [
+    ...preferred.filter((key) => Object.hasOwn(config, key)).map((key) => [key, config[key]]),
+    ...currentEntries.filter(([key]) => !preferred.includes(key))
+  ];
+
+  for (const key of Object.keys(config)) delete config[key];
+  for (const [key, value] of orderedEntries) config[key] = value;
+}
+
+export function configureTextEditorDropdowns(menu, config) {
+  const headingsAdded = createHeadingDropdown(config);
+  const fontSizesAdded = createFontSizeDropdown(menu, config);
+  orderDropdowns(config);
+  return { headingsAdded, fontSizesAdded };
+}
+
+const QUICK_FORMAT_ORDER = Object.freeze([
+  /bold|strong/,
+  /italic|emphasis/,
+  /underline/,
+  /strike/,
+  /code|monospace/,
+  /clear.?format|remove.?format/
+]);
+
+function getQuickFormatIndex(entry) {
+  const nodeName = typeof entry?.node === "string" ? entry.node : entry?.node?.name;
+  const markName = typeof entry?.mark === "string" ? entry.mark : entry?.mark?.name;
+  const text = [
+    entry?.action,
+    entry?.title,
+    entry?.icon,
+    nodeName,
+    markName
+  ].filter(Boolean).join(" ").toLowerCase();
+
+  return QUICK_FORMAT_ORDER.findIndex((pattern) => pattern.test(text));
+}
+
+export function organizeQuickFormatItems(items) {
+  if (!Array.isArray(items)) return 0;
+  const indexedItems = items.map((item, index) => ({
+    item,
+    index,
+    priority: getQuickFormatIndex(item)
+  }));
+  const quickItems = indexedItems
+    .filter(({ priority }) => priority >= 0)
+    .sort((a, b) => a.priority - b.priority || a.index - b.index);
+  if (!quickItems.length) return 0;
+
+  const otherItems = indexedItems
+    .filter(({ priority }) => priority < 0)
+    .sort((a, b) => a.index - b.index);
+
+  for (const { item } of quickItems) {
+    const classes = new Set(String(item.class ?? "").split(/\s+/).filter(Boolean));
+    classes.add("many-tweaks-pm-quick-format");
+    item.class = [...classes].join(" ");
+  }
+  items.splice(0, items.length, ...quickItems, ...otherItems);
+  return quickItems.length;
+}
+
+export const textEditorLayout = Object.freeze({
+  id: "text-editor-layout",
+  category: "textEditor",
+  scope: "client",
+  defaultEnabled: false,
+  requiresReload: false,
+  name: "MANY_TWEAKS.Features.TextEditorLayout.Name",
+  hint: "MANY_TWEAKS.Features.TextEditorLayout.Hint",
+  enable() {
+    const dropdownHook = Hooks.on("getProseMirrorMenuDropDowns", (menu, config) => {
+      configureTextEditorDropdowns(menu, config);
+    });
+    const menuItemsHook = Hooks.on("getProseMirrorMenuItems", (_menu, items) => {
+      organizeQuickFormatItems(items);
+    });
+
+    return () => {
+      Hooks.off("getProseMirrorMenuDropDowns", dropdownHook);
+      Hooks.off("getProseMirrorMenuItems", menuItemsHook);
+    };
+  }
+});

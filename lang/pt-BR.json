@@ -115,6 +115,18 @@
         "DependencyInactive": "Módulo requerido instalado, mas inativo",
         "DependencyMissing": "Módulo requerido não está instalado",
         "JumpToDependent": "Ir para um módulo que requer este pacote"
+      },
+      "CustomFonts": {
+        "Name": "Fontes Personalizadas",
+        "Hint": "Permite ao Mestre adicionar arquivos de fontes pelo gerenciador nativo do Foundry e disponibilizar para todos no mundo as fontes marcadas para uso no Editor de Texto.",
+        "ManageFonts": "Gerenciar fontes…",
+        "FontManagerUnavailable": "O gerenciador de fontes do Foundry não está disponível nesta versão."
+      },
+      "TextEditorLayout": {
+        "Name": "Melhorias de Layout do Editor",
+        "Hint": "Separa os estilos de cabeçalho em um menu próprio, agrupa os controles de formatação mais usados no início da barra e adiciona um seletor de tamanho da fonte.",
+        "Headings": "Cabeçalhos",
+        "FontSize": "Tamanho da Fonte"
       }
     },
     "OneJournalHandout": {
