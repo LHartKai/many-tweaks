@@ -51,6 +51,10 @@
       "DisguiseUnreachableLinks": {
         "Name": "Disfarçar Links Inacessíveis",
         "Hint": "Para os jogadores, transforma links de Actors e Journals sem permissão LIMITED em texto simples, ocultando o ícone e o link."
+      },
+      "BatchSelect": {
+        "Name": "Seleção em Lote",
+        "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar para selecionar vários itens. Repita o atalho no item para removê-lo da seleção."
       }
     }
   }

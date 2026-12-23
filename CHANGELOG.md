@@ -9,4 +9,5 @@
 - Added the Chat timestamp tooltip as the first opt-in feature.
 - Added Click Anywhere to Close Main Menu as an independently configurable feature.
 - Added Disguise Unreachable Links for player-facing Actor and Journal sheets.
+- Added Batch Select for multi-selecting Sidebar directory entries with Ctrl + Shift + click.
 - Added static validation, automated feature tests, and GitHub Actions.

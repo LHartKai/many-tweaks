@@ -188,3 +188,9 @@
 .many-tweaks-settings-footer > i {
   margin-top: 0.1rem;
 }
+
+/* Batch Select: visible selection without changing directory row layout. */
+#sidebar .directory-item.many-tweaks-batch-selected {
+  background-color: var(--color-level-info-bg, rgba(76, 145, 210, 0.16));
+  box-shadow: inset 3px 0 0 var(--color-level-info, #4c91d2);
+}

@@ -69,6 +69,7 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Chat Message Date and Time Tooltip | Off | Client |
 | Tweaks | Click Anywhere to Close Main Menu | Off | Client |
 | Tweaks | Disguise Unreachable Links | Off | World |
+| Tweaks | Batch Select | Off | Client |
 
 ### Click Anywhere to Close Main Menu
 
@@ -83,6 +84,14 @@ When enabled by the GM, players see links to Actors, Journal Entries, and Journa
 Both legacy ApplicationV1 and modern ApplicationV2 render hooks are supported. Compendium links are evaluated using the compendium pack's permissions. The GM is not affected. If a target cannot be resolved or its permission cannot be checked, the link is left unchanged rather than guessing.
 
 This is a presentation improvement, not an access-control mechanism: Foundry's document permissions remain responsible for preventing unauthorized access.
+
+### Batch Select
+
+Hold **Ctrl + Shift** and click a document, folder, or compendium entry in a Sidebar directory to add it to the selection. Repeat the same gesture on a selected entry to remove it. On macOS, **Command + Shift** is also accepted.
+
+Selected rows receive a subtle highlight. The gesture is intercepted before Foundry's normal row click action, so it does not open the document or expand/collapse the folder. Ordinary clicks continue to work as usual. Changing to another Sidebar tab clears the selection.
+
+This feature provides multi-selection state and visual feedback; it does not add bulk delete, move, export, or other group actions by itself.
 
 ## Development
 

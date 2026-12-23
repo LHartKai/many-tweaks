@@ -51,6 +51,10 @@
       "DisguiseUnreachableLinks": {
         "Name": "Disguise Unreachable Links",
         "Hint": "For players, replaces Actor and Journal links without LIMITED permission with plain text, removing the icon and link."
+      },
+      "BatchSelect": {
+        "Name": "Batch Select",
+        "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar to select multiple entries. Repeat the gesture on an entry to remove it from the selection."
       }
     }
   }
