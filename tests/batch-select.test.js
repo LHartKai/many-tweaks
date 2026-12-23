@@ -912,3 +912,162 @@ describe("Batch Select — complete drop routing", () => {
     assert.equal(createdOperations[0].data.length, 3);
   });
 });
+
+
+describe("Batch Select — Actor sheet transfers", () => {
+  it("recognizes an Actor sheet as a valid destination for selected Items", async () => {
+    const { getActorSheetDropTarget } = await import("../scripts/features/tweaks/batch-select.js");
+    const child = { nodeType: 1, closest: () => null };
+    const actor = { documentName: "Actor", id: "actor-1" };
+    const application = { actor };
+    const root = { contains: (element) => element === child };
+    const contexts = new Map([[root, { application, actor }]]);
+    const payload = {
+      version: 1,
+      tabId: "items",
+      documentName: "Item",
+      ids: ["item-1", "item-2"]
+    };
+
+    const target = getActorSheetDropTarget(child, contexts, payload);
+    assert.equal(target.type, "actor-sheet");
+    assert.equal(target.actor, actor);
+    assert.equal(target.application, application);
+  });
+
+  it("creates all selected Items as embedded documents on a V2 Actor", async () => {
+    const { createBatchOwnedItems } = await import("../scripts/features/tweaks/batch-select.js");
+    const calls = [];
+    const items = ["item-1", "item-2", "item-3"].map((id) => ({
+      id,
+      toObject() {
+        return { _id: id, name: id, type: "loot", folder: "folder-1", sort: 100 };
+      }
+    }));
+    const actor = {
+      documentName: "Actor",
+      canUserModify: () => true,
+      async createEmbeddedDocuments(type, data) {
+        calls.push({ type, data });
+        return data.map((entry, index) => ({ id: String(index), ...entry }));
+      }
+    };
+
+    const result = await createBatchOwnedItems({
+      ids: ["item-1", "item-2", "item-3"],
+      collection: { get: (id) => items.find((item) => item.id === id) },
+      actor,
+      application: {},
+      user: { id: "gm" }
+    });
+
+    assert.deepEqual(result, { created: 3, failed: 0 });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].type, "Item");
+    assert.equal(calls[0].data.length, 3);
+    assert.ok(calls[0].data.every((item) => !("_id" in item) && !("folder" in item) && !("sort" in item)));
+  });
+
+  it("uses the ActorSheet V1 array-aware item creation helper when available", async () => {
+    const { createBatchOwnedItems } = await import("../scripts/features/tweaks/batch-select.js");
+    const sourceItems = ["item-1", "item-2"].map((id) => ({
+      id,
+      toObject: () => ({ _id: id, name: id, type: "loot" })
+    }));
+    let received = null;
+    const actor = {
+      documentName: "Actor",
+      canUserModify: () => true,
+      async createEmbeddedDocuments() {
+        assert.fail("The V1 sheet helper should be preferred.");
+      }
+    };
+    const application = {
+      async _onDropItemCreate(itemData) {
+        received = itemData;
+        return itemData.map((data) => data);
+      }
+    };
+
+    const result = await createBatchOwnedItems({
+      ids: ["item-1", "item-2"],
+      collection: { get: (id) => sourceItems.find((item) => item.id === id) },
+      actor,
+      application,
+      event: {},
+      user: { id: "gm" }
+    });
+
+    assert.deepEqual(result, { created: 2, failed: 0 });
+    assert.equal(received.length, 2);
+    assert.ok(received.every((item) => !("_id" in item)));
+  });
+
+  it("refuses the complete transfer when the Actor cannot be updated", async () => {
+    const { createBatchOwnedItems } = await import("../scripts/features/tweaks/batch-select.js");
+    let calls = 0;
+    const item = { id: "item-1", toObject: () => ({ _id: "item-1", name: "Item" }) };
+    const result = await createBatchOwnedItems({
+      ids: ["item-1"],
+      collection: { get: () => item },
+      actor: {
+        documentName: "Actor",
+        canUserModify: () => false,
+        async createEmbeddedDocuments() { calls += 1; return []; }
+      },
+      user: { id: "player" }
+    });
+
+    assert.deepEqual(result, { created: 0, failed: 1 });
+    assert.equal(calls, 0);
+  });
+});
+
+describe("Batch Select — directory root destinations", () => {
+  it("accepts a non-interactive root/header destination outside .directory-list", async () => {
+    const { getDirectoryDropTarget } = await import("../scripts/features/tweaks/batch-select.js");
+    const headerArea = {
+      nodeType: 1,
+      closest: () => null
+    };
+    const root = {
+      contains: (element) => element === headerArea,
+      querySelector: () => null
+    };
+    const application = {
+      documentName: "Item",
+      collection: {},
+      tabName: "items"
+    };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    const payload = {
+      version: 1,
+      tabId: "items",
+      documentName: "Item",
+      ids: ["item-1", "item-2"]
+    };
+
+    const target = getDirectoryDropTarget(headerArea, contexts, payload);
+    assert.equal(target.folder, null);
+    assert.equal(target.isRoot, true);
+  });
+
+  it("does not treat directory buttons or inputs as root drop targets", async () => {
+    const { getDirectoryDropTarget } = await import("../scripts/features/tweaks/batch-select.js");
+    const button = {
+      nodeType: 1,
+      closest: (selector) => selector === "button, input, textarea, select, a, .directory-item" ? button : null
+    };
+    const root = {
+      contains: (element) => element === button,
+      querySelector: () => null
+    };
+    const application = { documentName: "Item", collection: {}, tabName: "items" };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    const payload = {
+      version: 1, tabId: "items", documentName: "Item", ids: ["item-1", "item-2"]
+    };
+
+    assert.equal(getDirectoryDropTarget(button, contexts, payload), null);
+  });
+});

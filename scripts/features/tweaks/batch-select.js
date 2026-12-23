@@ -114,16 +114,11 @@ function clearRenderedDropTargets(root = globalThis.document) {
   for (const selector of [
     "." + DROP_TARGET_CLASS,
     "." + ROOT_DROP_TARGET_CLASS,
-    "." + CANVAS_DROP_TARGET_CLASS
+    "." + CANVAS_DROP_TARGET_CLASS,
+    ".many-tweaks-batch-sheet-drop-target"
   ]) {
     for (const element of root?.querySelectorAll?.(selector) ?? []) {
-      element.classList?.remove(
-        selector === "." + DROP_TARGET_CLASS
-          ? DROP_TARGET_CLASS
-          : selector === "." + ROOT_DROP_TARGET_CLASS
-            ? ROOT_DROP_TARGET_CLASS
-            : CANVAS_DROP_TARGET_CLASS
-      );
+      element.classList?.remove(selector.slice(1));
     }
   }
 }
@@ -304,7 +299,7 @@ function getDirectoryContext(contexts, element) {
   return null;
 }
 
-function getDirectoryDropTarget(eventTarget, contexts, payload) {
+export function getDirectoryDropTarget(eventTarget, contexts, payload) {
   const element = getElement(eventTarget);
   if (!element || !payload) return null;
 
@@ -341,15 +336,21 @@ function getDirectoryDropTarget(eventTarget, contexts, payload) {
     return null;
   }
 
+  // Any non-interactive area inside this directory application is a valid
+  // root destination. The folder breadcrumb/header is outside .directory-list
+  // in some Foundry layouts, so limiting this to the list made drops fall
+  // through to Foundry's native single-document handler.
+  if (element.closest?.("button, input, textarea, select, a, .directory-item")) return null;
+
   const directoryList = context.root.querySelector?.(".directory-list");
-  if (!directoryList || !(directoryList === element || directoryList.contains?.(element))) {
-    return null;
-  }
+  const rootElement = directoryList && (
+    directoryList === element || directoryList.contains?.(element)
+  ) ? directoryList : context.root;
 
   return {
     context,
     folder: null,
-    row: directoryList,
+    row: rootElement,
     tabId: context.tabId,
     isRoot: true
   };
@@ -382,7 +383,100 @@ function isCanvasBatchPayload(payload) {
     && payload.ids.length >= 2;
 }
 
-function getBatchDropTarget(eventTarget, contexts, payload) {
+function getActorFromApplication(application) {
+  const candidates = [
+    application?.actor,
+    application?.document,
+    application?.object
+  ];
+  return candidates.find((candidate) =>
+    candidate?.documentName === "Actor"
+    || candidate?.constructor?.metadata?.name === "Actor"
+  ) ?? null;
+}
+
+function getActorSheetContext(contexts, element) {
+  const target = getElement(element);
+  if (!target) return null;
+
+  for (const [root, context] of contexts) {
+    if (root === target || root.contains?.(target)) return { ...context, root };
+  }
+  return null;
+}
+
+export function getActorSheetDropTarget(eventTarget, sheetContexts, payload) {
+  if (payload?.documentName !== "Item" || !Array.isArray(payload.ids) || payload.ids.length < 2) {
+    return null;
+  }
+
+  const context = getActorSheetContext(sheetContexts, eventTarget);
+  if (!context?.actor) return null;
+  return { type: "actor-sheet", ...context };
+}
+
+function getItemSourceContext(directoryContexts, payload) {
+  for (const [root, context] of directoryContexts) {
+    if (
+      context.tabId === payload.tabId
+      && context.application.documentName === "Item"
+      && context.application.collection
+    ) {
+      return { ...context, root };
+    }
+  }
+  return null;
+}
+
+/**
+ * Create several owned Items on an Actor sheet. Legacy ActorSheet exposes
+ * _onDropItemCreate(itemData, event) with an array-aware contract; V2 uses
+ * the Actor document's embedded-document creation API.
+ */
+export async function createBatchOwnedItems({ ids, collection, actor, application, event, user }) {
+  if (!Array.isArray(ids) || !collection || !actor || !user) {
+    return { created: 0, failed: Array.isArray(ids) ? ids.length : 0 };
+  }
+
+  if (typeof actor.canUserModify === "function" && !actor.canUserModify(user, "update")) {
+    return { created: 0, failed: ids.length };
+  }
+
+  const uniqueIds = [...new Set(ids)];
+  const sourceItems = uniqueIds.map((id) => collection.get?.(id));
+  const missing = sourceItems.filter((item) => !item).length;
+  const validItems = sourceItems.filter(Boolean);
+
+  if (missing > 0) return { created: 0, failed: missing };
+
+  const itemData = validItems.map((item) => {
+    const data = item.toObject();
+    delete data._id;
+    delete data.folder;
+    delete data.sort;
+    return data;
+  });
+
+  let created;
+  if (typeof application?._onDropItemCreate === "function") {
+    created = await application._onDropItemCreate(itemData, event);
+  } else if (typeof actor.createEmbeddedDocuments === "function") {
+    created = await actor.createEmbeddedDocuments("Item", itemData);
+  } else {
+    return { created: 0, failed: itemData.length };
+  }
+
+  const createdCount = Array.isArray(created) ? created.length : 0;
+  return {
+    created: createdCount,
+    failed: Math.max(0, itemData.length - createdCount)
+  };
+}
+
+function getBatchDropTarget(eventTarget, contexts, sheetContexts, payload) {
+  const actorSheetTarget = getActorSheetDropTarget(eventTarget, sheetContexts, payload);
+  if (actorSheetTarget) return actorSheetTarget;
+
   if (isCanvasBatchPayload(payload)) {
     const canvasRoot = getCanvasDropTarget(eventTarget);
     if (canvasRoot) return { type: "canvas", element: canvasRoot };
@@ -421,26 +515,30 @@ export function handleBatchDragStart(event, contexts, selection) {
   return payload;
 }
 
-export function handleBatchDragOver(event, contexts, activePayload) {
-  const target = getBatchDropTarget(event.target, contexts, activePayload);
+export function handleBatchDragOver(event, contexts, activePayload, sheetContexts = new Map()) {
+  const target = getBatchDropTarget(event.target, contexts, sheetContexts, activePayload);
   if (!target) return false;
 
   event.preventDefault();
   if (event.dataTransfer) {
     try {
-      event.dataTransfer.dropEffect = target.type === "canvas" ? "copy" : "move";
+      event.dataTransfer.dropEffect = target.type === "canvas" || target.type === "actor-sheet" ? "copy" : "move";
     } catch {
       // Some browser DataTransfer implementations expose a read-only property.
     }
   }
 
-  const dropElement = target.type === "canvas" ? target.element : target.row;
+  const dropElement = target.type === "canvas" ? target.element
+    : target.type === "actor-sheet" ? target.root
+      : target.row;
   dropElement?.classList?.add(
     target.type === "canvas"
       ? CANVAS_DROP_TARGET_CLASS
-      : target.isRoot
-        ? ROOT_DROP_TARGET_CLASS
-        : DROP_TARGET_CLASS
+      : target.type === "actor-sheet"
+        ? "many-tweaks-batch-sheet-drop-target"
+        : target.isRoot
+          ? ROOT_DROP_TARGET_CLASS
+          : DROP_TARGET_CLASS
   );
   return true;
 }
@@ -559,7 +657,7 @@ function notifyMoveResult({ moved, failed, skipped }) {
   }
 }
 
-export function handleBatchDrop(event, contexts, selection, activePayload) {
+export function handleBatchDrop(event, contexts, selection, activePayload, sheetContexts = new Map()) {
   let transferPayload = null;
   try {
     transferPayload = parseBatchDragPayload(event.dataTransfer?.getData(BATCH_DRAG_MIME));
@@ -568,12 +666,46 @@ export function handleBatchDrop(event, contexts, selection, activePayload) {
   }
 
   const payload = transferPayload ?? activePayload;
-  const target = getBatchDropTarget(event.target, contexts, payload);
+  const target = getBatchDropTarget(event.target, contexts, sheetContexts, payload);
   if (!target) return false;
 
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation?.();
+
+
+  if (target.type === "actor-sheet") {
+    const sourceContext = getItemSourceContext(contexts, payload);
+    if (!sourceContext) return false;
+
+    void createBatchOwnedItems({
+      ids: payload.ids,
+      collection: sourceContext.application.collection,
+      actor: target.actor,
+      application: target.application,
+      event,
+      user: globalThis.game?.user
+    }).then(({ created, failed }) => {
+      if (created > 0) {
+        selection.clear();
+        clearRenderedSelection();
+        globalThis.ui?.notifications?.info?.(
+          localize("MANY_TWEAKS.Features.BatchSelect.ItemsAdded", { count: created })
+        );
+      }
+      if (failed > 0) {
+        globalThis.ui?.notifications?.warn?.(
+          localize("MANY_TWEAKS.Features.BatchSelect.ItemsAddFailed", { count: failed })
+        );
+      }
+    }).catch((error) => {
+      globalThis.console?.error?.("Many Tweaks | Batch Select could not add Items to the Actor.", error);
+      globalThis.ui?.notifications?.error?.(
+        localize("MANY_TWEAKS.Features.BatchSelect.ItemsAddError")
+      );
+    });
+    return true;
+  }
 
   if (target.type === "canvas") {
     const context = {
@@ -647,6 +779,7 @@ export const batchSelect = Object.freeze({
   enable() {
     const selection = new BatchSelectionState();
     const directoryContexts = new Map();
+    const actorSheetContexts = new Map();
     let activeDragPayload = null;
 
     const handleClick = (event) => {
@@ -659,12 +792,12 @@ export const batchSelect = Object.freeze({
     };
 
     const handleDragOver = (event) => {
-      if (handleBatchDragOver(event, directoryContexts, activeDragPayload)) return;
+      if (handleBatchDragOver(event, directoryContexts, activeDragPayload, actorSheetContexts)) return;
       clearRenderedDropTargets();
     };
 
     const handleDrop = (event) => {
-      handleBatchDrop(event, directoryContexts, selection, activeDragPayload);
+      handleBatchDrop(event, directoryContexts, selection, activeDragPayload, actorSheetContexts);
     };
 
     const handleDragEnd = () => {
@@ -673,9 +806,10 @@ export const batchSelect = Object.freeze({
     };
 
     const handleDirectoryRender = (application, element) => {
+      handleActorSheetRender(application, element);
       if (!isDocumentDirectoryApplication(application)) return;
 
-      const root = getRenderedRoot(element);
+      const root = getRenderedRoot(application?.element) ?? getRenderedRoot(element);
       const tabId = getApplicationTabId(application);
       if (!root || !tabId) return;
 
@@ -687,6 +821,21 @@ export const batchSelect = Object.freeze({
 
       directoryContexts.set(root, { application, tabId });
       applyBatchSelectionToDirectory(root, tabId, selection);
+    };
+
+    const handleActorSheetRender = (application, element) => {
+      const actor = getActorFromApplication(application);
+      if (!actor) return;
+
+      const root = getRenderedRoot(application?.element) ?? getRenderedRoot(element);
+      if (!root) return;
+
+      for (const [existingRoot, context] of actorSheetContexts) {
+        if (context.application === application && existingRoot !== root) {
+          actorSheetContexts.delete(existingRoot);
+        }
+      }
+      actorSheetContexts.set(root, { application, actor });
     };
 
     const handleSidebarTabChange = () => {
@@ -717,6 +866,7 @@ export const batchSelect = Object.freeze({
       selection.clear();
       activeDragPayload = null;
       directoryContexts.clear();
+      actorSheetContexts.clear();
       clearRenderedSelection();
     };
   }

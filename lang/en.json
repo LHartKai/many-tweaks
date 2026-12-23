@@ -59,14 +59,17 @@
       },
       "BatchSelect": {
         "Name": "Batch Select",
-        "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar. Drag selected documents onto a folder or the empty area of the directory to move them together. Drag selected Actors onto the canvas to create all their tokens around the drop point. A normal click anywhere else clears the selection.",
+        "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar. Drag selected documents onto folders or the tab root to move them together. Drag selected Items onto a character sheet to add them all at once. Drag selected Actors onto the canvas to create their tokens. A normal click anywhere else clears the selection.",
         "Moved": "Moved {{count}} document(s).",
         "MoveFailed": "Could not move {{count}} document(s). Check your permissions.",
         "MoveError": "An error occurred while moving the selected documents.",
         "AlreadyInFolder": "The selected documents are already in that folder.",
         "TokensCreated": "Created {{count}} tokens.",
         "TokenCreationFailed": "Could not create {{count}} token(s). Check permissions and the active scene.",
-        "TokenCreationError": "An error occurred while creating the selected tokens on the canvas."
+        "TokenCreationError": "An error occurred while creating the selected tokens on the canvas.",
+        "ItemsAdded": "Added {{count}} item(s) to the character sheet.",
+        "ItemsAddFailed": "Could not add {{count}} item(s). Check the sheet permissions.",
+        "ItemsAddError": "An error occurred while adding the items to the sheet."
       }
     }
   }

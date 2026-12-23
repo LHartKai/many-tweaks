@@ -62,9 +62,9 @@
         >
           <p class="many-tweaks-category-intro">{{category.description}}</p>
 
-          <div class="many-tweaks-feature-list">
+          <div class="many-tweaks-feature-grid">
             {{#each category.features as |feature|}}
-              <article class="many-tweaks-feature-row" data-feature-card data-search="{{feature.searchText}}">
+              <article class="many-tweaks-feature-card" data-feature-card data-search="{{feature.searchText}}">
                 <div class="many-tweaks-feature-copy">
                   <div class="many-tweaks-feature-heading">
                     <h3>{{feature.name}}</h3>

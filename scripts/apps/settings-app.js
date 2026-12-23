@@ -52,7 +52,8 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
 
   static PARTS = {
     main: {
-      template: "modules/many-tweaks/templates/settings.hbs"
+      template: "modules/many-tweaks/templates/settings.hbs",
+      scrollable: [".many-tweaks-settings-panels"]
     }
   };
 

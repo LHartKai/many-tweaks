@@ -2,10 +2,9 @@
 
 ## Unreleased
 
-- Added batch movement from nested folders back to the directory root.
-- Added multi-Actor drag-and-drop placement on the canvas, creating all selected tokens in a compact formation.
-- Kept batch drag payloads for the full drag session and added explicit folder, directory-root, and canvas drop targets.
-- Reorganized the settings window into Paranormal Tweaks-style category tabs while preserving the Many Tweaks color palette.
+- Added multi-Item drag-and-drop into character sheets, creating all selected Items as embedded owned Items.
+- Expanded directory-root drop recognition beyond the list area so dropping in the header/root area also moves the entire selection out of folders.
+- Restored feature cards under category tabs and constrained vertical scrolling to the category content pane.
 
 ## 0.1.0 — Foundation
 

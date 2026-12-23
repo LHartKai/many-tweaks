@@ -59,14 +59,17 @@
       },
       "BatchSelect": {
         "Name": "Seleção em Lote",
-        "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar. Arraste documentos selecionados para uma pasta ou para a área vazia da aba para movê-los em conjunto. Ao arrastar Actors selecionados para o canvas, todos são criados como tokens ao redor do ponto de soltura. Um clique normal em qualquer outro lugar limpa a seleção.",
+        "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar. Arraste documentos selecionados para pastas ou para a raiz da aba para movê-los em conjunto. Arraste Items selecionados para a ficha de um personagem para adicioná-los todos de uma vez. Arraste Actors selecionados para o canvas para criar os tokens. Um clique normal em qualquer outro lugar limpa a seleção.",
         "Moved": "{{count}} documento(s) movido(s).",
         "MoveFailed": "Não foi possível mover {{count}} documento(s). Verifique suas permissões.",
         "MoveError": "Ocorreu um erro ao mover os documentos selecionados.",
         "AlreadyInFolder": "Os documentos selecionados já estão nessa pasta.",
         "TokensCreated": "Tokens criados: {{count}}.",
         "TokenCreationFailed": "Não foi possível criar {{count}} token(s). Verifique as permissões e a cena ativa.",
-        "TokenCreationError": "Ocorreu um erro ao criar os tokens selecionados no canvas."
+        "TokenCreationError": "Ocorreu um erro ao criar os tokens selecionados no canvas.",
+        "ItemsAdded": "{{count}} item(ns) adicionado(s) à ficha.",
+        "ItemsAddFailed": "Não foi possível adicionar {{count}} item(ns). Verifique as permissões da ficha.",
+        "ItemsAddError": "Ocorreu um erro ao adicionar os itens à ficha."
       }
     }
   }
