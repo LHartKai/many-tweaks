@@ -1,0 +1,8 @@
+{
+  "name": "many-tweaks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Development and validation scripts for the Many Tweaks Foundry VTT module.",
+  "scripts": { "validate": "node scripts/dev/validate.mjs" }
+}

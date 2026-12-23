@@ -1,0 +1,49 @@
+{
+  "MANY_TWEAKS": {
+    "Settings": {
+      "MenuName": "Many Tweaks Settings",
+      "MenuLabel": "Configure Features",
+      "MenuHint": "Individually enable or disable Many Tweaks improvements.",
+      "Title": "Many Tweaks",
+      "Description": "Enable only the improvements you want. Every feature is managed independently.",
+      "Enabled": "Enabled",
+      "Disabled": "Disabled",
+      "EnableFeature": "Enable",
+      "DisableFeature": "Disable",
+      "ReloadRequired": "Requires reload",
+      "ReloadNotice": "Reload Foundry VTT to apply this change.",
+      "GMOnly": "Only the GM can change this setting.",
+      "SaveFailed": "The setting could not be saved.",
+      "Empty": "No features have been registered yet.",
+      "Footer": "Changes are saved immediately. Features that require a reload are marked."
+    },
+    "Categories": {
+      "Tweaks": "Tweaks",
+      "TweaksHint": "Small interaction and productivity improvements.",
+      "CoreCSS": "Core CSS",
+      "CoreCSSHint": "Visual refinements to the Foundry interface.",
+      "TextEditor": "Text Editor",
+      "TextEditorHint": "Customizations and improvements for the text editor.",
+      "SceneControls": "Scene Controls",
+      "SceneControlsHint": "Additional tools for scene navigation and control.",
+      "Tokens": "Tokens",
+      "TokensHint": "Improvements to token selection, movement, and interaction.",
+      "ActorSidebar": "Actor Sidebar Tab",
+      "ActorSidebarHint": "Actor filters, search, and directory presentation.",
+      "CombatSidebar": "Combat Sidebar Tab",
+      "CombatSidebarHint": "Combat Tracker organization improvements.",
+      "ActorSheet": "Actor Sheet",
+      "ActorSheetHint": "Interface improvements and quick access on actor sheets.",
+      "CompendiumSidebar": "Compendium Sidebar Tab",
+      "CompendiumSidebarHint": "Compendium filtering and search.",
+      "JournalSidebar": "Journal Sidebar Tab",
+      "JournalSidebarHint": "Journal thumbnails and navigation improvements."
+    },
+    "Features": {
+      "ChatTimeTooltip": {
+        "Name": "Chat Message Date and Time Tooltip",
+        "Hint": "Shows the full date and time when hovering over a chat message timestamp."
+      }
+    }
+  }
+}

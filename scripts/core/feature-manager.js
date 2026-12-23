@@ -1,0 +1,133 @@
+import { MODULE_ID, getFeatureSettingKey } from "./constants.js";
+import { logger } from "./logger.js";
+
+const VALID_SCOPES = new Set(["client", "world"]);
+const FEATURE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export class FeatureManager {
+  #features = new Map();
+  #active = new Map();
+  #initialized = false;
+
+  register(feature) {
+    if (!feature || typeof feature !== "object") {
+      throw new TypeError("A feature definition must be an object.");
+    }
+
+    const { id, enable } = feature;
+
+    if (typeof id !== "string" || !FEATURE_ID_PATTERN.test(id)) {
+      throw new TypeError(`Invalid feature id: ${String(id)}`);
+    }
+    if (this.#features.has(id)) {
+      throw new Error(`Feature "${id}" is already registered.`);
+    }
+    if (typeof enable !== "function") {
+      throw new TypeError(`Feature "${id}" must provide an enable(context) function.`);
+    }
+
+    const scope = feature.scope ?? "client";
+    if (!VALID_SCOPES.has(scope)) {
+      throw new TypeError(`Feature "${id}" has an unsupported settings scope: ${scope}`);
+    }
+
+    const normalized = Object.freeze({
+      ...feature,
+      scope,
+      settingKey: getFeatureSettingKey(id),
+      defaultEnabled: feature.defaultEnabled ?? false,
+      requiresReload: feature.requiresReload ?? false,
+      category: feature.category ?? "tweaks"
+    });
+
+    this.#features.set(id, normalized);
+    return normalized;
+  }
+
+  getFeature(id) {
+    return this.#features.get(id) ?? null;
+  }
+
+  getFeatures() {
+    return [...this.#features.values()];
+  }
+
+  getActiveFeatureIds() {
+    return [...this.#active.keys()];
+  }
+
+  isActive(id) {
+    return this.#active.has(id);
+  }
+
+  initialize() {
+    if (this.#initialized) return;
+    this.#initialized = true;
+
+    for (const feature of this.#features.values()) {
+      let enabled = false;
+      try {
+        enabled = game.settings.get(MODULE_ID, feature.settingKey) === true;
+      } catch (error) {
+        logger.error(`Could not read setting for feature "${feature.id}".`, error);
+        continue;
+      }
+      if (enabled) this.#activate(feature);
+    }
+  }
+
+  onSettingChanged(id, enabled) {
+    const feature = this.#features.get(id);
+    if (!feature || !this.#initialized) return;
+    if (enabled === true) this.#activate(feature);
+    else this.#deactivate(feature);
+  }
+
+  #activate(feature) {
+    if (this.#active.has(feature.id)) return;
+
+    const context = Object.freeze({
+      moduleId: MODULE_ID,
+      featureId: feature.id,
+      settingKey: feature.settingKey,
+      logger
+    });
+
+    try {
+      const cleanup = feature.enable(context);
+
+      if (cleanup && typeof cleanup.then === "function") {
+        throw new TypeError(
+          `Feature "${feature.id}" returned a Promise. Feature activation must be synchronous.`
+        );
+      }
+      if (cleanup !== undefined && typeof cleanup !== "function") {
+        throw new TypeError(
+          `Feature "${feature.id}" must return a cleanup function or undefined.`
+        );
+      }
+
+      this.#active.set(feature.id, cleanup ?? null);
+      logger.info(`Enabled: ${feature.id}`);
+    } catch (error) {
+      logger.error(`Failed to enable feature "${feature.id}".`, error);
+    }
+  }
+
+  #deactivate(feature) {
+    if (!this.#active.has(feature.id)) return;
+    const cleanup = this.#active.get(feature.id);
+
+    try {
+      if (typeof cleanup === "function") cleanup();
+      else if (typeof feature.disable === "function") feature.disable();
+      logger.info(`Disabled: ${feature.id}`);
+    } catch (error) {
+      logger.error(`Failed to clean up feature "${feature.id}".`, error);
+    } finally {
+      this.#active.delete(feature.id);
+    }
+  }
+}
+
+export const featureManager = new FeatureManager();

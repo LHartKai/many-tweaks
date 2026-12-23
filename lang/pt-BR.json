@@ -1,0 +1,49 @@
+{
+  "MANY_TWEAKS": {
+    "Settings": {
+      "MenuName": "Configurações do Many Tweaks",
+      "MenuLabel": "Configurar funcionalidades",
+      "MenuHint": "Ative ou desative individualmente as melhorias do Many Tweaks.",
+      "Title": "Many Tweaks",
+      "Description": "Ative somente as melhorias que deseja utilizar. Cada funcionalidade é controlada independentemente.",
+      "Enabled": "Ativada",
+      "Disabled": "Desativada",
+      "EnableFeature": "Ativar",
+      "DisableFeature": "Desativar",
+      "ReloadRequired": "Requer reinicialização",
+      "ReloadNotice": "Reinicie o Foundry VTT para aplicar esta alteração.",
+      "GMOnly": "Somente o Mestre pode alterar esta configuração.",
+      "SaveFailed": "Não foi possível salvar esta configuração.",
+      "Empty": "Nenhuma funcionalidade foi registrada ainda.",
+      "Footer": "As alterações são salvas imediatamente. Funcionalidades que exigem reinicialização estão identificadas."
+    },
+    "Categories": {
+      "Tweaks": "Tweaks",
+      "TweaksHint": "Pequenas melhorias de interação e produtividade.",
+      "CoreCSS": "Core CSS",
+      "CoreCSSHint": "Ajustes visuais na interface do Foundry.",
+      "TextEditor": "Editor de Texto",
+      "TextEditorHint": "Personalizações e melhorias do editor de texto.",
+      "SceneControls": "Controles de Cena",
+      "SceneControlsHint": "Ferramentas adicionais para navegação e controle da cena.",
+      "Tokens": "Tokens",
+      "TokensHint": "Melhorias de seleção, movimentação e interação com tokens.",
+      "ActorSidebar": "Aba de Actors",
+      "ActorSidebarHint": "Filtros, pesquisa e visualização de Actors na Sidebar.",
+      "CombatSidebar": "Aba de Combate",
+      "CombatSidebarHint": "Melhorias de organização do Combat Tracker.",
+      "ActorSheet": "Ficha de Actor",
+      "ActorSheetHint": "Melhorias de interface e acesso rápido nas fichas.",
+      "CompendiumSidebar": "Aba de Compêndios",
+      "CompendiumSidebarHint": "Filtros e pesquisa para os compêndios.",
+      "JournalSidebar": "Aba de Journals",
+      "JournalSidebarHint": "Miniaturas e melhorias de navegação dos Journals."
+    },
+    "Features": {
+      "ChatTimeTooltip": {
+        "Name": "Tooltip de data e horário no Chat",
+        "Hint": "Mostra a data e o horário completos da mensagem ao passar o mouse sobre seu horário."
+      }
+    }
+  }
+}

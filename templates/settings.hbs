@@ -1,0 +1,62 @@
+<section class="many-tweaks-settings-panel">
+  <header class="many-tweaks-settings-header">
+    <div class="many-tweaks-settings-brand">
+      <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+      <div>
+        <h2>{{title}}</h2>
+        <p>{{description}}</p>
+      </div>
+    </div>
+    <span class="many-tweaks-settings-count">{{featureCount}}</span>
+  </header>
+
+  {{#if categories.length}}
+    <div class="many-tweaks-settings-categories">
+      {{#each categories as |category|}}
+        <section class="many-tweaks-category" aria-labelledby="many-tweaks-category-{{category.id}}">
+          <header class="many-tweaks-category-header">
+            <h3 id="many-tweaks-category-{{category.id}}">{{category.label}}</h3>
+            {{#if category.description}}
+              <p>{{category.description}}</p>
+            {{/if}}
+          </header>
+          <div class="many-tweaks-feature-list">
+            {{#each category.features as |feature|}}
+              <article class="many-tweaks-feature">
+                <div class="many-tweaks-feature-copy">
+                  <h4>{{feature.name}}</h4>
+                  {{#if feature.description}}<p>{{feature.description}}</p>{{/if}}
+                  {{#if feature.reloadRequired}}
+                    <span class="many-tweaks-reload-note">
+                      <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                      {{feature.reloadLabel}}
+                    </span>
+                  {{/if}}
+                </div>
+                <button
+                  type="button"
+                  class="many-tweaks-feature-toggle {{#if feature.enabled}}is-enabled{{/if}}"
+                  data-action="toggleFeature"
+                  data-feature-id="{{feature.id}}"
+                  aria-pressed="{{feature.enabled}}"
+                  aria-label="{{feature.actionLabel}}: {{feature.name}}"
+                  {{#unless feature.canConfigure}}disabled{{/unless}}
+                >
+                  <span class="many-tweaks-feature-toggle-indicator" aria-hidden="true"></span>
+                  <span class="many-tweaks-feature-toggle-label">{{feature.stateLabel}}</span>
+                </button>
+              </article>
+            {{/each}}
+          </div>
+        </section>
+      {{/each}}
+    </div>
+  {{else}}
+    <p class="many-tweaks-empty">{{emptyMessage}}</p>
+  {{/if}}
+
+  <footer class="many-tweaks-settings-footer">
+    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <span>{{footer}}</span>
+  </footer>
+</section>

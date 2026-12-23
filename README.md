@@ -1,0 +1,112 @@
+# Many Tweaks
+
+A modular collection of independent quality-of-life improvements for Foundry Virtual Tabletop. The initial target is **Foundry VTT v14**.
+
+Many Tweaks is designed as one package with independently managed features. Users should be able to enable only the changes they want without activating unrelated behavior.
+
+## Project principles
+
+- **Independent features:** every feature has its own setting and lifecycle.
+- **Opt-in by default:** new features start disabled unless there is a documented reason to choose another default.
+- **Client preferences by default:** interface and personal workflow options use the `client` settings scope. A feature that changes shared world behavior must explicitly justify using `world`.
+- **Clean deactivation:** disabling a feature must remove its hooks, listeners, classes, and other runtime changes where possible.
+- **Public APIs first:** prefer Foundry hooks and public APIs. Use wrappers only when a feature genuinely needs to intercept behavior that has no suitable hook.
+- **No hidden coupling:** one feature must not depend on another unless the dependency is explicit and validated.
+- **Compatibility is deliberate:** each feature must document its Foundry version assumptions, system/module conflicts, and permission requirements.
+
+## Current foundation
+
+The repository currently contains:
+
+- A Foundry v14 module manifest and ES module entry point.
+- A feature registry and lifecycle manager.
+- A custom ApplicationV2 settings window grouped by feature category.
+- Independent Boolean settings for each registered feature.
+- A synchronous enable/cleanup contract to prevent settings toggles from leaving stale listeners behind.
+- Portuguese (Brazilian) and English localizations.
+- A small Chat timestamp tooltip feature serving as the first end-to-end example.
+- A GitHub Actions validation workflow for manifest paths, JSON, and JavaScript syntax.
+
+All registered features are disabled by default. Open **Configure Features** in the Many Tweaks module settings to enable them.
+
+## Feature lifecycle contract
+
+Every feature is a small module that exports one definition:
+
+```js
+export const exampleFeature = Object.freeze({
+  id: "example-feature",
+  category: "tweaks",
+  scope: "client",
+  defaultEnabled: false,
+  requiresReload: false,
+  name: "MANY_TWEAKS.Features.Example.Name",
+  hint: "MANY_TWEAKS.Features.Example.Hint",
+
+  enable() {
+    const hookId = Hooks.on("someHook", () => {
+      // Feature behavior.
+    });
+
+    return () => {
+      Hooks.off("someHook", hookId);
+    };
+  }
+});
+```
+
+The `enable(context)` method must perform setup synchronously and return either a cleanup function or `undefined`. Async activation is intentionally not accepted by the initial manager: Foundry lifecycle hooks are not generally awaited, and an async setup could race with later initialization. When a feature needs asynchronous work, register its synchronous listeners first and manage the asynchronous task inside the feature with explicit error handling and cancellation.
+
+Register new features in `scripts/features/index.js`. A feature must not register hooks, patch prototypes, or change the DOM at import time. All runtime behavior belongs inside `enable()`.
+
+### Settings scopes
+
+- `client`: personal interface and workflow preferences. This is the default.
+- `world`: shared behavior that should be configured by the GM and applied consistently to the world.
+
+Use `requiresReload: true` only when the feature cannot safely apply changes immediately. Prefer a cleanup function and live re-activation instead.
+
+## Development
+
+Clone the repository into a folder named `many-tweaks` inside Foundry's `Data/modules` directory:
+
+```bash
+git clone https://github.com/LHartKai/Many-Tweaks.git many-tweaks
+```
+
+The lowercase folder name must match the package ID in `module.json`.
+
+Validate local changes with Node.js 22 or newer:
+
+```bash
+npm run validate
+```
+
+The validation workflow runs automatically for pushes and pull requests targeting `main`.
+
+## Current feature
+
+| Category | Feature | Default |
+| --- | --- | --- |
+| Tweaks | Chat Message Date and Time Tooltip | Off |
+
+## Planned feature groups
+
+The initial roadmap is documented in the project discussion and will be implemented feature by feature:
+
+- Tweaks
+- Core CSS
+- Text Editor
+- Scene Controls
+- Tokens
+- Actor Sidebar Tab
+- Combat Sidebar Tab
+- Actor Sheet
+- Compendium Sidebar Tab
+- Journal Sidebar Tab
+
+## Reference projects and licensing
+
+Monk's Little Details and the other repositories identified in the project brief are references for behavior and user experience. This repository does not assume that reference code or assets may be copied. Before reusing any third-party implementation, review its license and record required attribution and notices.
+
+No project license has been selected yet. A license file will be added once the owner chooses the terms under which Many Tweaks may be redistributed.
