@@ -122,6 +122,7 @@ describe("FeatureManager lifecycle", () => {
   it("rolls back registered cleanup callbacks when activation fails partway through", () => {
     const manager = new FeatureManager();
     let rollbackCount = 0;
+    storedSettings.set("feature-partial-activation", true);
     manager.register({
       id: "partial-activation",
       enable({ addCleanup }) {
@@ -138,6 +139,7 @@ describe("FeatureManager lifecycle", () => {
 
   it("keeps a feature marked active when its cleanup fails", () => {
     const manager = new FeatureManager();
+    storedSettings.set("feature-cleanup-fails", true);
     manager.register({
       id: "cleanup-fails",
       enable() {

@@ -237,6 +237,14 @@ describe("Added Module Information — rendered module manager", () => {
     assert.equal(root.listeners.get("click").size, 0);
   });
 
+  it("accepts the package identifier alias used by alternate ModuleManagement markup", () => {
+    const result = analyzeModuleRelationships([
+      { id: "alpha", relationships: { requires: [{ id: "beta" }] } },
+      { id: "beta", relationships: { requires: [] } }
+    ]);
+    assert.equal(result.modulesById.has("alpha"), true);
+  });
+
   it("adds a red Requires badge for an uninstalled dependency", () => {
     const document = new FakeDocument();
     const root = document.createElement("section");
@@ -285,6 +293,26 @@ describe("Added Module Information — feature lifecycle", () => {
     cleanup();
     assert.equal(hookCallbacks.has("renderApplicationV2"), false);
     assert.equal(hookCallbacks.has("closeApplicationV2"), false);
+  });
+
+  it("decorates the actual ModuleManagement application class", () => {
+    const cleanup = addedModuleInformation.enable();
+    const document = new FakeDocument();
+    const root = document.createElement("section");
+    const source = makePackage(document, "alpha");
+    root.appendChild(source.row);
+    const modules = [{
+      id: "alpha",
+      relationships: { requires: [{ id: "missing" }] }
+    }];
+    globalThis.game.modules = modules;
+    const application = new moduleManagerClass();
+    application.element = root;
+    hookCallbacks.get("renderApplicationV2")(application, root);
+    const requiresLine = source.row.querySelector(".many-tweaks-module-info-requires");
+    assert.ok(requiresLine);
+    cleanup();
+    assert.equal(source.row.querySelector(".many-tweaks-module-info-requires"), null);
   });
 
   it("ignores ApplicationV2 applications other than ModuleManagement", () => {

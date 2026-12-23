@@ -1,10 +1,12 @@
 /* Better Thumbnails Display — preserve the complete source image. */
-body.many-tweaks-better-thumbnails #file-picker .file img,
-body.many-tweaks-better-thumbnails .file-picker .file img,
-body.many-tweaks-better-thumbnails .filepicker .file img,
+body.many-tweaks-better-thumbnails #file-picker img,
+body.many-tweaks-better-thumbnails .file-picker img,
+body.many-tweaks-better-thumbnails .filepicker img,
 body.many-tweaks-better-thumbnails .file-list .file img,
 body.many-tweaks-better-thumbnails .compendium-directory .directory-list .directory-item img,
-body.many-tweaks-better-thumbnails .compendium .directory-list .directory-item img {
+body.many-tweaks-better-thumbnails .compendium-directory .directory-item img,
+body.many-tweaks-better-thumbnails .compendium .directory-list .directory-item img,
+body.many-tweaks-better-thumbnails .package-list .package img {
   object-fit: contain !important;
   object-position: center center;
 }
