@@ -71,6 +71,7 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Dual Monitor Support | Off | Client |
 | Tweaks | Folder Clearing | Off | World |
 | Tweaks | Disguise Unreachable Links | Off | World |
+| Tweaks | Added Module Information | Off | Client |
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | One Journal Handout | Off | World |
 | Core CSS | Better Thumbnails Display | Off | Client |
@@ -115,6 +116,12 @@ When enabled by the GM, players see links to Actors, Journal Entries, and Journa
 Both legacy ApplicationV1 and modern ApplicationV2 render hooks are supported. Compendium links are evaluated using the compendium pack's permissions. The GM is not affected. If a target cannot be resolved or its permission cannot be checked, the link is left unchanged rather than guessing.
 
 This is a presentation improvement, not an access-control mechanism: Foundry's document permissions remain responsible for preventing unauthorized access.
+
+### Added Module Information
+
+When enabled, the Foundry v14 **Manage Modules** window highlights required-module tags according to their status: green for installed and active, blue for installed but inactive, and red for missing. Modules that are required by other installed modules also receive a **Supports** line listing those dependents. Click a dependency or dependent tag to scroll to that module's entry. Existing Foundry dependency tags are reused and styled; a supplemental **Requires** line is added only when the manager does not already render a tag for a declared requirement.
+
+This is a client-side presentation improvement. It does not install, enable, disable, or change dependencies; Foundry's normal module-management workflow remains in control.
 
 ### Batch Select
 

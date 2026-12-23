@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Module Information: color-coded required-module status in Manage Modules and clickable lists of dependent modules, adapted to Foundry v14 ApplicationV2.
+
 - Added Better Thumbnails Display: preserve full images in File Picker and compendium thumbnails, improve Scene compendium previews, and open Scene artwork in Image Popout.
 - Added Better Folder Structure: adjustable visual depth guides for nested Sidebar folders (1–10 px, world setting).
 

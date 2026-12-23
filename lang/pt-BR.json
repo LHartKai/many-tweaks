@@ -105,6 +105,16 @@
           "Padding": "Espaçamento visual das pastas",
           "PaddingHint": "Define a largura das guias que indicam a profundidade das pastas na Sidebar. Valores maiores destacam mais os níveis aninhados."
         }
+      },
+      "AddedModuleInformation": {
+        "Name": "Informações Adicionais de Módulos",
+        "Hint": "Adiciona etiquetas de status das dependências em Gerenciar Módulos: ativa (verde), instalada mas inativa (azul) ou ausente (vermelho). Cada módulo requerido também lista quais outros módulos dependem dele, com links clicáveis entre as entradas.",
+        "Requires": "Requer",
+        "Supports": "Necessário para",
+        "DependencyActive": "Módulo requerido instalado e ativo",
+        "DependencyInactive": "Módulo requerido instalado, mas inativo",
+        "DependencyMissing": "Módulo requerido não está instalado",
+        "JumpToDependent": "Ir para um módulo que requer este pacote"
       }
     },
     "OneJournalHandout": {

@@ -105,6 +105,16 @@
           "Padding": "Folder structure spacing",
           "PaddingHint": "Sets the width of the guides that indicate folder depth in the Sidebar. Larger values make nested levels more distinct."
         }
+      },
+      "AddedModuleInformation": {
+        "Name": "Added Module Information",
+        "Hint": "Adds dependency status tags to Manage Modules: active (green), installed but inactive (blue), or missing (red). Each required module also lists which other modules depend on it, with clickable links between entries.",
+        "Requires": "Requires",
+        "Supports": "Supports",
+        "DependencyActive": "Required module is installed and active",
+        "DependencyInactive": "Required module is installed but inactive",
+        "DependencyMissing": "Required module is not installed",
+        "JumpToDependent": "Jump to a module that requires this package"
       }
     },
     "OneJournalHandout": {

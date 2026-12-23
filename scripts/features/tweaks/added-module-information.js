@@ -1,0 +1,366 @@
+const STATUS_CLASSES = Object.freeze({
+  active: "success",
+  inactive: "info",
+  missing: "danger"
+});
+
+const STATUS_LOCALIZATION = Object.freeze({
+  active: "MANY_TWEAKS.Features.AddedModuleInformation.DependencyActive",
+  inactive: "MANY_TWEAKS.Features.AddedModuleInformation.DependencyInactive",
+  missing: "MANY_TWEAKS.Features.AddedModuleInformation.DependencyMissing"
+});
+
+function localize(key, fallback) {
+  const value = globalThis.game?.i18n?.localize?.(key);
+  return typeof value === "string" && value !== key ? value : fallback;
+}
+
+function getModuleList(source) {
+  if (!source) return [];
+  if (Array.isArray(source)) return source;
+  if (typeof source.values === "function") return [...source.values()];
+  if (typeof source[Symbol.iterator] === "function") return [...source];
+  return Object.values(source);
+}
+
+function getRelationshipId(relationship) {
+  const id = typeof relationship === "string" ? relationship : relationship?.id;
+  return typeof id === "string" && id.length > 0 ? id : null;
+}
+
+/**
+ * Build a dependency index from Foundry's installed Module collection.
+ * The returned maps preserve the package IDs used by the module manager.
+ */
+export function analyzeModuleRelationships(source) {
+  const modules = getModuleList(source).filter((module) => typeof module?.id === "string");
+  const modulesById = new Map(modules.map((module) => [module.id, module]));
+  const requiredByModule = new Map();
+  const dependentsByModule = new Map();
+
+  for (const module of modules) {
+    const relationships = Array.isArray(module.relationships?.requires)
+      ? module.relationships.requires
+      : [];
+    const dependencyIds = [...new Set(relationships.map(getRelationshipId).filter(Boolean))];
+    requiredByModule.set(module.id, dependencyIds);
+
+    for (const dependencyId of dependencyIds) {
+      if (!dependentsByModule.has(dependencyId)) dependentsByModule.set(dependencyId, []);
+      const dependents = dependentsByModule.get(dependencyId);
+      if (!dependents.some((dependent) => dependent.id === module.id)) dependents.push(module);
+    }
+  }
+
+  return { modulesById, requiredByModule, dependentsByModule };
+}
+
+export function getDependencyStatus(dependencyId, modulesById) {
+  const dependency = modulesById?.get?.(dependencyId);
+  if (!dependency) return "missing";
+  return dependency.active === true ? "active" : "inactive";
+}
+
+function getPackageId(element) {
+  return element?.dataset?.packageId
+    ?? element?.dataset?.moduleId
+    ?? element?.getAttribute?.("data-package-id")
+    ?? element?.getAttribute?.("data-module-id")
+    ?? null;
+}
+
+function findPackageRows(root) {
+  if (!root?.querySelectorAll) return [];
+  const rows = [...root.querySelectorAll("[data-package-id], [data-module-id]")];
+  if (root.matches?.("[data-package-id], [data-module-id]")) rows.unshift(root);
+  return rows.filter((row) => typeof getPackageId(row) === "string");
+}
+
+function findMetadataContainer(row, document, createdNodes) {
+  const existing = row.querySelector?.(".package-metadata");
+  if (existing) return existing;
+
+  const container = document.createElement("div");
+  container.className = "many-tweaks-module-metadata";
+  row.appendChild(container);
+  createdNodes.push(container);
+  return container;
+}
+
+function createInfoLine(container, document, kind, label, createdNodes) {
+  const listContainer = ["UL", "OL"].includes(container.tagName);
+  const line = document.createElement(listContainer ? "li" : "div");
+  line.className = `many-tweaks-module-info-line many-tweaks-module-info-${kind}`;
+
+  const heading = document.createElement("strong");
+  heading.className = "many-tweaks-module-info-label";
+  heading.textContent = `${label}:`;
+  line.appendChild(heading);
+  container.appendChild(line);
+  createdNodes.push(line);
+  return line;
+}
+
+function makeBadge(document, {
+  id,
+  status,
+  title,
+  canNavigate,
+  kind,
+  targetRows
+}) {
+  const navigable = canNavigate && targetRows.has(id);
+  const badge = document.createElement(navigable ? "button" : "span");
+  if (navigable) badge.type = "button";
+  badge.className = [
+    "tag",
+    "many-tweaks-module-information-tag",
+    `many-tweaks-module-status-${status}`,
+    STATUS_CLASSES[status] ?? "warning"
+  ].join(" ");
+  badge.textContent = id;
+  badge.title = title;
+
+  if (navigable) {
+    badge.setAttribute("data-many-tweaks-module-target", id);
+    badge.setAttribute("aria-label", title);
+  }
+  return badge;
+}
+
+function decorateExistingTag(tag, {
+  targetId,
+  status,
+  title,
+  targetRows,
+  tagSnapshots
+}) {
+  if (!tagSnapshots.has(tag)) {
+    tagSnapshots.set(tag, {
+      addedClasses: [],
+      attributes: new Map(
+        ["title", "role", "tabindex", "data-many-tweaks-module-target"].map((name) => [
+          name,
+          { present: tag.hasAttribute(name), value: tag.getAttribute(name) }
+        ])
+      )
+    });
+  }
+
+  const snapshot = tagSnapshots.get(tag);
+  const classes = [
+    "many-tweaks-module-information-tag",
+    `many-tweaks-module-status-${status}`,
+    STATUS_CLASSES[status]
+  ].filter(Boolean);
+
+  for (const className of classes) {
+    if (tag.classList.contains(className)) continue;
+    tag.classList.add(className);
+    snapshot.addedClasses.push(className);
+  }
+
+  const targetExists = targetRows.has(targetId);
+  if (targetExists) {
+    tag.setAttribute("data-many-tweaks-module-target", targetId);
+    if (!tag.hasAttribute("role")) tag.setAttribute("role", "link");
+    if (!tag.hasAttribute("tabindex")) tag.setAttribute("tabindex", "0");
+  }
+  tag.title = title;
+}
+
+function restoreExistingTags(tagSnapshots) {
+  for (const [tag, snapshot] of tagSnapshots) {
+    for (const className of snapshot.addedClasses) tag.classList.remove(className);
+    for (const [name, original] of snapshot.attributes) {
+      if (original.present) tag.setAttribute(name, original.value ?? "");
+      else tag.removeAttribute(name);
+    }
+  }
+  tagSnapshots.clear();
+}
+
+/**
+ * Enhance a rendered ModuleManagement element and return its DOM cleanup.
+ * This helper is exported to keep the DOM behavior independently testable.
+ */
+export function enhanceModuleManagement(root, sourceModules) {
+  if (!root?.querySelectorAll || !root?.addEventListener) return () => {};
+
+  const document = root.ownerDocument ?? globalThis.document;
+  if (!document?.createElement) return () => {};
+
+  const {
+    modulesById,
+    requiredByModule,
+    dependentsByModule
+  } = analyzeModuleRelationships(sourceModules);
+  const packageRows = new Map();
+
+  for (const row of findPackageRows(root)) {
+    const id = getPackageId(row);
+    if (id && !packageRows.has(id)) packageRows.set(id, row);
+  }
+
+  const createdNodes = [];
+  const tagSnapshots = new Map();
+
+  for (const [moduleId, dependencyIds] of requiredByModule) {
+    const moduleRow = packageRows.get(moduleId);
+    if (!moduleRow || dependencyIds.length === 0) continue;
+
+    const missingNativeTags = [];
+    for (const dependencyId of dependencyIds) {
+      const status = getDependencyStatus(dependencyId, modulesById);
+      const title = localize(
+        STATUS_LOCALIZATION[status],
+        status === "active" ? "Installed and active"
+          : status === "inactive" ? "Installed but inactive"
+            : "Required module is not installed"
+      );
+      const nativeTags = [...(moduleRow.querySelectorAll?.(".package-metadata .tag") ?? [])]
+        .filter((tag) => tag.textContent?.trim() === dependencyId);
+
+      if (nativeTags.length) {
+        for (const tag of nativeTags) {
+          decorateExistingTag(tag, {
+            targetId: dependencyId,
+            status,
+            title,
+            targetRows: packageRows,
+            tagSnapshots
+          });
+        }
+      } else {
+        missingNativeTags.push({ id: dependencyId, status, title });
+      }
+    }
+
+    if (missingNativeTags.length) {
+      const metadata = findMetadataContainer(moduleRow, document, createdNodes);
+      const line = createInfoLine(
+        metadata,
+        document,
+        "requires",
+        localize("MANY_TWEAKS.Features.AddedModuleInformation.Requires", "Requires"),
+        createdNodes
+      );
+
+      for (const dependency of missingNativeTags) {
+        line.appendChild(makeBadge(document, {
+          ...dependency,
+          canNavigate: true,
+          kind: "requires",
+          targetRows: packageRows
+        }));
+      }
+    }
+  }
+
+  for (const [dependencyId, dependents] of dependentsByModule) {
+    const dependencyRow = packageRows.get(dependencyId);
+    if (!dependencyRow) continue;
+
+    const visibleDependents = dependents.filter((module) => packageRows.has(module.id));
+    if (!visibleDependents.length) continue;
+
+    const metadata = findMetadataContainer(dependencyRow, document, createdNodes);
+    const line = createInfoLine(
+      metadata,
+      document,
+      "supports",
+      localize("MANY_TWEAKS.Features.AddedModuleInformation.Supports", "Supports"),
+      createdNodes
+    );
+
+    for (const dependent of visibleDependents) {
+      const title = localize(
+        "MANY_TWEAKS.Features.AddedModuleInformation.JumpToDependent",
+        "Jump to a module that requires this package"
+      );
+      line.appendChild(makeBadge(document, {
+        id: dependent.id,
+        status: "dependent",
+        title,
+        canNavigate: true,
+        kind: "supports",
+        targetRows: packageRows
+      }));
+    }
+  }
+
+  const handleNavigation = (event) => {
+    const badge = event.target?.closest?.("[data-many-tweaks-module-target]");
+    if (!badge || !root.contains?.(badge)) return;
+
+    const targetId = badge.getAttribute("data-many-tweaks-module-target");
+    const target = packageRows.get(targetId);
+    if (!target) return;
+
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  };
+
+  const handleKeyboardNavigation = (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const badge = event.target?.closest?.("[data-many-tweaks-module-target]");
+    if (!badge || !root.contains?.(badge)) return;
+    event.preventDefault?.();
+    handleNavigation(event);
+  };
+
+  root.addEventListener("click", handleNavigation);
+  root.addEventListener("keydown", handleKeyboardNavigation);
+
+  return () => {
+    root.removeEventListener("click", handleNavigation);
+    root.removeEventListener("keydown", handleKeyboardNavigation);
+    restoreExistingTags(tagSnapshots);
+    for (const node of [...createdNodes].reverse()) node.remove?.();
+    createdNodes.length = 0;
+  };
+}
+
+function isModuleManagementApplication(application) {
+  const ModuleManagement = globalThis.foundry?.applications?.sidebar?.apps?.ModuleManagement;
+  if (typeof ModuleManagement === "function" && application instanceof ModuleManagement) return true;
+  return application?.constructor?.name === "ModuleManagement";
+}
+
+export const addedModuleInformation = Object.freeze({
+  id: "added-module-information",
+  category: "tweaks",
+  scope: "client",
+  defaultEnabled: false,
+  requiresReload: false,
+  name: "MANY_TWEAKS.Features.AddedModuleInformation.Name",
+  hint: "MANY_TWEAKS.Features.AddedModuleInformation.Hint",
+  enable() {
+    const decoratedApplications = new Map();
+
+    const renderHook = Hooks.on("renderApplicationV2", (application, element) => {
+      if (!isModuleManagementApplication(application)) return;
+      const root = element?.querySelectorAll ? element : application?.element;
+      if (!root) return;
+
+      decoratedApplications.get(application)?.();
+      const cleanup = enhanceModuleManagement(root, globalThis.game?.modules);
+      decoratedApplications.set(application, cleanup);
+    });
+
+    const closeHook = Hooks.on("closeApplicationV2", (application) => {
+      const cleanup = decoratedApplications.get(application);
+      if (!cleanup) return;
+      cleanup();
+      decoratedApplications.delete(application);
+    });
+
+    return () => {
+      Hooks.off("renderApplicationV2", renderHook);
+      Hooks.off("closeApplicationV2", closeHook);
+      for (const cleanup of decoratedApplications.values()) cleanup();
+      decoratedApplications.clear();
+    };
+  }
+});
