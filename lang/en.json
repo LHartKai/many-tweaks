@@ -59,7 +59,7 @@
       },
       "BatchSelect": {
         "Name": "Batch Select",
-        "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar. Drag a selected document onto a compatible folder to move all selected documents from that tab.",
+        "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar. Drag a selected document onto a compatible folder to move all selected documents from that tab. A normal click anywhere else clears the selection.",
         "Moved": "Moved {{count}} document(s).",
         "MoveFailed": "Could not move {{count}} document(s). Check your permissions.",
         "MoveError": "An error occurred while moving the selected documents.",

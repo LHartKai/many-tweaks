@@ -347,7 +347,9 @@ describe("Batch Select — rendering and lifecycle", () => {
     const cleanup = batchSelect.enable();
     assert.equal(typeof listeners.get("click:true"), "function");
     assert.equal(typeof listeners.get("dragstart:true"), "function");
+    assert.equal(typeof listeners.get("dragover:true"), "function");
     assert.equal(typeof listeners.get("drop:true"), "function");
+    assert.equal(typeof listeners.get("dragend:true"), "function");
     assert.deepEqual(
       [...hooks.values()].map((hook) => hook.name).sort(),
       ["changeSidebarTab", "renderApplicationV1", "renderApplicationV2"]
@@ -397,5 +399,225 @@ describe("Batch Select — rendering and lifecycle", () => {
 
     cleanup();
     assert.equal(listeners.size, 0);
+  });
+});
+
+
+describe("Batch Select — automatic clearing", () => {
+  it("clears the whole selection on an ordinary click", async () => {
+    const { clearBatchSelectionOnOtherClick } = await import("../scripts/features/tweaks/batch-select.js");
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:a1");
+    selection.toggle("actors", "document:a2");
+
+    assert.equal(clearBatchSelectionOnOtherClick({ button: 0 }, selection), true);
+    assert.equal(selection.size, 0);
+    assert.equal(selection.tabId, null);
+  });
+
+  it("does not clear the selection while using the modifier gesture", async () => {
+    const { clearBatchSelectionOnOtherClick } = await import("../scripts/features/tweaks/batch-select.js");
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:a1");
+
+    assert.equal(
+      clearBatchSelectionOnOtherClick({ button: 0, ctrlKey: true, shiftKey: true }, selection),
+      false
+    );
+    assert.equal(selection.size, 1);
+  });
+});
+
+describe("Batch Select — drag session reliability", () => {
+  it("builds the batch from selection state even when a selected row is not rendered", () => {
+    const payload = createBatchDragPayload({
+      tabId: "actors",
+      documentName: "Actor",
+      sourceIdentity: { type: "document", id: "a1" },
+      selectedKeys: ["document:a1", "document:a2", "folder:f1", "pack:world.actors"]
+    });
+
+    assert.deepEqual(payload, {
+      version: 1,
+      tabId: "actors",
+      documentName: "Actor",
+      ids: ["a1", "a2"]
+    });
+  });
+
+  it("accepts folder dragover and prevents default so the browser dispatches drop", async () => {
+    const { handleBatchDragOver } = await import("../scripts/features/tweaks/batch-select.js");
+    const folderRow = makeRow({ folderId: "folder-1" });
+    const root = {
+      contains: (row) => row === folderRow,
+      querySelectorAll: () => []
+    };
+    const application = {
+      documentName: "Actor",
+      collection: {},
+      tabName: "actors"
+    };
+    const contexts = new Map([[root, { application, tabId: "actors" }]]);
+    const payload = {
+      version: 1,
+      tabId: "actors",
+      documentName: "Actor",
+      ids: ["a1", "a2"]
+    };
+    const event = {
+      target: folderRow,
+      prevented: false,
+      dataTransfer: { dropEffect: "none" },
+      preventDefault() { this.prevented = true; }
+    };
+
+    globalThis.game = {
+      folders: { get: (id) => id === "folder-1" ? { id, type: "Actor" } : null }
+    };
+
+    assert.equal(handleBatchDragOver(event, contexts, payload), true);
+    assert.equal(event.prevented, true);
+    assert.equal(event.dataTransfer.dropEffect, "move");
+    assert.equal(folderRow.classList.contains("many-tweaks-batch-drop-target"), true);
+  });
+
+  it("rejects a folder belonging to another directory document type", async () => {
+    const { handleBatchDragOver } = await import("../scripts/features/tweaks/batch-select.js");
+    const folderRow = makeRow({ folderId: "folder-1" });
+    const root = {
+      contains: (row) => row === folderRow,
+      querySelectorAll: () => []
+    };
+    const application = {
+      documentName: "Item",
+      collection: {},
+      tabName: "items"
+    };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    globalThis.game = {
+      folders: { get: () => ({ id: "folder-1", type: "Item" }) }
+    };
+    const event = {
+      target: folderRow,
+      prevented: false,
+      preventDefault() { this.prevented = true; }
+    };
+
+    assert.equal(handleBatchDragOver(event, contexts, {
+      version: 1, tabId: "actors", documentName: "Actor", ids: ["a1", "a2"]
+    }), false);
+    assert.equal(event.prevented, false);
+  });
+});
+
+describe("Batch Select — integration safeguards", () => {
+  it("keeps the internal selection highlighted when a drag is cancelled", () => {
+    const listeners = new Map();
+    const hooks = new Map();
+    let nextId = 0;
+    const row = makeRow({ entryId: "actor-1" });
+
+    globalThis.document = {
+      addEventListener(name, callback, capture) {
+        listeners.set(name + ":" + capture, callback);
+      },
+      removeEventListener(name, callback, capture) {
+        const key = name + ":" + capture;
+        if (listeners.get(key) === callback) listeners.delete(key);
+      },
+      querySelectorAll(selector) {
+        return selector === ".many-tweaks-batch-selected" && row.classList.contains("many-tweaks-batch-selected")
+          ? [row]
+          : [];
+      }
+    };
+    globalThis.Hooks = {
+      on(name, callback) {
+        const id = ++nextId;
+        hooks.set(id, { name, callback });
+        return id;
+      },
+      off(name, id) {
+        if (hooks.get(id)?.name === name) hooks.delete(id);
+      }
+    };
+
+    const cleanup = batchSelect.enable();
+    listeners.get("click:true")(makeClick(row));
+    assert.equal(row.classList.contains("many-tweaks-batch-selected"), true);
+
+    listeners.get("dragend:true")();
+
+    assert.equal(row.classList.contains("many-tweaks-batch-selected"), true);
+    cleanup();
+  });
+
+  it("builds a drag payload from selected IDs even when the rendered directory is incomplete", () => {
+    const payload = createBatchDragPayload({
+      tabId: "actors",
+      documentName: "Actor",
+      selectedKeys: ["document:a1", "document:a2", "document:a3"],
+      sourceIdentity: { type: "document", id: "a2" }
+    });
+    assert.deepEqual(payload.ids, ["a1", "a2", "a3"]);
+  });
+});
+
+
+describe("Batch Select — drop fallback", () => {
+  it("uses the active drag-session payload when the browser does not return the custom DataTransfer type", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const folderRow = makeRow({ folderId: "folder-1" });
+    const root = {
+      contains: (row) => row === folderRow,
+      querySelectorAll: () => []
+    };
+    const updates = [];
+    const documents = ["a1", "a2"].map((id) => ({
+      id,
+      folder: null,
+      canUserModify: () => true,
+      async update(data) { updates.push({ id, data }); }
+    }));
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => documents.find((document) => document.id === id) },
+      tabName: "actors"
+    };
+    const contexts = new Map([[root, { application, tabId: "actors" }]]);
+    const selection = new BatchSelectionState();
+    const payload = {
+      version: 1,
+      tabId: "actors",
+      documentName: "Actor",
+      ids: ["a1", "a2"]
+    };
+
+    globalThis.game = {
+      user: { id: "user-1" },
+      folders: { get: (id) => id === "folder-1" ? { id, type: "Actor" } : null },
+      i18n: { format: (key) => key, localize: (key) => key }
+    };
+    globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+
+    const event = {
+      target: folderRow,
+      dataTransfer: { getData: () => "" },
+      prevented: false,
+      stopped: false,
+      immediateStopped: false,
+      preventDefault() { this.prevented = true; },
+      stopPropagation() { this.stopped = true; },
+      stopImmediatePropagation() { this.immediateStopped = true; }
+    };
+
+    assert.equal(handleBatchDrop(event, contexts, selection, payload), true);
+    assert.equal(event.prevented, true);
+    assert.equal(event.stopped, true);
+    assert.equal(event.immediateStopped, true);
+
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(updates.length, 2);
+    assert.deepEqual(updates[0].data, { folder: "folder-1" });
   });
 });

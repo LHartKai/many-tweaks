@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Stabilized Batch Select drag-and-drop with a persistent drag-session payload and explicit folder dragover handling.
+- Clear the complete Batch Select selection after any ordinary click.
+- Improve settings-window readability with a familiar sans-serif font, larger text, and stronger contrast.
+
+
+## Unreleased
+
 - Fixed Main Menu dismissal so the hotbar menu button can open the menu during the same click.
 - Added multi-document drag-and-drop into compatible folders in the same Sidebar directory.
 - Redesigned the settings window with category cards, visual status switches, enabled counts, and live search.

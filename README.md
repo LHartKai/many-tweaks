@@ -87,7 +87,7 @@ This is a presentation improvement, not an access-control mechanism: Foundry's d
 
 Hold **Ctrl + Shift** and click a document, folder, or compendium entry in a Sidebar directory to add it to the selection. Repeat the same gesture on a selected entry to remove it. On macOS, **Command + Shift** is also accepted.
 
-Selected rows receive a subtle highlight. To move several documents together, drag one of the selected documents onto a compatible folder in the same directory tab. All selected documents in that tab are moved into the target folder. A selection containing only one document continues to use Foundry's normal drag-and-drop behavior. The move validates document permissions and avoids partial moves when a selected document is missing or cannot be updated.
+Selected rows receive a subtle highlight. To move several documents together, drag one of the selected documents onto a compatible folder in the same directory tab. All selected documents in that tab are moved into the target folder. A selection containing only one document continues to use Foundry's normal drag-and-drop behavior. The drag payload is created from the selection state rather than only currently rendered rows, and the destination is explicitly enabled during dragover. The move validates document permissions and avoids partial moves when a selected document is missing or cannot be updated.
 
 Batch movement currently applies to world documents dropped onto folders in their own directory. Folder entries and compendium packs can be selected visually but are not included in the document batch-move operation. Cross-directory moves, compendium imports, and group actions other than folder moves remain native Foundry behavior.
 

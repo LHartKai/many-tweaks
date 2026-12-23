@@ -59,7 +59,7 @@
       },
       "BatchSelect": {
         "Name": "Seleção em Lote",
-        "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar. Arraste um documento selecionado sobre uma pasta compatível para mover todos os documentos selecionados daquela aba.",
+        "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar. Arraste um documento selecionado sobre uma pasta compatível para mover todos os documentos selecionados daquela aba. Um clique normal em qualquer outro lugar limpa a seleção.",
         "Moved": "{{count}} documento(s) movido(s).",
         "MoveFailed": "Não foi possível mover {{count}} documento(s). Verifique suas permissões.",
         "MoveError": "Ocorreu um erro ao mover os documentos selecionados.",

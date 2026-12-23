@@ -418,3 +418,125 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Batch Select: active drop target feedback. */
+#sidebar .directory-item.many-tweaks-batch-drop-target {
+  outline: 2px solid var(--color-level-success, #4b9b68);
+  outline-offset: -2px;
+  background-color: var(--color-level-success-bg, rgba(75, 155, 104, 0.16));
+}
+
+/* Settings typography: stronger contrast, larger sizing, and familiar glyphs. */
+#many-tweaks-settings .many-tweaks-settings-panel {
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#many-tweaks-settings .many-tweaks-brand-copy h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+#many-tweaks-settings .many-tweaks-brand-copy p {
+  color: var(--color-text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+#many-tweaks-settings .many-tweaks-settings-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+#many-tweaks-settings .many-tweaks-settings-summary small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+#many-tweaks-settings .many-tweaks-settings-search {
+  font-size: 14px;
+}
+
+#many-tweaks-settings .many-tweaks-settings-search input {
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#many-tweaks-settings .many-tweaks-settings-search-hint {
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+#many-tweaks-settings .many-tweaks-category-copy h3 {
+  color: var(--color-text-primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+#many-tweaks-settings .many-tweaks-category-copy p {
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  line-height: 1.45;
+  opacity: 0.88;
+}
+
+#many-tweaks-settings .many-tweaks-category-count {
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+#many-tweaks-settings .many-tweaks-feature-heading h4 {
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+#many-tweaks-settings .many-tweaks-feature-copy p {
+  color: var(--color-text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+#many-tweaks-settings .many-tweaks-feature-state {
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+#many-tweaks-settings .many-tweaks-feature-note {
+  color: var(--color-text-primary);
+  font-size: 11.5px;
+  opacity: 0.88;
+}
+
+#many-tweaks-settings .many-tweaks-settings-footer {
+  color: var(--color-text-primary);
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.92;
+}
+
+#many-tweaks-settings .many-tweaks-settings-no-results,
+#many-tweaks-settings .many-tweaks-empty {
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+@media (max-width: 620px) {
+  #many-tweaks-settings .many-tweaks-brand-copy p,
+  #many-tweaks-settings .many-tweaks-feature-copy p {
+    font-size: 12.5px;
+  }
+}

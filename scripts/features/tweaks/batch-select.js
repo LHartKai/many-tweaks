@@ -1,6 +1,7 @@
 const DIRECTORY_ITEM_SELECTOR = ".directory-item";
 const SELECTED_CLASS = "many-tweaks-batch-selected";
 const SELECTED_ATTRIBUTE = "data-many-tweaks-batch-selected";
+const DROP_TARGET_CLASS = "many-tweaks-batch-drop-target";
 export const BATCH_DRAG_MIME = "application/x-many-tweaks-batch+json";
 
 function getElement(target) {
@@ -108,12 +109,18 @@ export function applyBatchSelectionToDirectory(root, tabId, selection) {
   return selectedCount;
 }
 
-function clearRenderedSelection(root = globalThis.document) {
-  for (const row of root?.querySelectorAll?.(`.${SELECTED_CLASS}`) ?? []) {
-    setRowSelected(row, false);
+function clearRenderedDropTargets(root = globalThis.document) {
+  for (const row of root?.querySelectorAll?.("." + DROP_TARGET_CLASS) ?? []) {
+    row.classList?.remove(DROP_TARGET_CLASS);
   }
 }
 
+function clearRenderedSelection(root = globalThis.document) {
+  for (const row of root?.querySelectorAll?.("." + SELECTED_CLASS) ?? []) {
+    setRowSelected(row, false);
+  }
+  clearRenderedDropTargets(root);
+}
 function getSidebarDirectoryTarget(eventTarget) {
   const target = getElement(eventTarget);
   const row = target?.closest?.(DIRECTORY_ITEM_SELECTOR);
@@ -141,19 +148,41 @@ export function handleBatchSelectionClick(event, selection) {
 }
 
 /**
- * Create a versioned drag payload containing only selected documents.
- * Folders and compendium packs are not part of document batch moves.
+ * A regular click ends the current multi-selection. The modifier gesture is
+ * handled separately so each Ctrl/Command + Shift click can add or remove rows.
  */
-export function createBatchDragPayload({ tabId, documentName, selectedRows, sourceIdentity }) {
+export function clearBatchSelectionOnOtherClick(event, selection) {
+  if (!event || isBatchSelectionGesture(event) || selection?.size === 0) return false;
+  selection.clear();
+  return true;
+}
+
+/**
+ * Build the drag payload from selection state, not DOM classes. This keeps
+ * filtered, collapsed, or temporarily re-rendered rows in the batch.
+ */
+export function createBatchDragPayload({
+  tabId,
+  documentName,
+  selectedKeys,
+  selectedRows,
+  sourceIdentity
+}) {
   if (!tabId || !documentName || sourceIdentity?.type !== "document") return null;
 
-  const ids = [...new Set(
-    [...(selectedRows ?? [])]
+  let ids = [];
+  if (Array.isArray(selectedKeys)) {
+    ids = selectedKeys
+      .filter((key) => typeof key === "string" && key.startsWith("document:"))
+      .map((key) => key.slice("document:".length));
+  } else {
+    ids = [...(selectedRows ?? [])]
       .map(getDirectoryItemIdentity)
       .filter((identity) => identity?.type === "document")
-      .map((identity) => identity.id)
-  )];
+      .map((identity) => identity.id);
+  }
 
+  ids = [...new Set(ids)];
   if (ids.length < 2 || !ids.includes(sourceIdentity.id)) return null;
 
   return { version: 1, tabId, documentName, ids };
@@ -260,35 +289,70 @@ function getDirectoryContext(contexts, row) {
   return null;
 }
 
-function getSelectedRows(root) {
-  const rows = [...(root?.querySelectorAll?.(`.${SELECTED_CLASS}`) ?? [])];
-  if (root?.matches?.(`.${SELECTED_CLASS}`)) rows.unshift(root);
-  return rows;
-}
+function getCompatibleFolderDropTarget(eventTarget, contexts, payload) {
+  if (!payload) return null;
 
-function handleBatchDragStart(event, contexts, selection) {
-  const target = getSidebarDirectoryTarget(event.target);
-  if (!target || target.identity.type !== "document" || !event.dataTransfer) return false;
+  const target = getSidebarDirectoryTarget(eventTarget);
+  if (!target || target.identity.type !== "folder" || target.tabId !== payload.tabId) return null;
 
   const context = getDirectoryContext(contexts, target.row);
-  if (!context || context.tabId !== target.tabId) return false;
-  if (!selection.has(target.tabId, target.identity.key)) return false;
+  if (
+    !context
+    || context.tabId !== payload.tabId
+    || context.application.documentName !== payload.documentName
+  ) {
+    return null;
+  }
+
+  const folder = globalThis.game?.folders?.get?.(target.identity.id);
+  if (!folder || folder.type !== payload.documentName) return null;
+
+  return { ...target, context, folder };
+}
+
+export function handleBatchDragStart(event, contexts, selection) {
+  const target = getSidebarDirectoryTarget(event.target);
+  if (!target || target.identity.type !== "document" || !event.dataTransfer) return null;
+
+  const context = getDirectoryContext(contexts, target.row);
+  if (!context || context.tabId !== target.tabId) return null;
+  if (!selection.has(target.tabId, target.identity.key)) return null;
 
   const payload = createBatchDragPayload({
     tabId: context.tabId,
     documentName: context.application.documentName,
-    selectedRows: getSelectedRows(context.root),
+    selectedKeys: selection.keys,
     sourceIdentity: target.identity
   });
-  if (!payload) return false;
+  if (!payload) return null;
 
+  // The in-memory payload is the primary source during this drag. The
+  // DataTransfer entry is retained as a fallback for browser/app boundaries.
   try {
     event.dataTransfer.setData(BATCH_DRAG_MIME, JSON.stringify(payload));
     event.dataTransfer.effectAllowed = "move";
-    return true;
   } catch {
-    return false;
+    // The active drag session still carries the payload.
   }
+
+  return payload;
+}
+
+export function handleBatchDragOver(event, contexts, activePayload) {
+  const dropTarget = getCompatibleFolderDropTarget(event.target, contexts, activePayload);
+  if (!dropTarget) return false;
+
+  // Browsers dispatch "drop" only when the target opts in during dragover.
+  event.preventDefault();
+  if (event.dataTransfer) {
+    try {
+      event.dataTransfer.dropEffect = "move";
+    } catch {
+      // Some browser DataTransfer implementations expose a read-only property.
+    }
+  }
+  dropTarget.row.classList?.add(DROP_TARGET_CLASS);
+  return true;
 }
 
 function localize(key, data = {}) {
@@ -297,38 +361,23 @@ function localize(key, data = {}) {
   return i18n?.localize?.(key) ?? key;
 }
 
-function handleBatchDrop(event, contexts, selection) {
-  let raw;
+export function handleBatchDrop(event, contexts, selection, activePayload) {
+  let transferPayload = null;
   try {
-    raw = event.dataTransfer?.getData(BATCH_DRAG_MIME);
+    transferPayload = parseBatchDragPayload(event.dataTransfer?.getData(BATCH_DRAG_MIME));
   } catch {
-    return false;
+    // Continue with the in-memory drag-session payload.
   }
 
-  const payload = parseBatchDragPayload(raw);
-  if (!payload) return false;
+  const payload = transferPayload ?? activePayload;
+  const dropTarget = getCompatibleFolderDropTarget(event.target, contexts, payload);
+  if (!dropTarget) return false;
 
-  const target = getSidebarDirectoryTarget(event.target);
-  if (!target || target.identity.type !== "folder" || target.tabId !== payload.tabId) return false;
-
-  const context = getDirectoryContext(contexts, target.row);
-  if (
-    !context
-    || context.tabId !== payload.tabId
-    || context.application.documentName !== payload.documentName
-  ) {
-    return false;
-  }
-
-  const folder = globalThis.game?.folders?.get?.(target.identity.id);
-  if (!folder || folder.type !== payload.documentName) return false;
-
-  // Intercept only a matching in-directory multi-document drop. Foundry's
-  // native single-document and cross-directory drag/drop remain untouched.
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation?.();
 
+  const { context, folder } = dropTarget;
   void moveBatchDocuments({
     ids: payload.ids,
     collection: context.application.collection,
@@ -337,7 +386,7 @@ function handleBatchDrop(event, contexts, selection) {
   }).then(({ moved, failed, skipped }) => {
     if (moved > 0) {
       selection.clear();
-      clearRenderedSelection(context.root);
+      clearRenderedSelection();
       globalThis.ui?.notifications?.info?.(
         localize("MANY_TWEAKS.Features.BatchSelect.Moved", { count: moved })
       );
@@ -374,17 +423,29 @@ export const batchSelect = Object.freeze({
   enable() {
     const selection = new BatchSelectionState();
     const directoryContexts = new Map();
+    let activeDragPayload = null;
 
     const handleClick = (event) => {
-      handleBatchSelectionClick(event, selection);
+      if (handleBatchSelectionClick(event, selection)) return;
+      if (clearBatchSelectionOnOtherClick(event, selection)) clearRenderedSelection();
     };
 
     const handleDragStart = (event) => {
-      handleBatchDragStart(event, directoryContexts, selection);
+      activeDragPayload = handleBatchDragStart(event, directoryContexts, selection);
+    };
+
+    const handleDragOver = (event) => {
+      if (handleBatchDragOver(event, directoryContexts, activeDragPayload)) return;
+      clearRenderedDropTargets();
     };
 
     const handleDrop = (event) => {
-      handleBatchDrop(event, directoryContexts, selection);
+      handleBatchDrop(event, directoryContexts, selection, activeDragPayload);
+    };
+
+    const handleDragEnd = () => {
+      activeDragPayload = null;
+      clearRenderedDropTargets();
     };
 
     const handleDirectoryRender = (application, element) => {
@@ -406,15 +467,15 @@ export const batchSelect = Object.freeze({
 
     const handleSidebarTabChange = () => {
       selection.clear();
+      activeDragPayload = null;
       clearRenderedSelection();
     };
 
-    // Capture phase adds our drag payload before Foundry's own directory
-    // handlers. The default workflow remains available when no batch payload
-    // is present or the drop target is not a compatible folder.
     document.addEventListener("click", handleClick, true);
     document.addEventListener("dragstart", handleDragStart, true);
+    document.addEventListener("dragover", handleDragOver, true);
     document.addEventListener("drop", handleDrop, true);
+    document.addEventListener("dragend", handleDragEnd, true);
 
     const applicationV1Hook = Hooks.on("renderApplicationV1", handleDirectoryRender);
     const applicationV2Hook = Hooks.on("renderApplicationV2", handleDirectoryRender);
@@ -423,11 +484,14 @@ export const batchSelect = Object.freeze({
     return () => {
       document.removeEventListener("click", handleClick, true);
       document.removeEventListener("dragstart", handleDragStart, true);
+      document.removeEventListener("dragover", handleDragOver, true);
       document.removeEventListener("drop", handleDrop, true);
+      document.removeEventListener("dragend", handleDragEnd, true);
       Hooks.off("renderApplicationV1", applicationV1Hook);
       Hooks.off("renderApplicationV2", applicationV2Hook);
       Hooks.off("changeSidebarTab", sidebarTabHook);
       selection.clear();
+      activeDragPayload = null;
       directoryContexts.clear();
       clearRenderedSelection();
     };
