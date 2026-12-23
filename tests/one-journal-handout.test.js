@@ -272,6 +272,22 @@ describe("One Journal Handout — sharing lifecycle", () => {
     assert.deepEqual(source.deletedIds, ["page-a"]);
   });
 
+  it("requires an explicit handout delivery operation", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    await assert.rejects(
+      featureApi.shareJournalPage({
+        sourceJournal: source,
+        sourcePage,
+        playersJournal: players
+      }),
+      /delivery function is required/
+    );
+    assert.equal(source.deletedIds.length, 0);
+    assert.equal(players.pages.length, 0);
+  });
+
   it("does not archive or delete the source if no eligible player received the handout", async () => {
     for (const sharingMode of ["delete", "archive"]) {
       const sourcePage = createPage("page-a");

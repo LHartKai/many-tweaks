@@ -233,7 +233,7 @@ export async function shareJournalPage({
   playersJournal,
   archiveJournal = null,
   sharingMode = "keep",
-  showPage = async () => {},
+  showPage,
   openForGM = false,
   openPageForGM = async () => {}
 }) {

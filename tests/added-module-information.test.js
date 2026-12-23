@@ -39,6 +39,7 @@ class FakeElement {
     this.attributes.set(name, String(value));
     if (name === "data-package-id") this.dataset.packageId = String(value);
     if (name === "data-module-id") this.dataset.moduleId = String(value);
+    if (name === "data-package") this.dataset.package = String(value);
   }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
   hasAttribute(name) { return this.attributes.has(name); }
@@ -46,6 +47,7 @@ class FakeElement {
     this.attributes.delete(name);
     if (name === "data-package-id") delete this.dataset.packageId;
     if (name === "data-module-id") delete this.dataset.moduleId;
+    if (name === "data-package") delete this.dataset.package;
   }
 
   appendChild(child) {
@@ -71,6 +73,9 @@ class FakeElement {
   }
   querySelectorAll(selector) {
     const descendants = this.#descendants();
+    if (selector === "[data-package-id], [data-module-id], [data-package]") {
+      return descendants.filter((node) => node.dataset.packageId || node.dataset.moduleId || node.dataset.package);
+    }
     if (selector === "[data-package-id], [data-module-id]") {
       return descendants.filter((node) => node.dataset.packageId || node.dataset.moduleId);
     }
@@ -91,6 +96,9 @@ class FakeElement {
     return null;
   }
   matches(selector) {
+    if (selector === "[data-package-id], [data-module-id], [data-package]") {
+      return Boolean(this.dataset.packageId || this.dataset.moduleId || this.dataset.package);
+    }
     if (selector === "[data-package-id], [data-module-id]") {
       return Boolean(this.dataset.packageId || this.dataset.moduleId);
     }
