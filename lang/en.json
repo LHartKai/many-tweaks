@@ -163,7 +163,8 @@
         "MissingPlayersJournal": "Choose a players Journal in the module settings first.",
         "MissingArchiveJournal": "Choose an archive Journal before using the Archive sharing mode.",
         "MissingSourcePage": "The current Journal page could not be identified.",
-        "ShareFailed": "The page could not be shared. Check permissions and settings."
+        "ShareFailed": "The page could not be shared. Check permissions and settings.",
+        "NoEligiblePlayers": "No eligible players are available to receive this handout."
       }
     },
     "DualMonitorSupport": {

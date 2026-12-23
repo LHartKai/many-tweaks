@@ -163,7 +163,8 @@
         "MissingPlayersJournal": "Configure um Journal dos jogadores nas configurações do módulo.",
         "MissingArchiveJournal": "Selecione um Journal de arquivo antes de usar o modo Arquivar.",
         "MissingSourcePage": "Não foi possível identificar a página atual do Journal.",
-        "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações."
+        "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações.",
+        "NoEligiblePlayers": "Nenhum jogador elegível está disponível para receber este handout."
       }
     },
     "DualMonitorSupport": {
