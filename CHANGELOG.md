@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed Main Menu dismissal so the hotbar menu button can open the menu during the same click.
+- Added multi-document drag-and-drop into compatible folders in the same Sidebar directory.
+- Redesigned the settings window with category cards, visual status switches, enabled counts, and live search.
+- Updated repository URLs and clone instructions to the lowercase `many-tweaks` name.
+
 ## 0.1.0 — Foundation
 
 - Added the Foundry VTT v14 module manifest and ES module entry point.

@@ -5,7 +5,7 @@
       "MenuLabel": "Configurar funcionalidades",
       "MenuHint": "Ative ou desative individualmente as melhorias do Many Tweaks.",
       "Title": "Many Tweaks",
-      "Description": "Ative somente as melhorias que deseja utilizar. Cada funcionalidade é controlada independentemente.",
+      "Description": "Gerencie as melhorias do Foundry em um só lugar. Ative apenas o que fizer sentido para sua mesa.",
       "Enabled": "Ativada",
       "Disabled": "Desativada",
       "EnableFeature": "Ativar",
@@ -13,9 +13,14 @@
       "ReloadRequired": "Requer reinicialização",
       "ReloadNotice": "Reinicie o Foundry VTT para aplicar esta alteração.",
       "GMOnly": "Somente o Mestre pode alterar esta configuração.",
+      "GMOnlyTag": "Somente Mestre",
       "SaveFailed": "Não foi possível salvar esta configuração.",
       "Empty": "Nenhuma funcionalidade foi registrada ainda.",
-      "Footer": "As alterações são salvas imediatamente. Funcionalidades que exigem reinicialização estão identificadas."
+      "SearchPlaceholder": "Buscar funcionalidades...",
+      "SearchHint": "Filtre por nome ou descrição",
+      "SearchEmpty": "Nenhuma funcionalidade encontrada.",
+      "EnabledSummary": "funcionalidades ativadas",
+      "Footer": "As alterações são salvas automaticamente. Funcionalidades que exigem reinicialização estão identificadas."
     },
     "Categories": {
       "Tweaks": "Tweaks",
@@ -46,7 +51,7 @@
       },
       "ClickAnywhereCloseMainMenu": {
         "Name": "Fechar Menu Principal ao Clicar na Tela",
-        "Hint": "Fecha o Menu Principal ao clicar em qualquer lugar da tela, sem precisar pressionar ESC."
+        "Hint": "Fecha o Menu Principal ao clicar na tela, desde que ele já estivesse aberto antes do clique. O botão de abrir menu na barra de macros continua funcionando normalmente."
       },
       "DisguiseUnreachableLinks": {
         "Name": "Disfarçar Links Inacessíveis",
@@ -54,7 +59,11 @@
       },
       "BatchSelect": {
         "Name": "Seleção em Lote",
-        "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar para selecionar vários itens. Repita o atalho no item para removê-lo da seleção."
+        "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar. Arraste um documento selecionado sobre uma pasta compatível para mover todos os documentos selecionados daquela aba.",
+        "Moved": "{{count}} documento(s) movido(s).",
+        "MoveFailed": "Não foi possível mover {{count}} documento(s). Verifique suas permissões.",
+        "MoveError": "Ocorreu um erro ao mover os documentos selecionados.",
+        "AlreadyInFolder": "Os documentos selecionados já estão nessa pasta."
       }
     }
   }

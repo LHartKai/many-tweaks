@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import {
   applyBatchSelectionToDirectory,
+  BATCH_DRAG_MIME,
   BatchSelectionState,
+  createBatchDragPayload,
   getDirectoryItemIdentity,
   handleBatchSelectionClick,
   isBatchSelectionGesture,
+  moveBatchDocuments,
+  parseBatchDragPayload,
   batchSelect
 } from "../scripts/features/tweaks/batch-select.js";
 
@@ -30,16 +34,9 @@ function makeRow(dataset = {}, tabId = "actors") {
     nodeType: 1,
     dataset,
     classList: makeClassList(),
-    parent: null,
-    getAttribute(name) {
-      return attributes.get(name) ?? null;
-    },
-    setAttribute(name, value) {
-      attributes.set(name, value);
-    },
-    removeAttribute(name) {
-      attributes.delete(name);
-    },
+    getAttribute(name) { return attributes.get(name) ?? null; },
+    setAttribute(name, value) { attributes.set(name, value); },
+    removeAttribute(name) { attributes.delete(name); },
     closest(selector) {
       if (selector === ".directory-item") return this;
       if (selector === ".sidebar-tab") return { id: tabId, dataset: {} };
@@ -59,12 +56,8 @@ function makeClick(row, overrides = {}) {
     metaKey: false,
     defaultPrevented: false,
     propagationStopped: false,
-    preventDefault() {
-      this.defaultPrevented = true;
-    },
-    stopPropagation() {
-      this.propagationStopped = true;
-    },
+    preventDefault() { this.defaultPrevented = true; },
+    stopPropagation() { this.propagationStopped = true; },
     ...overrides
   };
 }
@@ -81,25 +74,21 @@ describe("Batch Select — modifier gesture", () => {
 
 describe("Batch Select — directory identity", () => {
   it("recognizes folders", () => {
-    assert.deepEqual(
-      getDirectoryItemIdentity(makeRow({ folderId: "folder-1" })),
-      { type: "folder", id: "folder-1", key: "folder:folder-1" }
-    );
+    assert.deepEqual(getDirectoryItemIdentity(makeRow({ folderId: "folder-1" })), {
+      type: "folder", id: "folder-1", key: "folder:folder-1"
+    });
   });
 
   it("recognizes documents and compendium packs", () => {
-    assert.deepEqual(
-      getDirectoryItemIdentity(makeRow({ entryId: "actor-1" })),
-      { type: "document", id: "actor-1", key: "document:actor-1" }
-    );
-    assert.deepEqual(
-      getDirectoryItemIdentity(makeRow({ documentId: "item-1" })),
-      { type: "document", id: "item-1", key: "document:item-1" }
-    );
-    assert.deepEqual(
-      getDirectoryItemIdentity(makeRow({ pack: "world.items" })),
-      { type: "pack", id: "world.items", key: "pack:world.items" }
-    );
+    assert.deepEqual(getDirectoryItemIdentity(makeRow({ entryId: "actor-1" })), {
+      type: "document", id: "actor-1", key: "document:actor-1"
+    });
+    assert.deepEqual(getDirectoryItemIdentity(makeRow({ documentId: "item-1" })), {
+      type: "document", id: "item-1", key: "document:item-1"
+    });
+    assert.deepEqual(getDirectoryItemIdentity(makeRow({ pack: "world.items" })), {
+      type: "pack", id: "world.items", key: "pack:world.items"
+    });
   });
 
   it("ignores rows without a supported document, folder, or pack identifier", () => {
@@ -110,16 +99,12 @@ describe("Batch Select — directory identity", () => {
 
 describe("Batch Select — selection state", () => {
   let selection;
-
-  beforeEach(() => {
-    selection = new BatchSelectionState();
-  });
+  beforeEach(() => { selection = new BatchSelectionState(); });
 
   it("adds and removes items when toggled", () => {
     assert.equal(selection.toggle("actors", "document:a1"), true);
     assert.equal(selection.has("actors", "document:a1"), true);
     assert.equal(selection.size, 1);
-
     assert.equal(selection.toggle("actors", "document:a1"), false);
     assert.equal(selection.has("actors", "document:a1"), false);
     assert.equal(selection.size, 0);
@@ -129,7 +114,6 @@ describe("Batch Select — selection state", () => {
     selection.toggle("actors", "document:a1");
     selection.toggle("actors", "document:a2");
     selection.toggle("actors", "folder:f1");
-
     assert.equal(selection.size, 3);
     assert.deepEqual(selection.keys, ["document:a1", "document:a2", "folder:f1"]);
   });
@@ -137,7 +121,6 @@ describe("Batch Select — selection state", () => {
   it("clears previous selections when another Sidebar tab is used", () => {
     selection.toggle("actors", "document:a1");
     selection.toggle("items", "document:i1");
-
     assert.equal(selection.has("actors", "document:a1"), false);
     assert.equal(selection.has("items", "document:i1"), true);
     assert.equal(selection.size, 1);
@@ -146,7 +129,6 @@ describe("Batch Select — selection state", () => {
   it("clears all selected keys", () => {
     selection.toggle("actors", "document:a1");
     selection.clear();
-
     assert.equal(selection.size, 0);
     assert.equal(selection.tabId, null);
   });
@@ -154,15 +136,11 @@ describe("Batch Select — selection state", () => {
 
 describe("Batch Select — click handling", () => {
   let selection;
-
-  beforeEach(() => {
-    selection = new BatchSelectionState();
-  });
+  beforeEach(() => { selection = new BatchSelectionState(); });
 
   it("selects a directory row and prevents its normal click action", () => {
     const row = makeRow({ entryId: "actor-1" });
     const event = makeClick(row);
-
     assert.equal(handleBatchSelectionClick(event, selection), true);
     assert.equal(event.defaultPrevented, true);
     assert.equal(event.propagationStopped, true);
@@ -172,10 +150,8 @@ describe("Batch Select — click handling", () => {
 
   it("toggles a selected row off with the same modifier gesture", () => {
     const row = makeRow({ entryId: "actor-1" });
-
     handleBatchSelectionClick(makeClick(row), selection);
     handleBatchSelectionClick(makeClick(row), selection);
-
     assert.equal(selection.size, 0);
     assert.equal(row.classList.contains("many-tweaks-batch-selected"), false);
     assert.equal(row.getAttribute("data-many-tweaks-batch-selected"), null);
@@ -184,7 +160,6 @@ describe("Batch Select — click handling", () => {
   it("does not intercept ordinary clicks", () => {
     const row = makeRow({ entryId: "actor-1" });
     const event = makeClick(row, { shiftKey: false });
-
     assert.equal(handleBatchSelectionClick(event, selection), false);
     assert.equal(event.defaultPrevented, false);
     assert.equal(selection.size, 0);
@@ -194,7 +169,6 @@ describe("Batch Select — click handling", () => {
     const row = makeRow({ entryId: "actor-1" });
     row.closest = (selector) => selector === ".directory-item" ? row : null;
     const event = makeClick(row);
-
     assert.equal(handleBatchSelectionClick(event, selection), false);
     assert.equal(event.defaultPrevented, false);
   });
@@ -202,9 +176,132 @@ describe("Batch Select — click handling", () => {
   it("does not intercept unsupported directory rows", () => {
     const row = makeRow({});
     const event = makeClick(row);
-
     assert.equal(handleBatchSelectionClick(event, selection), false);
     assert.equal(event.defaultPrevented, false);
+  });
+});
+
+describe("Batch Select — drag payload", () => {
+  it("creates a payload only when at least two selected documents include the dragged row", () => {
+    const payload = createBatchDragPayload({
+      tabId: "actors",
+      documentName: "Actor",
+      sourceIdentity: { type: "document", id: "a1" },
+      selectedRows: [
+        makeRow({ entryId: "a1" }),
+        makeRow({ entryId: "a2" }),
+        makeRow({ folderId: "f1" }),
+        makeRow({ pack: "world.actors" })
+      ]
+    });
+
+    assert.deepEqual(payload, {
+      version: 1,
+      tabId: "actors",
+      documentName: "Actor",
+      ids: ["a1", "a2"]
+    });
+  });
+
+  it("does not create a payload for one document or a folder drag", () => {
+    const selectedRows = [makeRow({ entryId: "a1" }), makeRow({ entryId: "a2" })];
+    assert.equal(createBatchDragPayload({
+      tabId: "actors",
+      documentName: "Actor",
+      sourceIdentity: { type: "document", id: "a1" },
+      selectedRows: [selectedRows[0]]
+    }), null);
+    assert.equal(createBatchDragPayload({
+      tabId: "actors",
+      documentName: "Actor",
+      sourceIdentity: { type: "folder", id: "f1" },
+      selectedRows
+    }), null);
+  });
+
+  it("validates and deduplicates the serialized payload", () => {
+    const encoded = JSON.stringify({
+      version: 1, tabId: "actors", documentName: "Actor", ids: ["a1", "a2", "a1"]
+    });
+    assert.deepEqual(parseBatchDragPayload(encoded), {
+      version: 1, tabId: "actors", documentName: "Actor", ids: ["a1", "a2"]
+    });
+    assert.equal(parseBatchDragPayload("invalid"), null);
+    assert.equal(parseBatchDragPayload(JSON.stringify({ version: 1, ids: ["a1"] })), null);
+  });
+});
+
+describe("Batch Select — document moves", () => {
+  it("moves all selected documents into the target folder", async () => {
+    const updates = [];
+    const user = { id: "user-1" };
+    const documents = ["a1", "a2"].map((id) => ({
+      id,
+      folder: null,
+      canUserModify: () => true,
+      async update(data) { updates.push({ id, data }); }
+    }));
+    const collection = { get: (id) => documents.find((document) => document.id === id) };
+    const result = await moveBatchDocuments({
+      ids: ["a1", "a2"],
+      collection,
+      folder: { id: "folder-1" },
+      user
+    });
+
+    assert.equal(result.moved, 2);
+    assert.equal(result.failed, 0);
+    assert.equal(updates.length, 2);
+    assert.deepEqual(updates[0].data, { folder: "folder-1" });
+  });
+
+  it("skips documents already in the destination folder", async () => {
+    const document = {
+      id: "a1",
+      folder: { id: "folder-1" },
+      canUserModify: () => true,
+      async update() { assert.fail("No update should be required."); }
+    };
+    const result = await moveBatchDocuments({
+      ids: ["a1", "a1"],
+      collection: { get: () => document },
+      folder: { id: "folder-1" },
+      user: { id: "user-1" }
+    });
+
+    assert.deepEqual(result, { moved: 0, failed: 0, skipped: 1 });
+  });
+
+  it("does not partially move when a selected document cannot be updated", async () => {
+    let updateCount = 0;
+    const documents = [
+      { id: "a1", folder: null, canUserModify: () => true, async update() { updateCount += 1; } },
+      { id: "a2", folder: null, canUserModify: () => false, async update() { updateCount += 1; } }
+    ];
+    const result = await moveBatchDocuments({
+      ids: ["a1", "a2"],
+      collection: { get: (id) => documents.find((document) => document.id === id) },
+      folder: { id: "folder-1" },
+      user: { id: "user-1" }
+    });
+
+    assert.deepEqual(result, { moved: 0, failed: 1, skipped: 0 });
+    assert.equal(updateCount, 0);
+  });
+
+  it("reports individual update failures", async () => {
+    const documents = [
+      { id: "a1", folder: null, canUserModify: () => true, async update() {} },
+      { id: "a2", folder: null, canUserModify: () => true, async update() { throw new Error("nope"); } }
+    ];
+    const result = await moveBatchDocuments({
+      ids: ["a1", "a2"],
+      collection: { get: (id) => documents.find((document) => document.id === id) },
+      folder: { id: "folder-1" },
+      user: { id: "user-1" }
+    });
+
+    assert.deepEqual(result, { moved: 1, failed: 1, skipped: 0 });
   });
 });
 
@@ -212,36 +309,29 @@ describe("Batch Select — rendering and lifecycle", () => {
   it("reapplies selected state after a directory is re-rendered", () => {
     const selection = new BatchSelectionState();
     selection.toggle("actors", "document:actor-1");
-
     const selectedRow = makeRow({ entryId: "actor-1" });
     const unselectedRow = makeRow({ entryId: "actor-2" });
-    const root = {
-      querySelectorAll() {
-        return [selectedRow, unselectedRow];
-      }
-    };
+    const root = { querySelectorAll: () => [selectedRow, unselectedRow] };
 
     assert.equal(applyBatchSelectionToDirectory(root, "actors", selection), 1);
     assert.equal(selectedRow.classList.contains("many-tweaks-batch-selected"), true);
     assert.equal(unselectedRow.classList.contains("many-tweaks-batch-selected"), false);
   });
 
-  it("registers document and Sidebar hooks, then removes them during cleanup", () => {
+  it("registers click, drag, and drop listeners plus Sidebar hooks, then cleans them up", () => {
     const listeners = new Map();
     const hooks = new Map();
     let nextId = 0;
 
     globalThis.document = {
       addEventListener(name, callback, capture) {
-        listeners.set(name, { callback, capture });
+        listeners.set(`${name}:${capture}`, callback);
       },
       removeEventListener(name, callback, capture) {
-        const current = listeners.get(name);
-        if (current?.callback === callback && current.capture === capture) listeners.delete(name);
+        const key = `${name}:${capture}`;
+        if (listeners.get(key) === callback) listeners.delete(key);
       },
-      querySelectorAll() {
-        return [];
-      }
+      querySelectorAll: () => []
     };
     globalThis.Hooks = {
       on(name, callback) {
@@ -255,15 +345,15 @@ describe("Batch Select — rendering and lifecycle", () => {
     };
 
     const cleanup = batchSelect.enable();
-
-    assert.equal(listeners.get("click")?.capture, true);
+    assert.equal(typeof listeners.get("click:true"), "function");
+    assert.equal(typeof listeners.get("dragstart:true"), "function");
+    assert.equal(typeof listeners.get("drop:true"), "function");
     assert.deepEqual(
       [...hooks.values()].map((hook) => hook.name).sort(),
       ["changeSidebarTab", "renderApplicationV1", "renderApplicationV2"]
     );
 
     cleanup();
-
     assert.equal(listeners.size, 0);
     assert.equal(hooks.size, 0);
   });
@@ -276,16 +366,14 @@ describe("Batch Select — rendering and lifecycle", () => {
 
     globalThis.document = {
       addEventListener(name, callback, capture) {
-        listeners.set(name, { callback, capture });
+        listeners.set(`${name}:${capture}`, callback);
       },
       removeEventListener(name, callback, capture) {
-        const current = listeners.get(name);
-        if (current?.callback === callback && current.capture === capture) listeners.delete(name);
+        const key = `${name}:${capture}`;
+        if (listeners.get(key) === callback) listeners.delete(key);
       },
       querySelectorAll() {
-        return selectedRow.classList.contains("many-tweaks-batch-selected")
-          ? [selectedRow]
-          : [];
+        return selectedRow.classList.contains("many-tweaks-batch-selected") ? [selectedRow] : [];
       }
     };
     globalThis.Hooks = {
@@ -300,24 +388,14 @@ describe("Batch Select — rendering and lifecycle", () => {
     };
 
     const cleanup = batchSelect.enable();
-    const clickListener = listeners.get("click").callback;
-    clickListener(makeClick(selectedRow));
+    listeners.get("click:true")(makeClick(selectedRow));
 
-    assert.equal(
-      selectedRow.classList.contains("many-tweaks-batch-selected"),
-      true
-    );
-
+    assert.equal(selectedRow.classList.contains("many-tweaks-batch-selected"), true);
     const tabChange = [...hooks.values()].find((hook) => hook.name === "changeSidebarTab").callback;
     tabChange({ tabName: "items" });
-
-    assert.equal(
-      selectedRow.classList.contains("many-tweaks-batch-selected"),
-      false
-    );
+    assert.equal(selectedRow.classList.contains("many-tweaks-batch-selected"), false);
 
     cleanup();
     assert.equal(listeners.size, 0);
-    assert.equal(hooks.size, 0);
   });
 });

@@ -18,7 +18,7 @@ Many Tweaks is designed as one package with independently managed features. User
 
 - Foundry v14 module manifest and ES module entry point.
 - Feature registry and lifecycle manager with isolated activation and cleanup.
-- Custom ApplicationV2 settings window grouped by feature category.
+- Custom ApplicationV2 settings window with category cards, live search, enabled-feature counts, and independent toggles.
 - Independent Boolean settings for each registered feature.
 - Portuguese (Brazilian) and English localizations, checked for missing keys.
 - GitHub Actions validation and automated lifecycle tests.
@@ -73,9 +73,7 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 
 ### Click Anywhere to Close Main Menu
 
-When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu. The listener runs during the click event's bubbling phase, so the clicked control's own action can run first. Right-clicks and clicks made while the menu is not rendered are ignored.
-
-The feature uses the public `ui.menu.rendered` state and `ui.menu.close()` method. It installs one document-level listener while enabled and removes that exact listener when disabled. It does not replace or intercept Foundry's Escape-key behavior.
+When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu if it was already open when the click began. The feature records the menu state during the capture phase and closes it in the bubble phase, after the clicked control's own action has run. This means the hotbar's menu button can open the Main Menu from the same click without the new menu being immediately closed. Right-clicks are ignored.
 
 ### Disguise Unreachable Links
 
@@ -89,19 +87,19 @@ This is a presentation improvement, not an access-control mechanism: Foundry's d
 
 Hold **Ctrl + Shift** and click a document, folder, or compendium entry in a Sidebar directory to add it to the selection. Repeat the same gesture on a selected entry to remove it. On macOS, **Command + Shift** is also accepted.
 
-Selected rows receive a subtle highlight. The gesture is intercepted before Foundry's normal row click action, so it does not open the document or expand/collapse the folder. Ordinary clicks continue to work as usual. Changing to another Sidebar tab clears the selection.
+Selected rows receive a subtle highlight. To move several documents together, drag one of the selected documents onto a compatible folder in the same directory tab. All selected documents in that tab are moved into the target folder. A selection containing only one document continues to use Foundry's normal drag-and-drop behavior. The move validates document permissions and avoids partial moves when a selected document is missing or cannot be updated.
 
-This feature provides multi-selection state and visual feedback; it does not add bulk delete, move, export, or other group actions by itself.
+Batch movement currently applies to world documents dropped onto folders in their own directory. Folder entries and compendium packs can be selected visually but are not included in the document batch-move operation. Cross-directory moves, compendium imports, and group actions other than folder moves remain native Foundry behavior.
 
 ## Development
 
 Clone the repository into a folder named `many-tweaks` inside Foundry's `Data/modules` directory:
 
 ```bash
-git clone https://github.com/LHartKai/Many-Tweaks.git many-tweaks
+git clone https://github.com/LHartKai/many-tweaks.git
 ```
 
-The lowercase folder name must match the package ID in `module.json`.
+The folder name must match the package ID in `module.json`.
 
 Use Node.js 22 or newer:
 

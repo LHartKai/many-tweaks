@@ -1,6 +1,7 @@
 const DIRECTORY_ITEM_SELECTOR = ".directory-item";
 const SELECTED_CLASS = "many-tweaks-batch-selected";
 const SELECTED_ATTRIBUTE = "data-many-tweaks-batch-selected";
+export const BATCH_DRAG_MIME = "application/x-many-tweaks-batch+json";
 
 function getElement(target) {
   if (target?.nodeType === 1 || typeof target?.closest === "function") return target;
@@ -17,19 +18,11 @@ function getSidebarTabId(row) {
     || null;
 }
 
-/**
- * Detect the explicit multi-selection gesture.
- * Command + Shift is accepted as the macOS equivalent of Ctrl + Shift.
- */
 export function isBatchSelectionGesture(event) {
   if (!event || event.button !== 0 || !event.shiftKey) return false;
   return event.ctrlKey === true || event.metaKey === true;
 }
 
-/**
- * Get a stable identity for a document, folder, or compendium row.
- * The result is scoped to the active directory tab by BatchSelectionState.
- */
 export function getDirectoryItemIdentity(row) {
   const data = row?.dataset;
   if (!data) return null;
@@ -94,11 +87,8 @@ export class BatchSelectionState {
 function setRowSelected(row, selected) {
   row.classList?.toggle(SELECTED_CLASS, selected);
 
-  if (selected) {
-    row.setAttribute?.(SELECTED_ATTRIBUTE, "true");
-  } else {
-    row.removeAttribute?.(SELECTED_ATTRIBUTE);
-  }
+  if (selected) row.setAttribute?.(SELECTED_ATTRIBUTE, "true");
+  else row.removeAttribute?.(SELECTED_ATTRIBUTE);
 }
 
 export function applyBatchSelectionToDirectory(root, tabId, selection) {
@@ -150,6 +140,87 @@ export function handleBatchSelectionClick(event, selection) {
   return true;
 }
 
+/**
+ * Create a versioned drag payload containing only selected documents.
+ * Folders and compendium packs are not part of document batch moves.
+ */
+export function createBatchDragPayload({ tabId, documentName, selectedRows, sourceIdentity }) {
+  if (!tabId || !documentName || sourceIdentity?.type !== "document") return null;
+
+  const ids = [...new Set(
+    [...(selectedRows ?? [])]
+      .map(getDirectoryItemIdentity)
+      .filter((identity) => identity?.type === "document")
+      .map((identity) => identity.id)
+  )];
+
+  if (ids.length < 2 || !ids.includes(sourceIdentity.id)) return null;
+
+  return { version: 1, tabId, documentName, ids };
+}
+
+export function parseBatchDragPayload(raw) {
+  if (typeof raw !== "string" || !raw) return null;
+
+  try {
+    const payload = JSON.parse(raw);
+    if (
+      payload?.version !== 1
+      || typeof payload.tabId !== "string"
+      || !payload.tabId
+      || typeof payload.documentName !== "string"
+      || !payload.documentName
+      || !Array.isArray(payload.ids)
+      || payload.ids.length < 2
+      || payload.ids.some((id) => typeof id !== "string" || !id)
+    ) {
+      return null;
+    }
+
+    return {
+      version: 1,
+      tabId: payload.tabId,
+      documentName: payload.documentName,
+      ids: [...new Set(payload.ids)]
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function moveBatchDocuments({ ids, collection, folder, user }) {
+  if (!Array.isArray(ids) || !collection || !folder?.id || !user) {
+    return { moved: 0, failed: 0, skipped: 0 };
+  }
+
+  const uniqueIds = [...new Set(ids)];
+  const documents = uniqueIds.map((id) => collection.get?.(id));
+  const missing = documents.filter((document) => !document).length;
+  const validDocuments = documents.filter(Boolean);
+  const denied = validDocuments.filter((document) =>
+    typeof document.canUserModify === "function"
+      && !document.canUserModify(user, "update")
+  ).length;
+
+  // Do not perform a partial move if any selected document is missing or
+  // cannot be updated by the current user.
+  if (missing > 0 || denied > 0) {
+    return { moved: 0, failed: missing + denied, skipped: 0 };
+  }
+
+  const pending = validDocuments.filter((document) => document.folder?.id !== folder.id);
+  const skipped = validDocuments.length - pending.length;
+  const results = await Promise.allSettled(
+    pending.map((document) => document.update({ folder: folder.id }))
+  );
+
+  return {
+    moved: results.filter((result) => result.status === "fulfilled").length,
+    failed: results.filter((result) => result.status === "rejected").length,
+    skipped
+  };
+}
+
 function isDocumentDirectoryApplication(application) {
   return Boolean(
     application
@@ -182,6 +253,115 @@ function getRenderedRoot(element) {
     : null;
 }
 
+function getDirectoryContext(contexts, row) {
+  for (const [root, context] of contexts) {
+    if (root === row || root.contains?.(row)) return { ...context, root };
+  }
+  return null;
+}
+
+function getSelectedRows(root) {
+  const rows = [...(root?.querySelectorAll?.(`.${SELECTED_CLASS}`) ?? [])];
+  if (root?.matches?.(`.${SELECTED_CLASS}`)) rows.unshift(root);
+  return rows;
+}
+
+function handleBatchDragStart(event, contexts, selection) {
+  const target = getSidebarDirectoryTarget(event.target);
+  if (!target || target.identity.type !== "document" || !event.dataTransfer) return false;
+
+  const context = getDirectoryContext(contexts, target.row);
+  if (!context || context.tabId !== target.tabId) return false;
+  if (!selection.has(target.tabId, target.identity.key)) return false;
+
+  const payload = createBatchDragPayload({
+    tabId: context.tabId,
+    documentName: context.application.documentName,
+    selectedRows: getSelectedRows(context.root),
+    sourceIdentity: target.identity
+  });
+  if (!payload) return false;
+
+  try {
+    event.dataTransfer.setData(BATCH_DRAG_MIME, JSON.stringify(payload));
+    event.dataTransfer.effectAllowed = "move";
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function localize(key, data = {}) {
+  const i18n = globalThis.game?.i18n;
+  if (typeof i18n?.format === "function") return i18n.format(key, data);
+  return i18n?.localize?.(key) ?? key;
+}
+
+function handleBatchDrop(event, contexts, selection) {
+  let raw;
+  try {
+    raw = event.dataTransfer?.getData(BATCH_DRAG_MIME);
+  } catch {
+    return false;
+  }
+
+  const payload = parseBatchDragPayload(raw);
+  if (!payload) return false;
+
+  const target = getSidebarDirectoryTarget(event.target);
+  if (!target || target.identity.type !== "folder" || target.tabId !== payload.tabId) return false;
+
+  const context = getDirectoryContext(contexts, target.row);
+  if (
+    !context
+    || context.tabId !== payload.tabId
+    || context.application.documentName !== payload.documentName
+  ) {
+    return false;
+  }
+
+  const folder = globalThis.game?.folders?.get?.(target.identity.id);
+  if (!folder || folder.type !== payload.documentName) return false;
+
+  // Intercept only a matching in-directory multi-document drop. Foundry's
+  // native single-document and cross-directory drag/drop remain untouched.
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation?.();
+
+  void moveBatchDocuments({
+    ids: payload.ids,
+    collection: context.application.collection,
+    folder,
+    user: globalThis.game?.user
+  }).then(({ moved, failed, skipped }) => {
+    if (moved > 0) {
+      selection.clear();
+      clearRenderedSelection(context.root);
+      globalThis.ui?.notifications?.info?.(
+        localize("MANY_TWEAKS.Features.BatchSelect.Moved", { count: moved })
+      );
+    }
+    if (failed > 0) {
+      globalThis.ui?.notifications?.warn?.(
+        localize("MANY_TWEAKS.Features.BatchSelect.MoveFailed", { count: failed })
+      );
+    }
+    if (moved === 0 && failed === 0 && skipped > 0) {
+      globalThis.ui?.notifications?.info?.(
+        localize("MANY_TWEAKS.Features.BatchSelect.AlreadyInFolder")
+      );
+    }
+  }).catch((error) => {
+    globalThis.console?.error?.("Many Tweaks | Batch Select could not move documents.", error);
+    globalThis.ui?.notifications?.error?.(
+      localize("MANY_TWEAKS.Features.BatchSelect.MoveError")
+    );
+  });
+
+  return true;
+}
+
 export const batchSelect = Object.freeze({
   id: "batch-select",
   category: "tweaks",
@@ -193,9 +373,18 @@ export const batchSelect = Object.freeze({
 
   enable() {
     const selection = new BatchSelectionState();
+    const directoryContexts = new Map();
 
     const handleClick = (event) => {
       handleBatchSelectionClick(event, selection);
+    };
+
+    const handleDragStart = (event) => {
+      handleBatchDragStart(event, directoryContexts, selection);
+    };
+
+    const handleDrop = (event) => {
+      handleBatchDrop(event, directoryContexts, selection);
     };
 
     const handleDirectoryRender = (application, element) => {
@@ -205,6 +394,13 @@ export const batchSelect = Object.freeze({
       const tabId = getApplicationTabId(application);
       if (!root || !tabId) return;
 
+      for (const [existingRoot, context] of directoryContexts) {
+        if (context.application === application && existingRoot !== root) {
+          directoryContexts.delete(existingRoot);
+        }
+      }
+
+      directoryContexts.set(root, { application, tabId });
       applyBatchSelectionToDirectory(root, tabId, selection);
     };
 
@@ -213,9 +409,12 @@ export const batchSelect = Object.freeze({
       clearRenderedSelection();
     };
 
-    // Capture phase prevents the ordinary directory click handler from opening
-    // a document or toggling a folder when the modifier-selection gesture is used.
+    // Capture phase adds our drag payload before Foundry's own directory
+    // handlers. The default workflow remains available when no batch payload
+    // is present or the drop target is not a compatible folder.
     document.addEventListener("click", handleClick, true);
+    document.addEventListener("dragstart", handleDragStart, true);
+    document.addEventListener("drop", handleDrop, true);
 
     const applicationV1Hook = Hooks.on("renderApplicationV1", handleDirectoryRender);
     const applicationV2Hook = Hooks.on("renderApplicationV2", handleDirectoryRender);
@@ -223,10 +422,13 @@ export const batchSelect = Object.freeze({
 
     return () => {
       document.removeEventListener("click", handleClick, true);
+      document.removeEventListener("dragstart", handleDragStart, true);
+      document.removeEventListener("drop", handleDrop, true);
       Hooks.off("renderApplicationV1", applicationV1Hook);
       Hooks.off("renderApplicationV2", applicationV2Hook);
       Hooks.off("changeSidebarTab", sidebarTabHook);
       selection.clear();
+      directoryContexts.clear();
       clearRenderedSelection();
     };
   }

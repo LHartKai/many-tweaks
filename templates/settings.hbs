@@ -1,38 +1,79 @@
 <section class="many-tweaks-settings-panel">
-  <header class="many-tweaks-settings-header">
+  <header class="many-tweaks-settings-hero">
     <div class="many-tweaks-settings-brand">
-      <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-      <div>
+      <span class="many-tweaks-brand-mark" aria-hidden="true">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+      </span>
+      <div class="many-tweaks-brand-copy">
+        <span class="many-tweaks-settings-eyebrow">MANY TWEAKS</span>
         <h2>{{title}}</h2>
         <p>{{description}}</p>
       </div>
     </div>
-    <span class="many-tweaks-settings-count">{{featureCount}}</span>
+    <div class="many-tweaks-settings-summary" aria-label="{{enabledFeatureCount}} / {{featureCount}}">
+      <strong>{{enabledFeatureCount}}<span>/{{featureCount}}</span></strong>
+      <small>{{enabledSummary}}</small>
+    </div>
   </header>
 
   {{#if categories.length}}
+    <div class="many-tweaks-settings-toolbar">
+      <label class="many-tweaks-settings-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input
+          type="search"
+          data-feature-search
+          placeholder="{{searchPlaceholder}}"
+          aria-label="{{searchPlaceholder}}"
+          autocomplete="off"
+        >
+      </label>
+      <span class="many-tweaks-settings-search-hint">{{searchHint}}</span>
+    </div>
+
     <div class="many-tweaks-settings-categories">
       {{#each categories as |category|}}
-        <section class="many-tweaks-category" aria-labelledby="many-tweaks-category-{{category.id}}">
+        <section class="many-tweaks-category" data-feature-category aria-labelledby="many-tweaks-category-{{category.id}}">
           <header class="many-tweaks-category-header">
-            <h3 id="many-tweaks-category-{{category.id}}">{{category.label}}</h3>
-            {{#if category.description}}
-              <p>{{category.description}}</p>
-            {{/if}}
+            <span class="many-tweaks-category-icon" aria-hidden="true">
+              <i class="{{category.icon}}"></i>
+            </span>
+            <div class="many-tweaks-category-copy">
+              <h3 id="many-tweaks-category-{{category.id}}">{{category.label}}</h3>
+              {{#if category.description}}
+                <p>{{category.description}}</p>
+              {{/if}}
+            </div>
+            <span class="many-tweaks-category-count">{{category.enabledCount}} / {{category.featureCount}}</span>
           </header>
-          <div class="many-tweaks-feature-list">
+
+          <div class="many-tweaks-feature-grid">
             {{#each category.features as |feature|}}
-              <article class="many-tweaks-feature">
+              <article class="many-tweaks-feature-card" data-feature-card data-search="{{feature.searchText}}">
                 <div class="many-tweaks-feature-copy">
-                  <h4>{{feature.name}}</h4>
-                  {{#if feature.description}}<p>{{feature.description}}</p>{{/if}}
-                  {{#if feature.reloadRequired}}
-                    <span class="many-tweaks-reload-note">
-                      <i class="fa-solid fa-rotate" aria-hidden="true"></i>
-                      {{feature.reloadLabel}}
+                  <div class="many-tweaks-feature-heading">
+                    <h4>{{feature.name}}</h4>
+                    <span class="many-tweaks-feature-state {{#if feature.enabled}}is-enabled{{/if}}">
+                      <span></span>{{feature.stateLabel}}
                     </span>
-                  {{/if}}
+                  </div>
+                  {{#if feature.description}}<p>{{feature.description}}</p>{{/if}}
+                  <div class="many-tweaks-feature-meta">
+                    {{#if feature.reloadRequired}}
+                      <span class="many-tweaks-feature-note">
+                        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                        {{feature.reloadLabel}}
+                      </span>
+                    {{/if}}
+                    {{#if feature.permissionLabel}}
+                      <span class="many-tweaks-feature-note">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        {{feature.permissionLabel}}
+                      </span>
+                    {{/if}}
+                  </div>
                 </div>
+
                 <button
                   type="button"
                   class="many-tweaks-feature-toggle {{#if feature.enabled}}is-enabled{{/if}}"
@@ -40,10 +81,12 @@
                   data-feature-id="{{feature.id}}"
                   aria-pressed="{{feature.enabled}}"
                   aria-label="{{feature.actionLabel}}: {{feature.name}}"
+                  title="{{feature.actionLabel}}"
                   {{#unless feature.canConfigure}}disabled{{/unless}}
                 >
-                  <span class="many-tweaks-feature-toggle-indicator" aria-hidden="true"></span>
-                  <span class="many-tweaks-feature-toggle-label">{{feature.stateLabel}}</span>
+                  <span class="many-tweaks-feature-toggle-track" aria-hidden="true">
+                    <span></span>
+                  </span>
                 </button>
               </article>
             {{/each}}
@@ -51,6 +94,8 @@
         </section>
       {{/each}}
     </div>
+
+    <p class="many-tweaks-settings-no-results" data-search-empty hidden>{{searchEmpty}}</p>
   {{else}}
     <p class="many-tweaks-empty">{{emptyMessage}}</p>
   {{/if}}

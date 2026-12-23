@@ -4,17 +4,35 @@
   "description": "A modular collection of independent quality-of-life improvements and interface tweaks for Foundry Virtual Tabletop.",
   "version": "0.1.0",
   "authors": [
-    { "name": "LHartKai", "url": "https://github.com/LHartKai" }
+    {
+      "name": "LHartKai",
+      "url": "https://github.com/LHartKai"
+    }
   ],
-  "url": "https://github.com/LHartKai/Many-Tweaks",
-  "manifest": "https://raw.githubusercontent.com/LHartKai/Many-Tweaks/main/module.json",
+  "url": "https://github.com/LHartKai/many-tweaks",
+  "manifest": "https://raw.githubusercontent.com/LHartKai/many-tweaks/main/module.json",
   "readme": "README.md",
-  "bugs": "https://github.com/LHartKai/Many-Tweaks/issues",
-  "compatibility": { "minimum": "14", "verified": "14" },
-  "esmodules": ["scripts/main.js"],
-  "styles": ["styles/many-tweaks.css"],
+  "bugs": "https://github.com/LHartKai/many-tweaks/issues",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/many-tweaks.css"
+  ],
   "languages": [
-    { "lang": "pt-BR", "name": "Português (Brasil)", "path": "lang/pt-BR.json" },
-    { "lang": "en", "name": "English", "path": "lang/en.json" }
+    {
+      "lang": "pt-BR",
+      "name": "Português (Brasil)",
+      "path": "lang/pt-BR.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
   ]
 }

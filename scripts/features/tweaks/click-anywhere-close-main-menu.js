@@ -1,17 +1,21 @@
 /**
- * Request closure of Foundry's main menu after a primary-button click.
- *
- * The listener is attached to the document, so clicks anywhere in the game
- * viewport can dismiss the menu. It runs in the bubbling phase, allowing
- * the clicked control's own action to execute first.
+ * Request closure of Foundry's main menu only when it was already open
+ * before the click began. This allows a macro or control to open the menu
+ * during the same click without the document listener immediately closing it.
  *
  * @param {MouseEvent} event
- * @param {object | null | undefined} menu The current ui.menu application.
- * @param {(error: unknown) => void} onError Error reporter.
+ * @param {object | null | undefined} menu
+ * @param {(error: unknown) => void} onError
+ * @param {boolean} menuWasRenderedAtClickStart
  * @returns {boolean} Whether a close operation was requested.
  */
-export function closeMainMenuOnPrimaryClick(event, menu, onError = () => {}) {
-  if (event?.button !== 0) return false;
+export function closeMainMenuOnPrimaryClick(
+  event,
+  menu,
+  onError = () => {},
+  menuWasRenderedAtClickStart = menu?.rendered === true
+) {
+  if (event?.button !== 0 || menuWasRenderedAtClickStart !== true) return false;
   if (menu?.rendered !== true || typeof menu.close !== "function") return false;
 
   try {
@@ -38,16 +42,34 @@ export const clickAnywhereCloseMainMenu = Object.freeze({
   hint: "MANY_TWEAKS.Features.ClickAnywhereCloseMainMenu.Hint",
 
   enable({ logger } = {}) {
-    const handleDocumentClick = (event) => {
-      closeMainMenuOnPrimaryClick(event, ui.menu, (error) => {
-        logger?.error?.("Could not close the main menu after a document click.", error);
-      });
+    const menuStateAtClickStart = new WeakMap();
+
+    const captureMenuState = (event) => {
+      menuStateAtClickStart.set(event, ui.menu?.rendered === true);
     };
 
-    // Bubble phase is intentional: menu-item click handlers run before the menu closes.
+    const handleDocumentClick = (event) => {
+      const wasRendered = menuStateAtClickStart.get(event) === true;
+      menuStateAtClickStart.delete(event);
+
+      closeMainMenuOnPrimaryClick(
+        event,
+        ui.menu,
+        (error) => {
+          logger?.error?.("Could not close the main menu after a document click.", error);
+        },
+        wasRendered
+      );
+    };
+
+    // Capture the pre-click state, then close in the bubble phase so the
+    // clicked control's own action can run first. The hotbar menu button can safely open
+    // the menu from the same click that previously left it closed.
+    document.addEventListener("click", captureMenuState, true);
     document.addEventListener("click", handleDocumentClick);
 
     return () => {
+      document.removeEventListener("click", captureMenuState, true);
       document.removeEventListener("click", handleDocumentClick);
     };
   }
