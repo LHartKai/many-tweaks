@@ -114,11 +114,11 @@ describe("One Journal Handout — Journal filtering", () => {
     ), false);
   });
 
-  it("prefers the page currently in view, then falls back to the sheet pageId", () => {
+  it("uses the JournalEntrySheet current pageId before other visible pages", () => {
     assert.equal(featureApi.getCurrentJournalPageId({
       pagesInView: [{ dataset: { pageId: "page-in-view" } }],
-      pageId: "fallback"
-    }), "page-in-view");
+      pageId: "current-page"
+    }), "current-page");
     assert.equal(featureApi.getCurrentJournalPageId({ pagesInView: [], pageId: "fallback" }), "fallback");
     assert.equal(featureApi.getCurrentJournalPageId({ pagesInView: [] }), null);
   });
@@ -270,6 +270,32 @@ describe("One Journal Handout — sharing lifecycle", () => {
     assert.equal(archive.pages.length, 1);
     assert.equal(archive.pages[0].flags["many-tweaks"].oneJournalHandout.purpose, "archive");
     assert.deepEqual(source.deletedIds, ["page-a"]);
+  });
+
+  it("does not archive or delete the source if no eligible player received the handout", async () => {
+    for (const sharingMode of ["delete", "archive"]) {
+      const sourcePage = createPage("page-a");
+      const source = createJournal("source", [sourcePage]);
+      const players = createJournal("players");
+      const archive = createJournal("archive");
+
+      await assert.rejects(
+        featureApi.shareJournalPage({
+          sourceJournal: source,
+          sourcePage,
+          playersJournal: players,
+          archiveJournal: archive,
+          sharingMode,
+          showPage: async () => false
+        }),
+        /not delivered to any eligible players/
+      );
+
+      assert.equal(source.deletedIds.length, 0);
+      assert.equal(source.pages.includes(sourcePage), true);
+      assert.equal(players.pages.length, 0);
+      assert.equal(archive.pages.length, 0);
+    }
   });
 
   it("rolls back newly created copies if the player show operation fails", async () => {

@@ -172,6 +172,15 @@ describe("Added Module Information — dependency analysis", () => {
     assert.equal(result.dependentsByModule.get("missing").length, 1);
   });
 
+  it("reads required modules from the manifest relationship fallback", () => {
+    const result = analyzeModuleRelationships([
+      { id: "alpha", manifest: { relationships: { requires: [{ id: "beta" }] } } },
+      { id: "beta", relationships: { requires: [] } }
+    ]);
+    assert.deepEqual(result.requiredByModule.get("alpha"), ["beta"]);
+    assert.deepEqual(result.dependentsByModule.get("beta").map((module) => module.id), ["alpha"]);
+  });
+
   it("accepts either relationship IDs or relationship objects and removes duplicates", () => {
     const result = analyzeModuleRelationships([
       { id: "alpha", relationships: { requires: ["beta", { id: "beta" }, null, {}] } },

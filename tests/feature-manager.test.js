@@ -119,6 +119,37 @@ describe("FeatureManager lifecycle", () => {
     assert.equal(manager.isActive("toggle-feature"), false);
   });
 
+  it("rolls back registered cleanup callbacks when activation fails partway through", () => {
+    const manager = new FeatureManager();
+    let rollbackCount = 0;
+    manager.register({
+      id: "partial-activation",
+      enable({ addCleanup }) {
+        addCleanup(() => { rollbackCount += 1; });
+        throw new Error("activation failed");
+      }
+    });
+
+    manager.initialize();
+
+    assert.equal(rollbackCount, 1);
+    assert.equal(manager.isActive("partial-activation"), false);
+  });
+
+  it("keeps a feature marked active when its cleanup fails", () => {
+    const manager = new FeatureManager();
+    manager.register({
+      id: "cleanup-fails",
+      enable() {
+        return () => { throw new Error("cleanup failed"); };
+      }
+    });
+    manager.initialize();
+    manager.onSettingChanged("cleanup-fails", false);
+
+    assert.equal(manager.isActive("cleanup-fails"), true);
+  });
+
   it("does not apply reload-required changes until the next initialization", () => {
     const manager = new FeatureManager();
     let enableCount = 0;

@@ -97,7 +97,12 @@ describe("Better Thumbnails Display — rendering lifecycle", () => {
       classList: { add(value) { this[value] = true; } },
       appended: [],
       querySelector() { return null; },
-      append(element) { this.appended.push(element); }
+      append(element) {
+        this.appended.push(element);
+        element.remove = () => {
+          this.appended = this.appended.filter((entry) => entry !== element);
+        };
+      }
     };
     const root = { querySelectorAll: () => [row] };
     const application = {
@@ -118,7 +123,9 @@ describe("Better Thumbnails Display — rendering lifecycle", () => {
     await row.appended[0].listener({ preventDefault() {}, stopPropagation() {} });
     assert.equal(renderOptions.src, "scene.webp");
     cleanup();
+    assert.equal(row.appended.length, 0);
     assert.equal(bodyClasses.has("many-tweaks-better-thumbnails"), false);
     assert.equal(hooks.has("renderApplicationV2"), false);
+    assert.equal(hooks.has("closeApplicationV2"), false);
   });
 });

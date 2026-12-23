@@ -132,6 +132,12 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
       side: "left"
     }), false);
     assert.equal(featureApi.shouldAutoPositionApplication({
+      options: { left: 0 },
+      previousPosition: { left: 0 },
+      hasFrame: true,
+      side: "left"
+    }), false);
+    assert.equal(featureApi.shouldAutoPositionApplication({
       options: {},
       previousPosition: { left: 300 },
       hasFrame: true,
