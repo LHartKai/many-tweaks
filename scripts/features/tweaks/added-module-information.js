@@ -356,7 +356,8 @@ export const addedModuleInformation = Object.freeze({
       const root = element?.querySelectorAll ? element : application?.element;
       if (!root) return;
       const previous = decoratedApplications.get(application);
-      if (previous?.root === root) return;
+      // ApplicationV2 may reuse its root while replacing the rendered part.
+      // Always restore the previous enhancement before inspecting current DOM.
       previous?.cleanup();
       const applicationCleanup = enhanceModuleManagement(root, globalThis.game?.modules);
       decoratedApplications.set(application, { root, cleanup: applicationCleanup });

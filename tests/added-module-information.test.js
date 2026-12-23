@@ -323,6 +323,38 @@ describe("Added Module Information — feature lifecycle", () => {
     assert.equal(source.row.querySelector(".many-tweaks-module-info-requires"), null);
   });
 
+  it("refreshes metadata when the same root element is rendered again", () => {
+    const cleanup = addedModuleInformation.enable();
+    const document = new FakeDocument();
+    const root = document.createElement("section");
+    const source = makePackage(document, "alpha");
+    root.appendChild(source.row);
+    globalThis.game = {
+      modules: [{
+        id: "alpha",
+        relationships: { requires: [{ id: "missing-one" }] }
+      }]
+    };
+    const application = new moduleManagerClass();
+    application.element = root;
+    const render = hookCallbacks.get("renderApplicationV2");
+
+    render(application, root);
+    let line = source.row.querySelector(".many-tweaks-module-info-requires");
+    assert.equal(line.children[1].textContent, "missing-one");
+
+    globalThis.game.modules = [{
+      id: "alpha",
+      relationships: { requires: [{ id: "missing-two" }] }
+    }];
+    render(application, root);
+    line = source.row.querySelector(".many-tweaks-module-info-requires");
+    assert.equal(line.children[1].textContent, "missing-two");
+
+    cleanup();
+    assert.equal(source.row.querySelector(".many-tweaks-module-info-requires"), null);
+  });
+
   it("ignores ApplicationV2 applications other than ModuleManagement", () => {
     const cleanup = addedModuleInformation.enable();
     const render = hookCallbacks.get("renderApplicationV2");
