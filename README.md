@@ -67,7 +67,9 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Category | Feature | Default | Scope |
 | --- | --- | --- | --- |
 | Tweaks | Chat Message Date and Time Tooltip | Off | Client |
-| Tweaks | Click Anywhere to Close Main Menu | Off | Client |\n| Tweaks | Dual Monitor Support | Off | Client |
+| Tweaks | Click Anywhere to Close Main Menu | Off | Client |
+| Tweaks | Dual Monitor Support | Off | Client |
+| Tweaks | Folder Clearing | Off | World |
 | Tweaks | Disguise Unreachable Links | Off | World |
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | One Journal Handout | Off | World |
