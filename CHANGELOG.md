@@ -2,17 +2,10 @@
 
 ## Unreleased
 
-- Stabilized Batch Select drag-and-drop with a persistent drag-session payload and explicit folder dragover handling.
-- Clear the complete Batch Select selection after any ordinary click.
-- Improve settings-window readability with a familiar sans-serif font, larger text, and stronger contrast.
-
-
-## Unreleased
-
-- Fixed Main Menu dismissal so the hotbar menu button can open the menu during the same click.
-- Added multi-document drag-and-drop into compatible folders in the same Sidebar directory.
-- Redesigned the settings window with category cards, visual status switches, enabled counts, and live search.
-- Updated repository URLs and clone instructions to the lowercase `many-tweaks` name.
+- Added batch movement from nested folders back to the directory root.
+- Added multi-Actor drag-and-drop placement on the canvas, creating all selected tokens in a compact formation.
+- Kept batch drag payloads for the full drag session and added explicit folder, directory-root, and canvas drop targets.
+- Reorganized the settings window into Paranormal Tweaks-style category tabs while preserving the Many Tweaks color palette.
 
 ## 0.1.0 — Foundation
 

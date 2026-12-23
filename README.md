@@ -18,7 +18,7 @@ Many Tweaks is designed as one package with independently managed features. User
 
 - Foundry v14 module manifest and ES module entry point.
 - Feature registry and lifecycle manager with isolated activation and cleanup.
-- Custom ApplicationV2 settings window with category cards, live search, enabled-feature counts, and independent toggles.
+- Custom ApplicationV2 settings window with category tabs, live search, enabled-feature counts, and independent toggles. The tabbed navigation follows the Paranormal Tweaks settings pattern while retaining Many Tweaks' existing colors.
 - Independent Boolean settings for each registered feature.
 - Portuguese (Brazilian) and English localizations, checked for missing keys.
 - GitHub Actions validation and automated lifecycle tests.
@@ -89,7 +89,7 @@ Hold **Ctrl + Shift** and click a document, folder, or compendium entry in a Sid
 
 Selected rows receive a subtle highlight. To move several documents together, drag one of the selected documents onto a compatible folder in the same directory tab. All selected documents in that tab are moved into the target folder. A selection containing only one document continues to use Foundry's normal drag-and-drop behavior. The drag payload is created from the selection state rather than only currently rendered rows, and the destination is explicitly enabled during dragover. The move validates document permissions and avoids partial moves when a selected document is missing or cannot be updated.
 
-Batch movement currently applies to world documents dropped onto folders in their own directory. Folder entries and compendium packs can be selected visually but are not included in the document batch-move operation. Cross-directory moves, compendium imports, and group actions other than folder moves remain native Foundry behavior.
+When selected Actors are dragged onto the game canvas, Many Tweaks creates a token for every selected Actor, arranged in a compact formation around the drop point. Token prototype settings are preserved. Canvas batch placement is limited to Actors; folder entries and compendium packs can be selected visually but are not included in document batch movement. Cross-directory moves, compendium imports, and group actions other than folder moves remain native Foundry behavior.
 
 ## Development
 

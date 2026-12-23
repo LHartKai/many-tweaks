@@ -19,11 +19,21 @@ function normalizeSearchText(value) {
 
 export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #searchRoot = null;
+  #activeCategory = null;
 
   #searchHandler = (event) => {
     if (event.target?.matches?.("[data-feature-search]")) {
       this.#filterFeatures(event.target.value);
     }
+  };
+
+  #categoryClickHandler = (event) => {
+    const button = event.target?.closest?.("[data-feature-category-tab]");
+    if (!button || !this.#searchRoot?.contains(button) || button.hidden) return;
+
+    event.preventDefault();
+    this.#activeCategory = button.dataset.featureCategoryTab;
+    this.#syncCategoryPanels();
   };
 
   static DEFAULT_OPTIONS = {
@@ -34,7 +44,7 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
       icon: "fa-solid fa-sliders",
       resizable: true
     },
-    position: { width: 820, height: 780 },
+    position: { width: 820, height: 740 },
     actions: {
       toggleFeature: ManyTweaksSettingsApp.#onToggleFeature
     }
@@ -107,6 +117,13 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
         (FEATURE_CATEGORIES[a.id]?.order ?? 999) - (FEATURE_CATEGORIES[b.id]?.order ?? 999)
       );
 
+    if (!categories.some((category) => category.id === this.#activeCategory)) {
+      this.#activeCategory = categories[0]?.id ?? null;
+    }
+    for (const category of categories) {
+      category.active = category.id === this.#activeCategory;
+    }
+
     return {
       ...context,
       title: localize("MANY_TWEAKS.Settings.Title", "Many Tweaks"),
@@ -132,14 +149,43 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.#searchRoot?.removeEventListener("input", this.#searchHandler);
+    this.#searchRoot?.removeEventListener("click", this.#categoryClickHandler);
+
     this.#searchRoot = this.element;
     this.#searchRoot?.addEventListener("input", this.#searchHandler);
+    this.#searchRoot?.addEventListener("click", this.#categoryClickHandler);
+    this.#syncCategoryPanels();
   }
 
   _onClose(options) {
     this.#searchRoot?.removeEventListener("input", this.#searchHandler);
+    this.#searchRoot?.removeEventListener("click", this.#categoryClickHandler);
     this.#searchRoot = null;
     return super._onClose(options);
+  }
+
+  #syncCategoryPanels() {
+    if (!this.#searchRoot) return;
+
+    const tabs = [...this.#searchRoot.querySelectorAll("[data-feature-category-tab]")];
+    const visibleTabs = tabs.filter((tab) => !tab.hidden);
+    if (!visibleTabs.some((tab) => tab.dataset.featureCategoryTab === this.#activeCategory)) {
+      this.#activeCategory = visibleTabs[0]?.dataset.featureCategoryTab ?? null;
+    }
+
+    for (const tab of tabs) {
+      const active = tab.dataset.featureCategoryTab === this.#activeCategory && !tab.hidden;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+    }
+
+    for (const panel of this.#searchRoot.querySelectorAll("[data-feature-category-panel]")) {
+      const active = panel.dataset.featureCategoryPanel === this.#activeCategory
+        && !panel.dataset.noMatches;
+      panel.hidden = !active;
+      panel.classList.toggle("is-active", active);
+    }
   }
 
   #filterFeatures(value) {
@@ -148,18 +194,27 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
     const query = normalizeSearchText(value).trim();
     let visibleCount = 0;
 
-    for (const card of this.#searchRoot.querySelectorAll("[data-feature-card]")) {
-      const matches = !query || normalizeSearchText(card.dataset.search).includes(query);
-      card.hidden = !matches;
-      if (matches) visibleCount += 1;
-    }
+    for (const panel of this.#searchRoot.querySelectorAll("[data-feature-category-panel]")) {
+      let categoryCount = 0;
+      for (const card of panel.querySelectorAll("[data-feature-card]")) {
+        const matches = !query || normalizeSearchText(card.dataset.search).includes(query);
+        card.hidden = !matches;
+        if (matches) {
+          visibleCount += 1;
+          categoryCount += 1;
+        }
+      }
 
-    for (const category of this.#searchRoot.querySelectorAll("[data-feature-category]")) {
-      category.hidden = !category.querySelector("[data-feature-card]:not([hidden])");
+      panel.dataset.noMatches = categoryCount === 0 ? "true" : "";
+      const tab = this.#searchRoot.querySelector(
+        `[data-feature-category-tab="${panel.dataset.featureCategoryPanel}"]`
+      );
+      if (tab) tab.hidden = categoryCount === 0;
     }
 
     const noResults = this.#searchRoot.querySelector("[data-search-empty]");
     if (noResults) noResults.hidden = !query || visibleCount > 0;
+    this.#syncCategoryPanels();
   }
 
   static async #onToggleFeature(event, target) {

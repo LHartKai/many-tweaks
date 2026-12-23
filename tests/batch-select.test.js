@@ -621,3 +621,294 @@ describe("Batch Select — drop fallback", () => {
     assert.deepEqual(updates[0].data, { folder: "folder-1" });
   });
 });
+
+
+describe("Batch Select — folder root and canvas drops", () => {
+  it("moves every selected document to the directory root with folder null", async () => {
+    const updates = [];
+    const documents = ["a1", "a2", "a3"].map((id) => ({
+      id,
+      folder: { id: "old-folder" },
+      canUserModify: () => true,
+      async update(data) {
+        updates.push({ id, data });
+      }
+    }));
+    const result = await moveBatchDocuments({
+      ids: ["a1", "a2", "a3"],
+      collection: { get: (id) => documents.find((document) => document.id === id) },
+      folder: null,
+      user: { id: "gm" }
+    });
+
+    assert.deepEqual(result, { moved: 3, failed: 0, skipped: 0 });
+    assert.equal(updates.length, 3);
+    assert.ok(updates.every(({ data }) => data.folder === null));
+  });
+
+  it("enables dropping the selected batch into the empty directory area", async () => {
+    const { handleBatchDragOver } = await import("../scripts/features/tweaks/batch-select.js");
+    const classes = makeClassList();
+    const blankArea = {
+      nodeType: 1,
+      closest: () => null
+    };
+    const directoryList = {
+      classList: classes,
+      contains: (element) => element === blankArea
+    };
+    const root = {
+      contains: (element) => element === blankArea,
+      querySelector: (selector) => selector === ".directory-list" ? directoryList : null
+    };
+    const application = {
+      documentName: "Actor",
+      collection: {},
+      tabName: "actors"
+    };
+    const contexts = new Map([[root, { application, tabId: "actors" }]]);
+    const payload = {
+      version: 1,
+      tabId: "actors",
+      documentName: "Actor",
+      ids: ["a1", "a2"]
+    };
+    const event = {
+      target: blankArea,
+      prevented: false,
+      dataTransfer: { dropEffect: "none" },
+      preventDefault() { this.prevented = true; }
+    };
+
+    assert.equal(handleBatchDragOver(event, contexts, payload), true);
+    assert.equal(event.prevented, true);
+    assert.equal(event.dataTransfer.dropEffect, "move");
+    assert.equal(classes.contains("many-tweaks-batch-root-drop-target"), true);
+  });
+
+  it("creates token documents for all selected Actors around the canvas drop point", async () => {
+    const { createBatchActorTokens } = await import("../scripts/features/tweaks/batch-select.js");
+    const received = [];
+    const actors = ["a1", "a2", "a3", "a4"].map((id) => ({
+      id,
+      canUserModify: () => true,
+      async getTokenDocument() {
+        return {
+          width: 1,
+          height: 1,
+          toObject() {
+            return { actorId: id, width: 1, height: 1, x: 0, y: 0 };
+          },
+          getSnappedPosition({ x, y }) {
+            return { x: Math.round(x / 100) * 100, y: Math.round(y / 100) * 100 };
+          }
+        };
+      }
+    }));
+    const scene = {
+      canUserModify: () => true,
+      async createEmbeddedDocuments(type, data) {
+        received.push({ type, data });
+        return data.map((entry) => ({ ...entry }));
+      }
+    };
+    const canvas = {
+      dimensions: { size: 100 },
+      canvasCoordinatesFromClient: ({ x, y }) => ({ x: x + 500, y: y + 400 })
+    };
+    const result = await createBatchActorTokens({
+      ids: ["a1", "a2", "a3", "a4"],
+      collection: { get: (id) => actors.find((actor) => actor.id === id) },
+      scene,
+      canvas,
+      user: { id: "gm" },
+      clientX: 100,
+      clientY: 150
+    });
+
+    assert.deepEqual(result, { created: 4, failed: 0 });
+    assert.equal(received.length, 1);
+    assert.equal(received[0].type, "Token");
+    assert.equal(received[0].data.length, 4);
+    assert.equal(new Set(received[0].data.map((token) => String(token.x) + "," + String(token.y))).size, 4);
+  });
+
+  it("does not create any tokens if one selected Actor is missing or not editable", async () => {
+    const { createBatchActorTokens } = await import("../scripts/features/tweaks/batch-select.js");
+    let createCalls = 0;
+    const actor = {
+      id: "a1",
+      canUserModify: () => true,
+      async getTokenDocument() {
+        return { width: 1, height: 1, toObject: () => ({ actorId: "a1" }) };
+      }
+    };
+    const scene = {
+      canUserModify: () => true,
+      async createEmbeddedDocuments() {
+        createCalls += 1;
+        return [];
+      }
+    };
+    const canvas = {
+      canvasCoordinatesFromClient: ({ x, y }) => ({ x, y }),
+      dimensions: { size: 100 }
+    };
+
+    const missing = await createBatchActorTokens({
+      ids: ["a1", "missing"],
+      collection: { get: (id) => id === "a1" ? actor : null },
+      scene,
+      canvas,
+      user: { id: "gm" },
+      clientX: 0,
+      clientY: 0
+    });
+
+    const denied = await createBatchActorTokens({
+      ids: ["a1"],
+      collection: { get: () => ({ ...actor, canUserModify: () => false }) },
+      scene,
+      canvas,
+      user: { id: "player" },
+      clientX: 0,
+      clientY: 0
+    });
+
+    assert.deepEqual(missing, { created: 0, failed: 1 });
+    assert.deepEqual(denied, { created: 0, failed: 1 });
+    assert.equal(createCalls, 0);
+  });
+});
+
+
+describe("Batch Select — complete drop routing", () => {
+  it("intercepts a root-directory drop and moves the full selection out of folders", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const updates = [];
+    const docs = ["a1", "a2"].map((id) => ({
+      id,
+      folder: { id: "folder-1" },
+      canUserModify: () => true,
+      async update(data) { updates.push({ id, data }); }
+    }));
+    const blankArea = { nodeType: 1, closest: () => null };
+    const list = { classList: makeClassList(), contains: (element) => element === blankArea };
+    const root = {
+      contains: (element) => element === blankArea,
+      querySelector: (selector) => selector === ".directory-list" ? list : null
+    };
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => docs.find((document) => document.id === id) },
+      tabName: "actors"
+    };
+    const contexts = new Map([[root, { application, tabId: "actors" }]]);
+    const selection = new BatchSelectionState();
+
+    globalThis.game = {
+      user: { id: "gm" },
+      i18n: { format: (key) => key, localize: (key) => key }
+    };
+    globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+
+    const event = {
+      target: blankArea,
+      dataTransfer: { getData: () => "" },
+      prevented: false,
+      stopped: false,
+      preventDefault() { this.prevented = true; },
+      stopPropagation() { this.stopped = true; },
+      stopImmediatePropagation() {}
+    };
+    const payload = {
+      version: 1,
+      tabId: "actors",
+      documentName: "Actor",
+      ids: ["a1", "a2"]
+    };
+
+    assert.equal(handleBatchDrop(event, contexts, selection, payload), true);
+    assert.equal(event.prevented, true);
+    assert.equal(event.stopped, true);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(updates.length, 2);
+    assert.ok(updates.every(({ data }) => data.folder === null));
+  });
+
+  it("intercepts a canvas drop and creates every selected Actor token in one scene operation", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const board = {
+      nodeType: 1,
+      classList: makeClassList(),
+      closest: (selector) => selector === "#board" ? board : null
+    };
+    const root = { contains: () => false };
+    const actors = ["a1", "a2", "a3"].map((id) => ({
+      id,
+      canUserModify: () => true,
+      async getTokenDocument() {
+        return {
+          width: 1,
+          height: 1,
+          toObject: () => ({ actorId: id, width: 1, height: 1, x: 0, y: 0 }),
+          getSnappedPosition: ({ x, y }) => ({ x, y })
+        };
+      }
+    }));
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => actors.find((actor) => actor.id === id) },
+      tabName: "actors"
+    };
+    const contexts = new Map([[root, { application, tabId: "actors" }]]);
+    const selection = new BatchSelectionState();
+    const createdOperations = [];
+    const scene = {
+      canUserModify: () => true,
+      async createEmbeddedDocuments(type, data) {
+        createdOperations.push({ type, data });
+        return data.map((entry) => ({ ...entry }));
+      }
+    };
+
+    globalThis.canvas = {
+      ready: true,
+      scene,
+      dimensions: { size: 100 },
+      app: { renderer: { canvas: board } },
+      canvasCoordinatesFromClient: ({ x, y }) => ({ x, y })
+    };
+    globalThis.game = {
+      user: { id: "gm" },
+      i18n: { format: (key) => key, localize: (key) => key }
+    };
+    globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+
+    const event = {
+      target: board,
+      clientX: 300,
+      clientY: 400,
+      dataTransfer: { getData: () => "" },
+      prevented: false,
+      stopped: false,
+      preventDefault() { this.prevented = true; },
+      stopPropagation() { this.stopped = true; },
+      stopImmediatePropagation() {}
+    };
+    const payload = {
+      version: 1,
+      tabId: "actors",
+      documentName: "Actor",
+      ids: ["a1", "a2", "a3"]
+    };
+
+    assert.equal(handleBatchDrop(event, contexts, selection, payload), true);
+    assert.equal(event.prevented, true);
+    assert.equal(event.stopped, true);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(createdOperations.length, 1);
+    assert.equal(createdOperations[0].type, "Token");
+    assert.equal(createdOperations[0].data.length, 3);
+  });
+});

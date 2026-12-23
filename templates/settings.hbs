@@ -31,33 +31,50 @@
       <span class="many-tweaks-settings-search-hint">{{searchHint}}</span>
     </div>
 
-    <div class="many-tweaks-settings-categories">
+    <nav class="many-tweaks-settings-tabs" role="tablist" aria-label="{{title}} categories">
       {{#each categories as |category|}}
-        <section class="many-tweaks-category" data-feature-category aria-labelledby="many-tweaks-category-{{category.id}}">
-          <header class="many-tweaks-category-header">
-            <span class="many-tweaks-category-icon" aria-hidden="true">
-              <i class="{{category.icon}}"></i>
-            </span>
-            <div class="many-tweaks-category-copy">
-              <h3 id="many-tweaks-category-{{category.id}}">{{category.label}}</h3>
-              {{#if category.description}}
-                <p>{{category.description}}</p>
-              {{/if}}
-            </div>
-            <span class="many-tweaks-category-count">{{category.enabledCount}} / {{category.featureCount}}</span>
-          </header>
+        <button
+          type="button"
+          class="many-tweaks-settings-tab {{#if category.active}}is-active{{/if}}"
+          id="many-tweaks-tab-{{category.id}}"
+          data-feature-category-tab="{{category.id}}"
+          role="tab"
+          aria-selected="{{category.active}}"
+          aria-controls="many-tweaks-panel-{{category.id}}"
+          title="{{category.label}}"
+        >
+          <i class="{{category.icon}}" aria-hidden="true"></i>
+          <span>{{category.label}}</span>
+          <span class="many-tweaks-tab-count">{{category.enabledCount}}/{{category.featureCount}}</span>
+        </button>
+      {{/each}}
+    </nav>
 
-          <div class="many-tweaks-feature-grid">
+    <div class="many-tweaks-settings-panels">
+      {{#each categories as |category|}}
+        <section
+          id="many-tweaks-panel-{{category.id}}"
+          class="many-tweaks-category-panel {{#if category.active}}is-active{{/if}}"
+          data-feature-category-panel="{{category.id}}"
+          role="tabpanel"
+          aria-labelledby="many-tweaks-tab-{{category.id}}"
+          {{#unless category.active}}hidden{{/unless}}
+        >
+          <p class="many-tweaks-category-intro">{{category.description}}</p>
+
+          <div class="many-tweaks-feature-list">
             {{#each category.features as |feature|}}
-              <article class="many-tweaks-feature-card" data-feature-card data-search="{{feature.searchText}}">
+              <article class="many-tweaks-feature-row" data-feature-card data-search="{{feature.searchText}}">
                 <div class="many-tweaks-feature-copy">
                   <div class="many-tweaks-feature-heading">
-                    <h4>{{feature.name}}</h4>
+                    <h3>{{feature.name}}</h3>
                     <span class="many-tweaks-feature-state {{#if feature.enabled}}is-enabled{{/if}}">
-                      <span></span>{{feature.stateLabel}}
+                      <span aria-hidden="true"></span>{{feature.stateLabel}}
                     </span>
                   </div>
-                  {{#if feature.description}}<p>{{feature.description}}</p>{{/if}}
+                  {{#if feature.description}}
+                    <p>{{feature.description}}</p>
+                  {{/if}}
                   <div class="many-tweaks-feature-meta">
                     {{#if feature.reloadRequired}}
                       <span class="many-tweaks-feature-note">

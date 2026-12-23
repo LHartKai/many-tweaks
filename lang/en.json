@@ -59,11 +59,14 @@
       },
       "BatchSelect": {
         "Name": "Batch Select",
-        "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar. Drag a selected document onto a compatible folder to move all selected documents from that tab. A normal click anywhere else clears the selection.",
+        "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar. Drag selected documents onto a folder or the empty area of the directory to move them together. Drag selected Actors onto the canvas to create all their tokens around the drop point. A normal click anywhere else clears the selection.",
         "Moved": "Moved {{count}} document(s).",
         "MoveFailed": "Could not move {{count}} document(s). Check your permissions.",
         "MoveError": "An error occurred while moving the selected documents.",
-        "AlreadyInFolder": "The selected documents are already in that folder."
+        "AlreadyInFolder": "The selected documents are already in that folder.",
+        "TokensCreated": "Created {{count}} tokens.",
+        "TokenCreationFailed": "Could not create {{count}} token(s). Check permissions and the active scene.",
+        "TokenCreationError": "An error occurred while creating the selected tokens on the canvas."
       }
     }
   }

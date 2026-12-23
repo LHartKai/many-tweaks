@@ -2,6 +2,8 @@ const DIRECTORY_ITEM_SELECTOR = ".directory-item";
 const SELECTED_CLASS = "many-tweaks-batch-selected";
 const SELECTED_ATTRIBUTE = "data-many-tweaks-batch-selected";
 const DROP_TARGET_CLASS = "many-tweaks-batch-drop-target";
+const ROOT_DROP_TARGET_CLASS = "many-tweaks-batch-root-drop-target";
+const CANVAS_DROP_TARGET_CLASS = "many-tweaks-batch-canvas-drop-target";
 export const BATCH_DRAG_MIME = "application/x-many-tweaks-batch+json";
 
 function getElement(target) {
@@ -87,7 +89,6 @@ export class BatchSelectionState {
 
 function setRowSelected(row, selected) {
   row.classList?.toggle(SELECTED_CLASS, selected);
-
   if (selected) row.setAttribute?.(SELECTED_ATTRIBUTE, "true");
   else row.removeAttribute?.(SELECTED_ATTRIBUTE);
 }
@@ -110,8 +111,20 @@ export function applyBatchSelectionToDirectory(root, tabId, selection) {
 }
 
 function clearRenderedDropTargets(root = globalThis.document) {
-  for (const row of root?.querySelectorAll?.("." + DROP_TARGET_CLASS) ?? []) {
-    row.classList?.remove(DROP_TARGET_CLASS);
+  for (const selector of [
+    "." + DROP_TARGET_CLASS,
+    "." + ROOT_DROP_TARGET_CLASS,
+    "." + CANVAS_DROP_TARGET_CLASS
+  ]) {
+    for (const element of root?.querySelectorAll?.(selector) ?? []) {
+      element.classList?.remove(
+        selector === "." + DROP_TARGET_CLASS
+          ? DROP_TARGET_CLASS
+          : selector === "." + ROOT_DROP_TARGET_CLASS
+            ? ROOT_DROP_TARGET_CLASS
+            : CANVAS_DROP_TARGET_CLASS
+      );
+    }
   }
 }
 
@@ -121,6 +134,7 @@ function clearRenderedSelection(root = globalThis.document) {
   }
   clearRenderedDropTargets(root);
 }
+
 function getSidebarDirectoryTarget(eventTarget) {
   const target = getElement(eventTarget);
   const row = target?.closest?.(DIRECTORY_ITEM_SELECTOR);
@@ -147,20 +161,12 @@ export function handleBatchSelectionClick(event, selection) {
   return true;
 }
 
-/**
- * A regular click ends the current multi-selection. The modifier gesture is
- * handled separately so each Ctrl/Command + Shift click can add or remove rows.
- */
 export function clearBatchSelectionOnOtherClick(event, selection) {
   if (!event || isBatchSelectionGesture(event) || selection?.size === 0) return false;
   selection.clear();
   return true;
 }
 
-/**
- * Build the drag payload from selection state, not DOM classes. This keeps
- * filtered, collapsed, or temporarily re-rendered rows in the batch.
- */
 export function createBatchDragPayload({
   tabId,
   documentName,
@@ -217,11 +223,15 @@ export function parseBatchDragPayload(raw) {
   }
 }
 
-export async function moveBatchDocuments({ ids, collection, folder, user }) {
-  if (!Array.isArray(ids) || !collection || !folder?.id || !user) {
+export async function moveBatchDocuments({ ids, collection, folder = null, user }) {
+  if (!Array.isArray(ids) || !collection || !user) {
     return { moved: 0, failed: 0, skipped: 0 };
   }
+  if (folder !== null && !folder?.id) {
+    return { moved: 0, failed: ids.length, skipped: 0 };
+  }
 
+  const destinationFolderId = folder?.id ?? null;
   const uniqueIds = [...new Set(ids)];
   const documents = uniqueIds.map((id) => collection.get?.(id));
   const missing = documents.filter((document) => !document).length;
@@ -237,10 +247,12 @@ export async function moveBatchDocuments({ ids, collection, folder, user }) {
     return { moved: 0, failed: missing + denied, skipped: 0 };
   }
 
-  const pending = validDocuments.filter((document) => document.folder?.id !== folder.id);
+  const pending = validDocuments.filter((document) =>
+    (document.folder?.id ?? null) !== destinationFolderId
+  );
   const skipped = validDocuments.length - pending.length;
   const results = await Promise.allSettled(
-    pending.map((document) => document.update({ folder: folder.id }))
+    pending.map((document) => document.update({ folder: destinationFolderId }))
   );
 
   return {
@@ -282,20 +294,45 @@ function getRenderedRoot(element) {
     : null;
 }
 
-function getDirectoryContext(contexts, row) {
+function getDirectoryContext(contexts, element) {
+  const target = getElement(element);
+  if (!target) return null;
+
   for (const [root, context] of contexts) {
-    if (root === row || root.contains?.(row)) return { ...context, root };
+    if (root === target || root.contains?.(target)) return { ...context, root };
   }
   return null;
 }
 
-function getCompatibleFolderDropTarget(eventTarget, contexts, payload) {
-  if (!payload) return null;
+function getDirectoryDropTarget(eventTarget, contexts, payload) {
+  const element = getElement(eventTarget);
+  if (!element || !payload) return null;
 
-  const target = getSidebarDirectoryTarget(eventTarget);
-  if (!target || target.identity.type !== "folder" || target.tabId !== payload.tabId) return null;
+  const row = element.closest?.(DIRECTORY_ITEM_SELECTOR) ?? null;
+  if (row) {
+    const identity = getDirectoryItemIdentity(row);
+    if (identity?.type !== "folder") return null;
 
-  const context = getDirectoryContext(contexts, target.row);
+    const tabId = getSidebarTabId(row);
+    if (tabId !== payload.tabId) return null;
+
+    const context = getDirectoryContext(contexts, row);
+    if (
+      !context
+      || context.tabId !== payload.tabId
+      || context.application.documentName !== payload.documentName
+    ) {
+      return null;
+    }
+
+    const folder = globalThis.game?.folders?.get?.(identity.id);
+    if (!folder || folder.type !== payload.documentName) return null;
+    return { context, folder, row, tabId, isRoot: false };
+  }
+
+  // Dropping into the empty area of a directory restores documents to the
+  // directory root (folder: null), instead of falling back to a single native drop.
+  const context = getDirectoryContext(contexts, element);
   if (
     !context
     || context.tabId !== payload.tabId
@@ -304,10 +341,56 @@ function getCompatibleFolderDropTarget(eventTarget, contexts, payload) {
     return null;
   }
 
-  const folder = globalThis.game?.folders?.get?.(target.identity.id);
-  if (!folder || folder.type !== payload.documentName) return null;
+  const directoryList = context.root.querySelector?.(".directory-list");
+  if (!directoryList || !(directoryList === element || directoryList.contains?.(element))) {
+    return null;
+  }
 
-  return { ...target, context, folder };
+  return {
+    context,
+    folder: null,
+    row: directoryList,
+    tabId: context.tabId,
+    isRoot: true
+  };
+}
+
+function getCanvasDropTarget(eventTarget) {
+  const element = getElement(eventTarget);
+  if (!element) return null;
+
+  const canvasInstance = globalThis.canvas;
+  const renderer = canvasInstance?.app?.renderer;
+  const views = [
+    renderer?.canvas,
+    renderer?.view,
+    canvasInstance?.app?.view
+  ].filter(Boolean);
+
+  for (const view of views) {
+    if (view === element || view.contains?.(element)) {
+      return element.closest?.("#board") ?? view.closest?.("#board") ?? view;
+    }
+  }
+
+  return element.closest?.("#board") ?? null;
+}
+
+function isCanvasBatchPayload(payload) {
+  return payload?.documentName === "Actor"
+    && Array.isArray(payload.ids)
+    && payload.ids.length >= 2;
+}
+
+function getBatchDropTarget(eventTarget, contexts, payload) {
+  if (isCanvasBatchPayload(payload)) {
+    const canvasRoot = getCanvasDropTarget(eventTarget);
+    if (canvasRoot) return { type: "canvas", element: canvasRoot };
+  }
+
+  const directoryTarget = getDirectoryDropTarget(eventTarget, contexts, payload);
+  if (directoryTarget) return { type: "directory", ...directoryTarget };
+  return null;
 }
 
 export function handleBatchDragStart(event, contexts, selection) {
@@ -326,32 +409,39 @@ export function handleBatchDragStart(event, contexts, selection) {
   });
   if (!payload) return null;
 
-  // The in-memory payload is the primary source during this drag. The
-  // DataTransfer entry is retained as a fallback for browser/app boundaries.
+  // Keep the payload in memory for the entire drag session. Some native drop
+  // targets consume or replace custom DataTransfer types while the drag travels.
   try {
     event.dataTransfer.setData(BATCH_DRAG_MIME, JSON.stringify(payload));
-    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.effectAllowed = "copyMove";
   } catch {
-    // The active drag session still carries the payload.
+    // The in-memory payload remains available as the reliable fallback.
   }
 
   return payload;
 }
 
 export function handleBatchDragOver(event, contexts, activePayload) {
-  const dropTarget = getCompatibleFolderDropTarget(event.target, contexts, activePayload);
-  if (!dropTarget) return false;
+  const target = getBatchDropTarget(event.target, contexts, activePayload);
+  if (!target) return false;
 
-  // Browsers dispatch "drop" only when the target opts in during dragover.
   event.preventDefault();
   if (event.dataTransfer) {
     try {
-      event.dataTransfer.dropEffect = "move";
+      event.dataTransfer.dropEffect = target.type === "canvas" ? "copy" : "move";
     } catch {
       // Some browser DataTransfer implementations expose a read-only property.
     }
   }
-  dropTarget.row.classList?.add(DROP_TARGET_CLASS);
+
+  const dropElement = target.type === "canvas" ? target.element : target.row;
+  dropElement?.classList?.add(
+    target.type === "canvas"
+      ? CANVAS_DROP_TARGET_CLASS
+      : target.isRoot
+        ? ROOT_DROP_TARGET_CLASS
+        : DROP_TARGET_CLASS
+  );
   return true;
 }
 
@@ -359,6 +449,114 @@ function localize(key, data = {}) {
   const i18n = globalThis.game?.i18n;
   if (typeof i18n?.format === "function") return i18n.format(key, data);
   return i18n?.localize?.(key) ?? key;
+}
+
+export async function createBatchActorTokens({
+  ids,
+  collection,
+  scene,
+  canvas: canvasInstance,
+  user,
+  clientX,
+  clientY
+}) {
+  if (
+    !Array.isArray(ids)
+    || !collection
+    || !scene
+    || !canvasInstance?.canvasCoordinatesFromClient
+    || !user
+    || !Number.isFinite(clientX)
+    || !Number.isFinite(clientY)
+  ) {
+    return { created: 0, failed: Array.isArray(ids) ? ids.length : 0 };
+  }
+
+  if (
+    typeof scene.canUserModify === "function"
+    && !scene.canUserModify(user, "update")
+  ) {
+    return { created: 0, failed: ids.length };
+  }
+
+  const uniqueIds = [...new Set(ids)];
+  const actors = uniqueIds.map((id) => collection.get?.(id));
+  const missing = actors.filter((actor) => !actor).length;
+  const validActors = actors.filter(Boolean);
+  const denied = validActors.filter((actor) =>
+    typeof actor.canUserModify === "function"
+      && !actor.canUserModify(user, "update")
+  ).length;
+
+  // Avoid placing only a subset of the selected actors.
+  if (missing > 0 || denied > 0) {
+    return { created: 0, failed: missing + denied };
+  }
+
+  const origin = canvasInstance.canvasCoordinatesFromClient({ x: clientX, y: clientY });
+  if (!Number.isFinite(origin?.x) || !Number.isFinite(origin?.y)) {
+    return { created: 0, failed: validActors.length };
+  }
+
+  const tokenDocuments = await Promise.all(
+    validActors.map((actor) => actor.getTokenDocument())
+  );
+  const gridSize = Number(
+    canvasInstance.dimensions?.size
+      ?? canvasInstance.grid?.size
+      ?? scene.dimensions?.size
+      ?? scene.grid?.size
+      ?? 100
+  ) || 100;
+  const columns = Math.ceil(Math.sqrt(tokenDocuments.length));
+  const rows = Math.ceil(tokenDocuments.length / columns);
+  const maxWidth = Math.max(1, ...tokenDocuments.map((token) => Number(token.width) || 1));
+  const maxHeight = Math.max(1, ...tokenDocuments.map((token) => Number(token.height) || 1));
+  const cellWidth = maxWidth * gridSize;
+  const cellHeight = maxHeight * gridSize;
+  const startX = origin.x - (columns * cellWidth) / 2;
+  const startY = origin.y - (rows * cellHeight) / 2;
+
+  const tokenData = tokenDocuments.map((token, index) => {
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    const width = Number(token.width) || 1;
+    const height = Number(token.height) || 1;
+    const x = startX + column * cellWidth + ((maxWidth - width) * gridSize) / 2;
+    const y = startY + row * cellHeight + ((maxHeight - height) * gridSize) / 2;
+    const snapped = typeof token.getSnappedPosition === "function"
+      ? token.getSnappedPosition({ x, y, width, height })
+      : { x, y };
+    const data = token.toObject();
+    delete data._id;
+    data.x = snapped.x;
+    data.y = snapped.y;
+    return data;
+  });
+
+  const created = await scene.createEmbeddedDocuments("Token", tokenData);
+  return {
+    created: created.length,
+    failed: tokenData.length - created.length
+  };
+}
+
+function notifyMoveResult({ moved, failed, skipped }) {
+  if (moved > 0) {
+    globalThis.ui?.notifications?.info?.(
+      localize("MANY_TWEAKS.Features.BatchSelect.Moved", { count: moved })
+    );
+  }
+  if (failed > 0) {
+    globalThis.ui?.notifications?.warn?.(
+      localize("MANY_TWEAKS.Features.BatchSelect.MoveFailed", { count: failed })
+    );
+  }
+  if (moved === 0 && failed === 0 && skipped > 0) {
+    globalThis.ui?.notifications?.info?.(
+      localize("MANY_TWEAKS.Features.BatchSelect.AlreadyInFolder")
+    );
+  }
 }
 
 export function handleBatchDrop(event, contexts, selection, activePayload) {
@@ -370,37 +568,63 @@ export function handleBatchDrop(event, contexts, selection, activePayload) {
   }
 
   const payload = transferPayload ?? activePayload;
-  const dropTarget = getCompatibleFolderDropTarget(event.target, contexts, payload);
-  if (!dropTarget) return false;
+  const target = getBatchDropTarget(event.target, contexts, payload);
+  if (!target) return false;
 
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation?.();
 
-  const { context, folder } = dropTarget;
+  if (target.type === "canvas") {
+    const context = {
+      collection: [...contexts.values()].find((entry) =>
+        entry.tabId === payload.tabId
+        && entry.application.documentName === "Actor"
+      )?.application?.collection
+    };
+    const canvasInstance = globalThis.canvas;
+    const scene = canvasInstance?.scene;
+    void createBatchActorTokens({
+      ids: payload.ids,
+      collection: context.collection,
+      scene,
+      canvas: canvasInstance,
+      user: globalThis.game?.user,
+      clientX: event.clientX,
+      clientY: event.clientY
+    }).then(({ created, failed }) => {
+      if (created > 0) {
+        selection.clear();
+        clearRenderedSelection();
+        globalThis.ui?.notifications?.info?.(
+          localize("MANY_TWEAKS.Features.BatchSelect.TokensCreated", { count: created })
+        );
+      }
+      if (failed > 0) {
+        globalThis.ui?.notifications?.warn?.(
+          localize("MANY_TWEAKS.Features.BatchSelect.TokenCreationFailed", { count: failed })
+        );
+      }
+    }).catch((error) => {
+      globalThis.console?.error?.("Many Tweaks | Batch Select could not create tokens.", error);
+      globalThis.ui?.notifications?.error?.(
+        localize("MANY_TWEAKS.Features.BatchSelect.TokenCreationError")
+      );
+    });
+    return true;
+  }
+
   void moveBatchDocuments({
     ids: payload.ids,
-    collection: context.application.collection,
-    folder,
+    collection: target.context.application.collection,
+    folder: target.folder,
     user: globalThis.game?.user
-  }).then(({ moved, failed, skipped }) => {
-    if (moved > 0) {
+  }).then((result) => {
+    if (result.moved > 0) {
       selection.clear();
       clearRenderedSelection();
-      globalThis.ui?.notifications?.info?.(
-        localize("MANY_TWEAKS.Features.BatchSelect.Moved", { count: moved })
-      );
     }
-    if (failed > 0) {
-      globalThis.ui?.notifications?.warn?.(
-        localize("MANY_TWEAKS.Features.BatchSelect.MoveFailed", { count: failed })
-      );
-    }
-    if (moved === 0 && failed === 0 && skipped > 0) {
-      globalThis.ui?.notifications?.info?.(
-        localize("MANY_TWEAKS.Features.BatchSelect.AlreadyInFolder")
-      );
-    }
+    notifyMoveResult(result);
   }).catch((error) => {
     globalThis.console?.error?.("Many Tweaks | Batch Select could not move documents.", error);
     globalThis.ui?.notifications?.error?.(
