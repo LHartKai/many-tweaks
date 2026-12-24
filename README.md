@@ -92,7 +92,7 @@ When enabled, a primary-button click anywhere in the game interface closes the F
 
 ### Dual Monitor Support
 
-Choose **None**, **Left**, or **Right** in the Many Tweaks module settings. When a new framed ApplicationV2 dialog or popup is opened without an explicit position, it is centered in the selected half of the Foundry window. Existing and explicitly positioned windows are left alone.
+Choose **None**, **Left**, or **Right** in the Many Tweaks module settings. When a new framed ApplicationV2 dialog or popup is opened without an explicit position, it is centered in the selected half of the Foundry window. Existing and explicitly positioned windows are left alone. Foundry's native Game Settings (`SettingsConfig`) is always excluded so its cached singleton keeps the default CategoryBrowser positioning.
 
 The feature measures the viewport belonging to the application's own document. This supports the Foundry desktop application (which embeds Chromium) as well as browser clients, and avoids using the main renderer's dimensions for a detached ApplicationV2 window. To use the feature across two physical monitors, stretch the main Foundry window across both displays. It does not move native operating-system windows between monitors or detect the physical monitor arrangement.
 
