@@ -421,16 +421,34 @@ describe("One Journal Handout — recipients and delivery", () => {
     assert.equal(showCalls, 0);
   });
 
-  it("calls Journal.show with only the selected player IDs", async () => {
+  it("calls Journal.show only for selected players with Observer permission", async () => {
     let args = null;
     const page = createPage("page-a");
+    page.testUserPermission = (user, permission) => permission === 2 && user.id !== "player-b";
+    globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2 } };
+    globalThis.game = { users: { get: (id) => ({ id }) } };
     const shown = await featureApi.showHandoutToPlayers(
       page,
-      ["player-a", "player-c"],
+      ["player-a", "player-b", "player-c"],
       async (...values) => { args = values; }
     );
     assert.equal(shown, true);
     assert.equal(args[0], page);
     assert.deepEqual(args[1], { users: ["player-a", "player-c"] });
+  });
+
+  it("returns false when no selected player can observe the page", async () => {
+    const page = createPage("page-a");
+    page.testUserPermission = () => false;
+    globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2 } };
+    globalThis.game = { users: { get: (id) => ({ id }) } };
+    let showCalls = 0;
+    const shown = await featureApi.showHandoutToPlayers(
+      page,
+      ["player-a", "player-b"],
+      async () => { showCalls += 1; }
+    );
+    assert.equal(shown, false);
+    assert.equal(showCalls, 0);
   });
 });

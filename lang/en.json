@@ -164,7 +164,7 @@
         "MissingArchiveJournal": "Choose an archive Journal before using the Archive sharing mode.",
         "MissingSourcePage": "The current Journal page could not be identified.",
         "ShareFailed": "The page could not be shared. Check permissions and settings.",
-        "NoEligiblePlayers": "No eligible players are available to receive this handout."
+        "NoEligiblePlayers": "No selected players have permission to view the players Journal."
       }
     },
     "DualMonitorSupport": {

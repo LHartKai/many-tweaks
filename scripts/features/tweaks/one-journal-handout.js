@@ -206,7 +206,21 @@ export async function showHandoutToPlayers(page, userIds, showPage) {
   const show = showPage ?? journalCollection?.show?.bind(journalCollection);
   if (typeof show !== "function") throw new Error("The Foundry Journal.show API is unavailable.");
 
-  await show(page, { users: userIds });
+  let eligibleUserIds = userIds;
+  const observerPermission = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OBSERVER;
+  if (observerPermission !== undefined
+    && typeof page?.testUserPermission === "function"
+    && typeof game.users?.get === "function") {
+    eligibleUserIds = userIds.filter((userId) => {
+      const user = game.users.get(userId);
+      return Boolean(user && page.testUserPermission(user, observerPermission));
+    });
+  }
+
+  // Journal.show silently filters users without Observer permission unless force is used.
+  // Never treat that as a successful handout, especially before archiving/deleting the source.
+  if (eligibleUserIds.length === 0) return false;
+  await show(page, { users: eligibleUserIds });
   return true;
 }
 
