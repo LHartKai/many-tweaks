@@ -150,7 +150,8 @@
           "ArchiveRequired": "Select an archive Journal when using archive mode.",
           "ArchiveMustDiffer": "The archive Journal must be different from the source and players Journals.",
           "InvalidSharingMode": "Select a valid action for the original page."
-        }
+        },
+        "Close": "Close"
       },
       "Messages": {
         "Shared": "Page shared with players.",
