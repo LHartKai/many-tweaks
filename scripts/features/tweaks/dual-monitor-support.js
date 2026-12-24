@@ -84,33 +84,88 @@ export function calculateDualMonitorLeft({
  * A zero left offset is treated as the uninitialized position used by
  * Foundry's ApplicationV2 defaults, matching the reference behavior.
  */
+/**
+ * Detect that the current Foundry renderer is actually stretched horizontally
+ * across an extended multi-screen workspace.
+ *
+ * Screen.isExtended alone only tells us that multiple displays are available.
+ * Comparing the renderer viewport with the current screen's CSS-pixel width
+ * avoids moving SettingsConfig when Foundry is still contained on one display.
+ *
+ * @param {object} options
+ * @param {Screen|null|undefined} options.screen
+ * @param {number} options.viewportWidth
+ * @param {number} [options.minimumOverflow=32] Ignore small browser/UI rounding differences.
+ * @returns {boolean}
+ */
+export function isHorizontallyExpandedAcrossScreens({
+  screen,
+  viewportWidth,
+  minimumOverflow = 32
+} = {}) {
+  if (screen?.isExtended !== true) return false;
+
+  const currentScreenWidth = Number(screen.width);
+  const viewport = Number(viewportWidth);
+  const tolerance = Number(minimumOverflow);
+
+  if (!Number.isFinite(currentScreenWidth) || currentScreenWidth <= 0) return false;
+  if (!Number.isFinite(viewport) || viewport <= 0) return false;
+  if (!Number.isFinite(tolerance) || tolerance < 0) return false;
+
+  return viewport > currentScreenWidth + tolerance;
+}
+
 export function shouldAutoPositionApplication({
   options,
   previousPosition,
   hasFrame,
   side,
-  isSettingsConfig = false
+  isSettingsConfig = false,
+  isExpandedAcrossScreens = false
 } = {}) {
-  // Foundry caches game.settings.sheet as a singleton. Its native position
-  // must remain controlled by CategoryBrowser/ApplicationV2, regardless of
-  // the Dual Monitor preference or the Configuration Organizer state.
-  if (isSettingsConfig) return false;
   if (hasFrame !== true || !VALID_SIDES.has(side) || side === "none") return false;
-  if (options && Object.hasOwn(options, "left") && options.left !== undefined && options.left !== null) return false;
+
+  const hasExplicitLeft = options
+    && Object.hasOwn(options, "left")
+    && options.left !== undefined
+    && options.left !== null;
+
+  if (isSettingsConfig) {
+    // SettingsConfig is eligible only while the actual Foundry viewport spans
+    // horizontally across multiple displays. A cached native left value is
+    // allowed when unchanged; a newly supplied left is an explicit position.
+    if (!isExpandedAcrossScreens) return false;
+    if (hasExplicitLeft && options.left !== previousPosition?.left) return false;
+    return true;
+  }
+
+  if (hasExplicitLeft) return false;
   return previousPosition?.left === undefined || previousPosition?.left === null || previousPosition.left === 0;
 }
 
+function getApplicationWindow(application) {
+  return application?.element?.ownerDocument?.defaultView ?? globalThis.window ?? null;
+}
+
 function getApplicationViewportWidth(application) {
-  const ownerWindow = application?.element?.ownerDocument?.defaultView;
+  const ownerWindow = getApplicationWindow(application);
   const candidates = [
     ownerWindow?.innerWidth,
-    ownerWindow?.document?.documentElement?.clientWidth,
-    globalThis.window?.innerWidth
+    ownerWindow?.document?.documentElement?.clientWidth
   ];
 
   return candidates
     .map(Number)
     .find((width) => Number.isFinite(width) && width > 0) ?? null;
+}
+
+function isSettingsConfigApplication(application) {
+  const SettingsConfig = foundry.applications?.settings?.SettingsConfig;
+  return (
+    (typeof SettingsConfig === "function" && application instanceof SettingsConfig)
+    || application?.id === "settings-config"
+  );
 }
 
 function readPreferredSide() {
@@ -147,25 +202,58 @@ export const dualMonitorSupport = Object.freeze({
     const automaticallyPositioned = new WeakSet();
     const wrappedSetPosition = function (...args) {
       if (!active) return originalSetPosition.apply(this, args);
+
       const options = args[0] ?? {};
-      const hasExplicitLeft = Object.hasOwn(options, "left") && options.left !== undefined && options.left !== null;
-      if (hasExplicitLeft) explicitlyPositioned.add(this);
-      if (explicitlyPositioned.has(this) || automaticallyPositioned.has(this)) {
+      const previousPosition = this.position;
+      const previousLeft = previousPosition?.left;
+      const hasExplicitLeft = Object.hasOwn(options, "left")
+        && options.left !== undefined
+        && options.left !== null;
+      const isSettingsConfig = isSettingsConfigApplication(this);
+
+      // Foundry passes the cached native left value again when its SettingsConfig
+      // singleton is reopened. Only a changed left indicates an explicit/manual
+      // reposition; an unchanged cached value may adapt to a newly expanded view.
+      if (hasExplicitLeft && (!isSettingsConfig || options.left !== previousLeft)) {
+        explicitlyPositioned.add(this);
+      }
+
+      if (explicitlyPositioned.has(this)) {
         return originalSetPosition.apply(this, args);
       }
-      const previousPosition = this.position;
+
       const side = readPreferredSide();
-      const SettingsConfig = foundry.applications?.settings?.SettingsConfig;
-      const isSettingsConfig = (
-        typeof SettingsConfig === "function" && this instanceof SettingsConfig
-      ) || this?.id === "settings-config";
+      const viewportWidth = getApplicationViewportWidth(this);
+      const ownerWindow = getApplicationWindow(this);
+      const isExpandedAcrossScreens = isSettingsConfig
+        && isHorizontallyExpandedAcrossScreens({
+          screen: ownerWindow?.screen,
+          viewportWidth
+        });
+
+      if (isSettingsConfig && !isExpandedAcrossScreens) {
+        // Restore native centering when a previously expanded workspace returns
+        // to a single display. Do not leave the cached singleton at a half-screen
+        // coordinate from the old viewport.
+        if (automaticallyPositioned.has(this)) {
+          automaticallyPositioned.delete(this);
+          const resetOptions = { ...options, left: undefined };
+          return originalSetPosition.call(this, resetOptions);
+        }
+        return originalSetPosition.apply(this, args);
+      }
+
+      if (!isSettingsConfig && automaticallyPositioned.has(this)) {
+        return originalSetPosition.apply(this, args);
+      }
 
       const shouldAutoPosition = shouldAutoPositionApplication({
         options,
-        previousPosition,
+        previousPosition: { left: previousLeft },
         hasFrame: this.hasFrame,
         side,
-        isSettingsConfig
+        isSettingsConfig,
+        isExpandedAcrossScreens
       });
 
       const result = originalSetPosition.apply(this, args);
@@ -173,7 +261,6 @@ export const dualMonitorSupport = Object.freeze({
 
       const position = this.position ?? result;
       const element = this.element;
-      const viewportWidth = getApplicationViewportWidth(this);
       const configuredWidth = Number(position?.width);
       const requestedScale = options.scale === null
         ? 1
@@ -198,7 +285,7 @@ export const dualMonitorSupport = Object.freeze({
 
       if (left === null || !element?.style) return result;
 
-      element.style.left = `${left}px`;
+      element.style.left = String(left) + "px";
       automaticallyPositioned.add(this);
 
       // ApplicationV2 exposes its current position as a mutable object. Keep
