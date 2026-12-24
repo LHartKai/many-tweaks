@@ -7,6 +7,8 @@ import {
   createBatchDragPayload,
   getDirectoryItemIdentity,
   getDirectoryDropTarget,
+  getSelectedContextMenuTargets,
+  wrapBatchContextMenuOptions,
   handleBatchDragStart,
   handleBatchSelectionClick,
   isBatchSelectionGesture,
@@ -204,6 +206,167 @@ describe("Batch Select — click handling", () => {
   });
 });
 
+describe("Batch Select — bulk context menu actions", () => {
+  function makeDirectoryContext(rows, application = null) {
+    const root = {
+      querySelectorAll(selector) {
+        if (selector === ".directory-item") return rows.filter((row) => !row.dataset.folderId);
+        if (selector === ".folder[data-folder-id]") return rows.filter((row) => row.dataset.folderId);
+        return [];
+      },
+      contains(element) { return rows.includes(element); }
+    };
+    const app = application ?? {
+      documentName: "Actor",
+      collection: {},
+      tabName: "actors"
+    };
+    return {
+      root,
+      application: app,
+      contexts: new Map([[root, { application: app, tabId: app.tabName }]])
+    };
+  }
+
+  it("resolves every selected row in the same directory when the context menu is opened on a selected row", () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const third = makeRow({ entryId: "actor-c" });
+    const { contexts, application } = makeDirectoryContext([first, second, third]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    assert.deepEqual(
+      getSelectedContextMenuTargets(first, contexts, selection, application),
+      [first, second]
+    );
+  });
+
+  it("keeps a right-click on an unselected row scoped to that row only", () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    assert.deepEqual(
+      getSelectedContextMenuTargets(makeRow({ entryId: "actor-c" }), contexts, selection, application),
+      [makeRow({ entryId: "actor-c" })]
+    );
+  });
+
+  it("does not mix selected folders with selected documents for a document context menu", () => {
+    const documentRow = makeRow({ entryId: "actor-a" });
+    const secondDocumentRow = makeRow({ entryId: "actor-b" });
+    const folderRow = makeRow({ folderId: "folder-a" });
+    const { contexts, application } = makeDirectoryContext([
+      documentRow, secondDocumentRow, folderRow
+    ]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    selection.toggle("actors", "folder:folder-a");
+
+    assert.deepEqual(
+      getSelectedContextMenuTargets(documentRow, contexts, selection, application),
+      [documentRow, secondDocumentRow]
+    );
+  });
+
+  it("runs a native context-menu action for every selected target, in order", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const calls = [];
+    const option = {
+      label: "Toggle hidden",
+      async onClick(event, target) {
+        calls.push({ event, id: target.dataset.entryId });
+      }
+    };
+
+    assert.equal(wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    ), 1);
+    const event = { type: "pointerup" };
+    await option.onClick(event, first);
+
+    assert.deepEqual(calls, [
+      { event, id: "actor-a" },
+      { event, id: "actor-b" }
+    ]);
+  });
+
+  it("checks each target's visibility condition before invoking the action", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const calls = [];
+    const option = {
+      label: "Open",
+      visible: (target) => target.dataset.entryId !== "actor-b",
+      onClick(_event, target) { calls.push(target.dataset.entryId); }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.onClick({}, first);
+    assert.deepEqual(calls, ["actor-a"]);
+  });
+
+  it("does not fan out an action when the clicked row is not part of the current selection", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const third = makeRow({ entryId: "actor-c" });
+    const { contexts, application } = makeDirectoryContext([first, second, third]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const calls = [];
+    const option = {
+      onClick(_event, target) { calls.push(target.dataset.entryId); }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.onClick({}, third);
+    assert.deepEqual(calls, ["actor-c"]);
+  });
+
+  it("keeps the legacy callback field working for folder and older directory menus", async () => {
+    const folderA = makeRow({ folderId: "folder-a" });
+    const folderB = makeRow({ folderId: "folder-b" });
+    const { contexts, application } = makeDirectoryContext([folderA, folderB]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "folder:folder-a");
+    selection.toggle("actors", "folder:folder-b");
+    const calls = [];
+    const option = {
+      callback(target) { calls.push(target.dataset.folderId); }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.callback(folderA);
+    assert.deepEqual(calls, ["folder-a", "folder-b"]);
+  });
+});
+
 describe("Batch Select — drag payload", () => {
   it("creates a payload only when at least two selected documents include the dragged row", () => {
     const payload = createBatchDragPayload({
@@ -373,10 +536,25 @@ describe("Batch Select — rendering and lifecycle", () => {
     assert.equal(typeof listeners.get("dragover:true"), "function");
     assert.equal(typeof listeners.get("drop:true"), "function");
     assert.equal(typeof listeners.get("dragend:true"), "function");
-    assert.deepEqual(
-      [...hooks.values()].map((hook) => hook.name).sort(),
-      ["changeSidebarTab", "closeApplicationV1", "closeApplicationV2", "renderApplicationV1", "renderApplicationV2"]
-    );
+    const registeredHookNames = [...hooks.values()].map((hook) => hook.name);
+    for (const hookName of [
+      "changeSidebarTab",
+      "closeApplicationV1",
+      "closeApplicationV2",
+      "renderApplicationV1",
+      "renderApplicationV2",
+      "getEntryContextAbstractSidebarTab",
+      "getFolderContextAbstractSidebarTab",
+      "getActorContextOptions",
+      "getItemContextOptions",
+      "getJournalEntryContextOptions",
+      "getMacroContextOptions",
+      "getPlaylistContextOptions",
+      "getRollTableContextOptions",
+      "getSceneContextOptions",
+      "getSidebarTabEntryContext",
+      "getSidebarTabFolderContext"
+    ]) assert.ok(registeredHookNames.includes(hookName), `Expected ${hookName} to be registered`);
 
     cleanup();
     assert.equal(listeners.size, 0);

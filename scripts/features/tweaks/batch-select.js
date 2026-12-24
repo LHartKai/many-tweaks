@@ -339,6 +339,119 @@ function getDirectoryContext(contexts, element) {
   return null;
 }
 
+function getDirectoryContextForApplication(contexts, application) {
+  for (const [root, context] of contexts) {
+    if (context.application === application) return { ...context, root };
+  }
+
+  const root = getRenderedRoot(application?.element);
+  const tabId = getApplicationTabId(application);
+  if (!root || !tabId || !isDocumentDirectoryApplication(application)) return null;
+  return { root, application, tabId };
+}
+
+function getContextMenuTargetElement(target) {
+  if (target?.nodeType === 1 || typeof target?.closest === "function") return target;
+  const firstElement = typeof target?.get === "function" ? target.get(0) : target?.[0];
+  return firstElement?.nodeType === 1 ? firstElement : getElement(target);
+}
+
+function getContextMenuDirectoryRow(target) {
+  const element = getContextMenuTargetElement(target);
+  if (!element) return null;
+  return element.closest?.(DIRECTORY_ITEM_SELECTOR)
+    ?? element.closest?.(".folder[data-folder-id]")
+    ?? (element.matches?.(DIRECTORY_ITEM_SELECTOR) || element.matches?.(".folder[data-folder-id]")
+      ? element
+      : null);
+}
+
+export function getSelectedContextMenuTargets(target, contexts, selection, application = null) {
+  const clickedRow = getContextMenuDirectoryRow(target);
+  if (!clickedRow) return [];
+
+  const context = getDirectoryContext(contexts, clickedRow)
+    ?? getDirectoryContextForApplication(contexts, application);
+  if (!context?.root || !context.tabId) return [clickedRow];
+
+  const clickedIdentity = getDirectoryItemIdentity(clickedRow, {
+    application: context.application
+  });
+  if (!clickedIdentity || selection?.size < 2
+    || !selection.has(context.tabId, clickedIdentity.key)) {
+    return [clickedRow];
+  }
+
+  const rows = new Set([
+    ...(context.root.querySelectorAll?.(DIRECTORY_ITEM_SELECTOR) ?? []),
+    ...(context.root.querySelectorAll?.(".folder[data-folder-id]") ?? [])
+  ]);
+  if (context.root.matches?.(DIRECTORY_ITEM_SELECTOR)
+    || context.root.matches?.(".folder[data-folder-id]")) rows.add(context.root);
+
+  const selectedRows = [...rows].filter((row) => {
+    const identity = getDirectoryItemIdentity(row, { application: context.application });
+    if (!identity || identity.type !== clickedIdentity.type) return false;
+    if (identity.type === "compendium-entry" && identity.packId !== clickedIdentity.packId) return false;
+    return selection.has(context.tabId, identity.key);
+  });
+
+  return selectedRows.length > 1 ? selectedRows : [clickedRow];
+}
+
+function isContextMenuOptionVisible(option, target) {
+  const condition = option?.visible ?? option?.condition;
+  if (typeof condition === "boolean") return condition;
+  if (typeof condition !== "function") return true;
+  try {
+    return condition.call(option, target) !== false;
+  } catch (error) {
+    globalThis.console?.warn?.("[Many Tweaks] Could not evaluate a Batch Select context-menu condition.", error);
+    return false;
+  }
+}
+
+export function wrapBatchContextMenuOptions(menuItems, resolveTargets, wrappedEntries = new WeakSet()) {
+  if (!Array.isArray(menuItems) || typeof resolveTargets !== "function") return 0;
+  let wrapped = 0;
+
+  for (const option of menuItems) {
+    if (!option || typeof option !== "object" || wrappedEntries.has(option)) continue;
+    const callbackKey = typeof option.onClick === "function"
+      ? "onClick"
+      : typeof option.callback === "function"
+        ? "callback"
+        : null;
+    if (!callbackKey) continue;
+
+    const originalCallback = option[callbackKey];
+    option[callbackKey] = function (...args) {
+      const event = callbackKey === "onClick" ? args[0] : null;
+      const clickedTarget = callbackKey === "onClick" ? args[1] : args[0];
+      const targets = resolveTargets(clickedTarget);
+      if (!Array.isArray(targets) || targets.length < 2) {
+        return originalCallback.apply(this, args);
+      }
+
+      const eligibleTargets = targets.filter((target) => isContextMenuOptionVisible(option, target));
+      if (!eligibleTargets.length) return undefined;
+
+      // Keep the native callback and its original receiver. Running sequentially
+      // avoids overlapping dialogs and preserves the action order across selection.
+      return eligibleTargets.reduce((pending, target) => pending.then(() => (
+        callbackKey === "onClick"
+          ? originalCallback.call(this, event, target)
+          : originalCallback.call(this, target)
+      )), Promise.resolve());
+    };
+
+    wrappedEntries.add(option);
+    wrapped += 1;
+  }
+
+  return wrapped;
+}
+
 function getDirectoryContextByTab(contexts, tabId, documentName) {
   for (const [root, context] of contexts) {
     if (
@@ -1045,6 +1158,61 @@ export const batchSelect = Object.freeze({
     hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", unregisterApplication)]);
     hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", unregisterApplication)]);
     hookIds.push(["changeSidebarTab", Hooks.on("changeSidebarTab", handleSidebarTabChange)]);
+
+    const wrappedContextEntries = new WeakSet();
+    const handleApplicationContextOptions = (application, menuItems) => {
+      const context = getDirectoryContextForApplication(directoryContexts, application);
+      if (!context) return;
+      wrapBatchContextMenuOptions(
+        menuItems,
+        (target) => getSelectedContextMenuTargets(target, directoryContexts, selection, application),
+        wrappedContextEntries
+      );
+    };
+    const handleSidebarContextOptions = (html, menuItems) => {
+      const root = getRenderedRoot(html);
+      const context = root ? getDirectoryContext(directoryContexts, root) : null;
+      if (!context) return;
+      wrapBatchContextMenuOptions(
+        menuItems,
+        (target) => getSelectedContextMenuTargets(target, directoryContexts, selection, context.application),
+        wrappedContextEntries
+      );
+    };
+    const handleGenericContextOptions = (applicationOrRoot, menuItems) => {
+      if (isDocumentDirectoryApplication(applicationOrRoot)) {
+        handleApplicationContextOptions(applicationOrRoot, menuItems);
+      } else {
+        handleSidebarContextOptions(applicationOrRoot, menuItems);
+      }
+    };
+
+    // ApplicationV2 document and sidebar context menus.
+    for (const hookName of [
+      "getEntryContextAbstractSidebarTab",
+      "getFolderContextAbstractSidebarTab",
+      "getActorContextOptions",
+      "getItemContextOptions",
+      "getJournalEntryContextOptions",
+      "getMacroContextOptions",
+      "getPlaylistContextOptions",
+      "getRollTableContextOptions",
+      "getSceneContextOptions",
+      "getCardContextOptions",
+      "getCardsContextOptions"
+    ]) {
+      hookIds.push([hookName, Hooks.on(hookName, handleApplicationContextOptions)]);
+    }
+
+    // Legacy and module-provided Sidebar context hooks use a rendered root instead
+    // of the ApplicationV2 instance. Both paths use the same row resolver.
+    for (const hookName of [
+      "getSidebarTabEntryContext",
+      "getSidebarTabFolderContext",
+      "getApplicationEntryContext"
+    ]) {
+      hookIds.push([hookName, Hooks.on(hookName, handleGenericContextOptions)]);
+    }
 
     // Enabling the feature while directories or sheets are already open must
     // register their DOM roots and attach the corresponding ownerDocument listeners.
