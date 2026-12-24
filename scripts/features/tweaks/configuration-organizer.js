@@ -274,7 +274,11 @@ function applyNavigationGrouping(application, renderedElement = null) {
     getFixedCategoryIds(),
     game.i18n?.lang
   );
-  const navDisplay = globalThis.getComputedStyle?.(nav)?.display;
+  const navStyle = globalThis.getComputedStyle?.(nav);
+  const navDisplay = navStyle?.display;
+  const navDirection = navStyle?.flexDirection ?? "column";
+  nav.classList.toggle("many-tweaks-configuration-nav--vertical", navDirection.startsWith("column"));
+  nav.classList.toggle("many-tweaks-configuration-nav--horizontal", navDirection.startsWith("row"));
   if (!["flex", "inline-flex", "grid", "inline-grid"].includes(navDisplay)) {
     console.warn(
       "[Many Tweaks] Configuration Organizer skipped category grouping because the native Settings navigation is not a flex or grid container.",
@@ -773,19 +777,9 @@ export const configurationOrganizer = Object.freeze({
     const removeFrameButtonPatch = installSettingsFrameButtonPatch(logger);
     const renderHookId = Hooks.on("renderApplicationV2", onRenderApplication);
 
-    // If Game Settings was already open when the feature was enabled, rebuild its
-    // titlebar so the organizer control becomes available in the current session.
-    for (const application of getOpenApplications()) {
-      if (!isSettingsConfigApplication(application)) continue;
-      try {
-        const rendering = application.render({ force: true });
-        if (rendering && typeof rendering.catch === "function") {
-          rendering.catch((error) => logger?.warn?.("Could not refresh the Game Settings header.", error));
-        }
-      } catch (error) {
-        logger?.warn?.("Could not refresh the Game Settings header.", error);
-      }
-    }
+    // Do not re-render an already-open SettingsConfig here. ApplicationV2.render()
+    // replaces the application content and can cause the native window to refit or
+    // reposition. The frame button is added naturally on the next SettingsConfig render.
 
     return () => {
       activeFeature = false;
@@ -813,18 +807,16 @@ export const configurationOrganizer = Object.freeze({
         state.onSearchInput = null;
         state.searchRoot = null;
         restoreNavigation(nav, state);
+        nav.classList.remove(
+          "many-tweaks-configuration-nav--vertical",
+          "many-tweaks-configuration-nav--horizontal"
+        );
       }
       trackedNavigationStates.clear();
 
-      for (const application of getOpenApplications()) {
-        if (isSettingsConfigApplication(application)) {
-          try {
-            application.render();
-          } catch (error) {
-            logger?.warn?.("Could not refresh Game Settings after disabling Configuration Organizer.", error);
-          }
-        }
-      }
+      // Leave any open SettingsConfig window untouched during cleanup. Its current
+      // frame and position belong to Foundry; a fresh native render will remove the
+      // organizer button after the next window reopen.
     };
   }
 });
