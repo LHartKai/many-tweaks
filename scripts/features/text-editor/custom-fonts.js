@@ -21,17 +21,25 @@ export function openNativeFontConfig() {
     return false;
   }
 
-  const application = new FontConfig();
-  const rendered = application.render({ force: true });
-  if (rendered && typeof rendered.then === "function") {
-    rendered.catch((error) => {
-      globalThis.console?.error?.("Many Tweaks | Could not open the Foundry Font Config.", error);
-      globalThis.ui?.notifications?.error?.(
-        localize("MANY_TWEAKS.Features.CustomFonts.FontManagerUnavailable", "The Foundry font manager could not be opened.")
-      );
-    });
+  try {
+    const application = new FontConfig();
+    const rendered = application.render({ force: true });
+    if (rendered && typeof rendered.then === "function") {
+      rendered.catch((error) => {
+        globalThis.console?.error?.("Many Tweaks | Could not open the Foundry Font Config.", error);
+        globalThis.ui?.notifications?.error?.(
+          localize("MANY_TWEAKS.Features.CustomFonts.FontManagerUnavailable", "The Foundry font manager could not be opened.")
+        );
+      });
+    }
+    return true;
+  } catch (error) {
+    globalThis.console?.error?.("Many Tweaks | Could not create the Foundry Font Config.", error);
+    globalThis.ui?.notifications?.error?.(
+      localize("MANY_TWEAKS.Features.CustomFonts.FontManagerUnavailable", "The Foundry font manager could not be opened.")
+    );
+    return false;
   }
-  return true;
 }
 
 export function addFontManagerEntry(menuConfig, {

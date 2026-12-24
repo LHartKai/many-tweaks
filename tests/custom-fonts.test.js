@@ -60,6 +60,19 @@ describe("Custom Fonts — native font manager", () => {
     assert.equal(renderCount, 2);
   });
 
+  it("catches synchronous errors while constructing or rendering the native font window", () => {
+    const NativeFontConfig = globalThis.foundry.applications.settings.menus.FontConfig;
+    globalThis.foundry.applications.settings.menus.FontConfig = class {
+      render() { throw new Error("render failed"); }
+    };
+    assert.equal(openNativeFontConfig(), false);
+    globalThis.foundry.applications.settings.menus.FontConfig = class {
+      constructor() { throw new Error("constructor failed"); }
+    };
+    assert.equal(openNativeFontConfig(), false);
+    globalThis.foundry.applications.settings.menus.FontConfig = NativeFontConfig;
+  });
+
   it("does not fail when Foundry does not expose FontConfig", () => {
     const native = globalThis.foundry.applications.settings.menus.FontConfig;
     delete globalThis.foundry.applications.settings.menus.FontConfig;

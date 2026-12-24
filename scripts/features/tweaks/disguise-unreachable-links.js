@@ -109,7 +109,7 @@ export function disguiseUnreachableLinks(root, {
       : (link.textContent ?? "");
 
     const replacement = createTextNode(visibleText);
-    onReplace?.(link, replacement);
+    onReplace?.(link, replacement, visibleText);
     link.replaceWith(replacement);
     replaced += 1;
   }
@@ -159,8 +159,9 @@ function getRenderedRoot(rootLike) {
  */
 export function restoreDisguisedLinks(replacements) {
   let restored = 0;
-  for (const { original, replacement } of [...(replacements ?? [])].reverse()) {
+  for (const { original, replacement, expectedText } of [...(replacements ?? [])].reverse()) {
     if (!original || !replacement?.parentNode) continue;
+    if (expectedText !== undefined && replacement.textContent !== expectedText) continue;
     replacement.replaceWith(original);
     restored += 1;
   }
@@ -189,13 +190,23 @@ export const disguiseUnreachableLinksFeature = Object.freeze({
       if (!root) return;
 
       try {
+        // Drop references to text nodes left behind by a previous render of
+        // this same Application. They are already detached and need no restore.
+        const replacements = replacementsByApplication.get(application) ?? [];
+        for (let index = replacements.length - 1; index >= 0; index--) {
+          if (!replacements[index].replacement?.parentNode) replacements.splice(index, 1);
+        }
+
         const replaced = disguiseUnreachableLinks(root, {
           user: game.user,
           packs: game.packs,
           fromUuidSync: globalThis.fromUuidSync,
           limitedPermission: globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.LIMITED,
-          onReplace: (original, replacement) => replacements.push({ original, replacement })
+          onReplace: (original, replacement, expectedText) =>
+            replacements.push({ original, replacement, expectedText })
         });
+        if (replacements.length) replacementsByApplication.set(application, replacements);
+        else replacementsByApplication.delete(application);
 
         if (replaced > 0) {
           logger?.debug?.(`Disguised ${replaced} unreachable content link(s).`);
@@ -206,15 +217,23 @@ export const disguiseUnreachableLinksFeature = Object.freeze({
     };
 
     const hookIds = [];
-    const replacements = [];
+    const replacementsByApplication = new Map();
     const cleanup = () => {
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
       hookIds.length = 0;
-      restoreDisguisedLinks(replacements);
+      restoreDisguisedLinks([...replacementsByApplication.values()].flat());
+      replacementsByApplication.clear();
     };
     addCleanup?.(cleanup);
+    const handleClose = (application) => {
+      // Closed applications discard their document tree. Release the retained
+      // node references rather than trying to restore links in a dead window.
+      replacementsByApplication.delete(application);
+    };
     hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", processRender)]);
     hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", processRender)]);
+    hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", handleClose)]);
+    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", handleClose)]);
     return cleanup;
   }
 });

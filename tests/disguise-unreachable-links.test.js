@@ -192,13 +192,14 @@ describe("Disguise Unreachable Links — DOM transformation", () => {
       fromUuidSync: (uuid) => uuid.endsWith(".hidden") ? makeTarget(false) : makeTarget(true),
       limitedPermission: LIMITED,
       createTextNode: (text) => ({ nodeType: 3, textContent: text }),
-      onReplace: (original, replacement) => replacements.push({ original, replacement })
+      onReplace: (original, replacement, expectedText) => replacements.push({ original, replacement, expectedText })
     });
 
     assert.equal(replaced, 1);
     assert.deepEqual(hidden.replacement, { nodeType: 3, textContent: "A hidden journal" });
     assert.equal(replacements.length, 1);
     assert.equal(replacements[0].original, hidden);
+    assert.equal(replacements[0].expectedText, "A hidden journal");
     assert.equal(visible.replacement, null);
   });
 
@@ -218,6 +219,22 @@ describe("Disguise Unreachable Links — DOM transformation", () => {
 
     assert.equal(restoreDisguisedLinks(replacements), 1);
     assert.equal(replacement.parentNode.replacedWith, original);
+    assert.equal(replacements.length, 0);
+  });
+
+  it("does not restore a replacement whose text was edited by another module", () => {
+    const original = { name: "original-anchor" };
+    const replacement = {
+      textContent: "Text now owned by another module",
+      parentNode: {},
+      replaceWith() { assert.fail("Changed text must be left alone."); }
+    };
+    const replacements = [{
+      original,
+      replacement,
+      expectedText: "Original disguised label"
+    }];
+    assert.equal(restoreDisguisedLinks(replacements), 0);
     assert.equal(replacements.length, 0);
   });
 
@@ -275,10 +292,10 @@ describe("Disguise Unreachable Links — lifecycle", () => {
 
     const cleanup = disguiseUnreachableLinksFeature.enable({ logger: { debug() {}, warn() {} } });
 
-    assert.equal(listeners.size, 2);
+    assert.equal(listeners.size, 4);
     assert.deepEqual(
       [...listeners.values()].map((entry) => entry.name).sort(),
-      ["renderApplicationV1", "renderApplicationV2"]
+      ["closeApplicationV1", "closeApplicationV2", "renderApplicationV1", "renderApplicationV2"]
     );
 
     cleanup();
