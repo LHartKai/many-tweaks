@@ -525,6 +525,20 @@ export const configurationOrganizer = Object.freeze({
     const headerHookId = Hooks.on("getHeaderControlsApplicationV2", onHeaderControls);
     const renderHookId = Hooks.on("renderApplicationV2", onRenderApplication);
 
+    // If Game Settings was already open when the feature was enabled, rebuild its
+    // titlebar so the organizer control becomes available in the current session.
+    for (const application of getOpenApplications()) {
+      if (!isSettingsConfigApplication(application)) continue;
+      try {
+        const rendering = application.render({ force: true });
+        if (rendering && typeof rendering.catch === "function") {
+          rendering.catch((error) => logger?.warn?.("Could not refresh the Game Settings header.", error));
+        }
+      } catch (error) {
+        logger?.warn?.("Could not refresh the Game Settings header.", error);
+      }
+    }
+
     return () => {
       activeFeature = false;
       Hooks.off("getHeaderControlsApplicationV2", headerHookId);
