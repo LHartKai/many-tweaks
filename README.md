@@ -103,7 +103,7 @@ Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to
 
 ### Better Folder Structure
 
-The Sidebar folder tree receives high-contrast vertical depth guides and clear horizontal separators for nested folders. A world setting lets the GM choose the guide thickness from 1 to 10 pixels (default 4 px). This affects presentation only; it does not move documents, rename folders, or change folder nesting. The setting updates live and is applied to detached ApplicationV2 windows as well.
+The Sidebar folder tree receives high-contrast vertical depth guides and clear horizontal separators for nested folders. A world setting lets the GM choose the guide thickness from 4 to 12 pixels (default 6 px). This affects presentation only; it does not move documents, rename folders, or change folder nesting. The setting updates live and is applied to detached ApplicationV2 windows as well.
 
 ### Folder Clearing
 

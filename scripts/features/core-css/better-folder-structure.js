@@ -4,9 +4,9 @@ import { getApplicationElement, getOpenApplications } from "../../core/applicati
 const SETTING_KEY = "folder-structure-padding";
 const BODY_CLASS = "many-tweaks-better-folder-structure";
 const CSS_VARIABLE = "--many-tweaks-folder-padding";
-const MIN_PADDING = 1;
-const MAX_PADDING = 10;
-const DEFAULT_PADDING = 4;
+const MIN_PADDING = 4;
+const MAX_PADDING = 12;
+const DEFAULT_PADDING = 6;
 
 let activeController = null;
 

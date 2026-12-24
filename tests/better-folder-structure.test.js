@@ -51,13 +51,13 @@ before(async () => {
 });
 
 describe("Better Folder Structure — setting", () => {
-  it("registers a shared 1–10 px padding setting with a 4 px default", () => {
+  it("registers a shared 4–12 px divider thickness setting with a 6 px default", () => {
     featureApi.registerBetterFolderStructureSettings();
     assert.equal(registeredSetting.moduleId, "many-tweaks");
     assert.equal(registeredSetting.key, "folder-structure-padding");
     assert.equal(registeredSetting.data.scope, "world");
-    assert.equal(registeredSetting.data.default, 4);
-    assert.deepEqual(registeredSetting.data.range, { min: 1, max: 10, step: 1 });
+    assert.equal(registeredSetting.data.default, 6);
+    assert.deepEqual(registeredSetting.data.range, { min: 4, max: 12, step: 1 });
     assert.equal(registeredSetting.data.type, Number);
   });
 
@@ -68,7 +68,7 @@ describe("Better Folder Structure — setting", () => {
     registeredSetting.data.onChange(50);
     assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "10px");
     registeredSetting.data.onChange(-5);
-    assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "1px");
+    assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "4px");
     cleanup();
   });
 });
