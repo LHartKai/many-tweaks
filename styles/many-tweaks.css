@@ -449,7 +449,6 @@
   }
 }
 
-
 /* Batch Select: active drop target feedback. */
 #sidebar .directory-item.many-tweaks-batch-drop-target {
   outline: 2px solid var(--color-level-success, #4b9b68);
@@ -570,7 +569,6 @@
     font-size: 12.5px;
   }
 }
-
 
 /* Tabbed settings layout, following the Paranormal Tweaks navigation pattern. */
 .many-tweaks-settings-tabs {
@@ -815,7 +813,6 @@
   outline-offset: -3px;
 }
 
-
 /* Batch Select: highlight an Actor sheet while selected Items are dragged over it. */
 .many-tweaks-batch-sheet-drop-target {
   outline: 2px dashed var(--color-level-info, #4c91d2);
@@ -829,7 +826,6 @@
   outline-offset: -3px;
   background-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 7%, transparent);
 }
-
 
 /* Keep the window chrome, search, category tabs and footer fixed.
    ApplicationV2 manages scrolling on the category content container only. */
@@ -983,244 +979,6 @@
   outline-offset: -3px;
   background-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 7%, transparent);
 }
-
-.many-tweaks-one-journal-blacklist-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.many-tweaks-one-journal-blacklist-form fieldset {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  max-height: 340px;
-  overflow: auto;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 8px;
-}
-
-.many-tweaks-one-journal-blacklist-form label.checkbox {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.25rem 0;
-  color: var(--color-text-primary);
-}
-
-.many-tweaks-one-journal-blacklist-form .form-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.25rem;
-}
-
-
-/* Text Editor Layout — a real second ProseMirror toolbar row. */
-menu.many-tweaks-pm-toolbar-layout {
-  display: flex !important;
-  flex-flow: row wrap !important;
-  align-items: center;
-  align-content: flex-start;
-  gap: 0.12rem 0.22rem;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
-
-menu.many-tweaks-pm-toolbar-layout > .many-tweaks-pm-toolbar-secondary {
-  display: flex !important;
-  flex: 0 0 100% !important;
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.12rem 0.28rem;
-  width: 100%;
-  min-width: 0;
-  margin: 0 !important;
-  padding: 0.08rem 0 0 !important;
-  border: 0 !important;
-  list-style: none;
-  order: 99;
-}
-
-menu.many-tweaks-pm-toolbar-layout > .many-tweaks-pm-toolbar-secondary > button {
-  flex: 0 0 auto;
-  margin: 0 !important;
-}
-
-menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format {
-  min-width: 2rem;
-  border-radius: 4px;
-}
-
-menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.many-tweaks-pm-headings,
-.many-tweaks-pm-font-size {
-  white-space: nowrap;
-}
-
-.many-tweaks-pm-font-size-entry {
-  min-width: 4.5rem;
-  text-align: center;
-}
-
-
-/* One Journal Handout — single grouped settings window. */
-.many-tweaks-one-journal-settings .window-content {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  max-height: 100%;
-  padding: 0;
-  overflow: hidden;
-}
-
-.many-tweaks-one-journal-settings-form {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  max-height: 100%;
-  padding: 0;
-  overflow: hidden;
-  color: var(--color-text-primary);
-}
-
-.many-tweaks-one-journal-settings-body {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 1rem;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  padding: 1.1rem 1.2rem 0.8rem;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-text-secondary) transparent;
-  -webkit-overflow-scrolling: touch;
-}
-
-.many-tweaks-one-journal-settings-body .form-group {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch;
-  gap: 0.4rem;
-  min-width: 0;
-  margin: 0;
-}
-
-.many-tweaks-one-journal-settings-body .form-group > label,
-.many-tweaks-one-journal-settings-body fieldset > legend {
-  display: block;
-  width: 100%;
-  color: var(--color-text-primary);
-  font-weight: 650;
-}
-
-.many-tweaks-one-journal-settings-body .form-group > select {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.many-tweaks-one-journal-settings-body .hint,
-.many-tweaks-one-journal-settings-body .notes {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 0.82rem;
-  line-height: 1.45;
-}
-
-.many-tweaks-one-journal-settings-body fieldset {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0.85rem 0.9rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 8px;
-}
-
-.many-tweaks-one-journal-users {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 0.35rem 0.85rem;
-  min-width: 0;
-  padding: 0.2rem;
-}
-
-.many-tweaks-one-journal-users .checkbox,
-.many-tweaks-one-journal-settings-body .checkbox {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0.2rem 0;
-}
-
-.many-tweaks-one-journal-users .checkbox span {
-  overflow-wrap: anywhere;
-}
-
-.many-tweaks-one-journal-settings-footer {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.65rem;
-  min-width: 0;
-  padding: 0.8rem 1.2rem 1rem;
-  border-top: 1px solid var(--color-border-light-primary);
-  background: var(--background);
-}
-
-.many-tweaks-one-journal-settings-footer button {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-width: 7.5rem;
-  min-height: 2.4rem;
-  margin: 0;
-  padding: 0.45rem 0.8rem;
-}
-
-.many-tweaks-one-journal-settings-footer .many-tweaks-one-journal-save {
-  border-color: var(--color-border-highlight);
-}
-
-@media (max-width: 480px) {
-  .many-tweaks-one-journal-settings-body {
-    padding: 0.85rem 0.9rem 0.65rem;
-  }
-
-  .many-tweaks-one-journal-settings-footer {
-    padding: 0.65rem 0.9rem 0.8rem;
-  }
-
-  .many-tweaks-one-journal-settings-footer button {
-    min-width: 0;
-    flex: 1 1 0;
-  }
-}
-
 
 /* Configuration Organizer — native Game Settings navigation. */
 .many-tweaks-configuration-folder-header {
@@ -1560,7 +1318,6 @@ menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
   }
 }
 
-
 /* Configuration Organizer — per-folder sorting and clearer drag targets. */
 
 .many-tweaks-configuration-organizer-folder-order {
@@ -1640,7 +1397,6 @@ menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
   min-width: min(7.2rem, 100%);
   box-sizing: border-box;
 }
-
 
 .many-tweaks-organizer-position {
   display: inline-flex;
