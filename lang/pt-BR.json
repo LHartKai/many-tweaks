@@ -52,14 +52,6 @@
       "JournalSidebarHint": "Miniaturas e melhorias de navegação dos Journals."
     },
     "Features": {
-      "ChatTimeTooltip": {
-        "Name": "Tooltip de data e horário no Chat",
-        "Hint": "Mostra a data e o horário completos da mensagem ao passar o mouse sobre seu horário."
-      },
-      "ClickAnywhereCloseMainMenu": {
-        "Name": "Fechar Menu Principal ao Clicar na Tela",
-        "Hint": "Fecha o Menu Principal ao clicar na tela, desde que ele já estivesse aberto antes do clique. O botão de abrir menu na barra de macros continua funcionando normalmente."
-      },
       "DisguiseUnreachableLinks": {
         "Name": "Disfarçar Links Inacessíveis",
         "Hint": "Para os jogadores, transforma links de Actors e Journals sem permissão LIMITED em texto simples, ocultando o ícone e o link."
@@ -84,10 +76,6 @@
       "OneJournalHandout": {
         "Name": "One Journal Handout",
         "Hint": "Adiciona um botão ao cabeçalho do Journal para compartilhar a página atual em um Journal dedicado aos jogadores, preservando a ordem dos handouts."
-      },
-      "DualMonitorSupport": {
-        "Name": "Suporte a Dois Monitores",
-        "Hint": "Centraliza novos diálogos e popups na metade esquerda ou direita da janela do Foundry. Funciona no navegador e no aplicativo desktop. Para usar as duas telas, deixe a janela do Foundry estendida entre os monitores."
       },
       "FolderClearing": {
         "Name": "Limpar Conteúdo de Pasta",
@@ -117,16 +105,6 @@
           "PortraitAdjustments": "Ajustes de retrato na Sidebar",
           "PortraitAdjustmentsHint": "Preferências pessoais aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Não afetam a ficha nem imagens de tokens."
         }
-      },
-      "AddedModuleInformation": {
-        "Name": "Informações Adicionais de Módulos",
-        "Hint": "Adiciona etiquetas de status das dependências em Gerenciar Módulos: ativa (verde), instalada mas inativa (azul) ou ausente (vermelho). Cada módulo requerido também lista quais outros módulos dependem dele, com links clicáveis entre as entradas.",
-        "Requires": "Requer",
-        "Supports": "Necessário para",
-        "DependencyActive": "Módulo requerido instalado e ativo",
-        "DependencyInactive": "Módulo requerido instalado, mas inativo",
-        "DependencyMissing": "Módulo requerido não está instalado",
-        "JumpToDependent": "Ir para um módulo que requer este pacote"
       },
       "CustomFonts": {
         "Name": "Fontes Personalizadas",
@@ -199,15 +177,6 @@
         "ShareInProgress": "Já existe um compartilhamento desta página do Diário em andamento.",
         "SourceCleanupFailed": "A página foi compartilhada, mas não foi possível arquivar ou excluir a original.",
         "GMOpenFailed": "A página foi compartilhada, mas não foi possível abri-la na janela de Diário do Mestre."
-      }
-    },
-    "DualMonitorSupport": {
-      "Settings": {
-        "Side": "Lado para abrir novos diálogos e popups",
-        "SideHint": "Escolha em qual metade da janela do Foundry os novos diálogos e popups devem ser centralizados. Use Nenhum para manter o posicionamento padrão.",
-        "None": "Nenhum — posicionamento padrão",
-        "Left": "Esquerda",
-        "Right": "Direita"
       }
     },
     "ConfigurationOrganizer": {
