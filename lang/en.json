@@ -77,18 +77,6 @@
         "Name": "One Journal Handout",
         "Hint": "Adds a button to Journal headers to share the current page to a dedicated players Journal, preserving handout order."
       },
-      "FolderClearing": {
-        "Name": "Folder Clearing",
-        "Hint": "Adds a folder context-menu option to delete, after confirmation, documents directly inside it. The folder and its subfolders are preserved.",
-        "ContextMenuLabel": "Clear Folder Contents",
-        "ConfirmTitle": "Clear folder: {{folder}}",
-        "ConfirmMessage": "This will permanently delete {{count}} document(s) directly inside “{{folder}}”.",
-        "ConfirmDetail": "The folder and all subfolders will be kept. Documents inside subfolders will not be deleted.",
-        "Empty": "This folder has no documents directly inside it.",
-        "Success": "Deleted {{count}} document(s) from “{{folder}}”.",
-        "Failed": "The folder contents could not be deleted.",
-        "FolderNotFound": "Could not identify the selected folder."
-      },
       "BetterThumbnailsDisplay": {
         "Name": "Actor Portrait Framing",
         "Hint": "Adjust each Actor portrait's zoom and framing in the Sidebar and other interface areas that reuse actor.img. Actor sheets and token images remain untouched.",
