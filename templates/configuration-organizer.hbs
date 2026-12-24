@@ -30,6 +30,16 @@
     </p>
 
     {{#if hasModules}}
+      <div class="many-tweaks-configuration-organizer-folder-order">
+        <label for="many-tweaks-folder-order-mode">
+          <span>{{folderOrderModeLabel}}</span>
+          <select id="many-tweaks-folder-order-mode" data-folder-order-mode>
+            <option value="alphabetical" {{#if isFolderOrderAlphabetical}}selected{{/if}}>{{foldersOrderAlphabeticalLabel}}</option>
+            <option value="manual" {{#if isFolderOrderManual}}selected{{/if}}>{{foldersOrderManualLabel}}</option>
+          </select>
+        </label>
+      </div>
+
       {{#each folders as |folder|}}
         <section
           class="many-tweaks-organizer-folder"
@@ -49,6 +59,18 @@
               <span class="many-tweaks-organizer-count">{{folder.modules.length}}</span>
             </div>
             <div class="many-tweaks-organizer-folder-controls">
+              <label class="many-tweaks-organizer-position">
+                <span>{{../folderPositionLabel}}</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="{{../folderCount}}"
+                  step="1"
+                  value="{{folder.position}}"
+                  data-folder-position="{{folder.id}}"
+                  aria-label="{{../folderPositionLabel}}: {{folder.name}}"
+                >
+              </label>
               <label class="many-tweaks-organizer-sort">
                 <span>{{../sortModeLabel}}</span>
                 <select data-folder-sort="{{folder.id}}" aria-label="{{../sortModeLabel}}">
