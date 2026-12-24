@@ -2,13 +2,16 @@
 
 ## Unreleased
 
+- Fixed Batch Select to remove successfully deleted documents from its selection while retaining failed items for retry, and to report unexpected deletion errors.
+- Avoid applying an arbitrary Actor's crop to chat portraits when multiple Actors share the same image and the message provides no matching name.
+- Validate One Journal Handout source, players, archive, and sharing-mode combinations before saving settings.
+
 - Added Custom Fonts: a GM-only shortcut to Foundry's native world font manager from the Text Editor's Font dropdown.
 - Added Text Editor Layout: a dedicated Headings dropdown, prioritized common formatting controls, and a 14-step font-size selector (8–72 px).
 
 - Added Module Information: color-coded required-module status in Manage Modules and clickable lists of dependent modules, adapted to Foundry v14 ApplicationV2.
 
-- Added Better Thumbnails Display: preserve full images in File Picker and compendium thumbnails, improve Scene compendium previews, and open Scene artwork in Image Popout.
-- Added Better Folder Structure: adjustable visual depth guides for nested Sidebar folders (1–10 px, world setting).
+- Added Actor Portrait Framing: per-Actor zoom and focal positioning for Sidebar, chat, and Combat Tracker portraits without modifying source images or token data.
 
 - Added Folder Clearing: a GM-only folder context-menu action that confirms and deletes direct contents while preserving the folder and all subfolders.
 

@@ -78,7 +78,8 @@
         "ItemsAddFailed": "Não foi possível adicionar {{count}} item(ns). Verifique as permissões da ficha.",
         "ItemsAddError": "Ocorreu um erro ao adicionar os itens à ficha.",
         "DeleteBatchUnavailable": "Não foi possível identificar todos os documentos selecionados. Nenhum item foi excluído.",
-        "DeleteBatchPartial": "{{deleted}} item(ns) excluído(s); {{failed}} não puderam ser excluídos."
+        "DeleteBatchPartial": "{{deleted}} item(ns) excluído(s); {{failed}} não puderam ser excluídos.",
+        "DeleteBatchError": "Não foi possível concluir a exclusão em lote."
       },
       "OneJournalHandout": {
         "Name": "One Journal Handout",
@@ -173,7 +174,13 @@
         "MenuHint": "Reúna em uma janela as opções de Journal de origem e destino, o tratamento da página original, a abertura para o Mestre e os jogadores excluídos.",
         "SaveSettings": "Salvar configurações",
         "Saved": "Configurações do One Journal Handout salvas.",
-        "SaveFailed": "Não foi possível salvar as configurações do One Journal Handout."
+        "SaveFailed": "Não foi possível salvar as configurações do One Journal Handout.",
+        "Errors": {
+          "SourcePlayersMustDiffer": "Os Journals de origem e dos jogadores precisam ser diferentes.",
+          "ArchiveRequired": "Selecione um Journal de arquivo ao usar o modo de arquivamento.",
+          "ArchiveMustDiffer": "O Journal de arquivo precisa ser diferente dos Journals de origem e dos jogadores.",
+          "InvalidSharingMode": "Selecione uma ação válida para a página original."
+        }
       },
       "Messages": {
         "Shared": "Página compartilhada com os jogadores.",

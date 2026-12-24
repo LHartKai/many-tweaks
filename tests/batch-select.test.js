@@ -11,6 +11,7 @@ import {
   wrapBatchContextMenuOptions,
   getSelectedContextMenuDocuments,
   deleteSelectedDocumentsWithOneConfirmation,
+  updateSelectionAfterBatchDelete,
   isDeleteContextMenuOption,
   handleBatchDragStart,
   handleBatchSelectionClick,
@@ -156,6 +157,21 @@ describe("Batch Select — selection state", () => {
     assert.equal(selection.size, 1);
   });
 
+  it("removes one key without disturbing the remaining selection", () => {
+    selection.toggle("actors", "document:a1");
+    selection.toggle("actors", "document:a2");
+    assert.equal(selection.remove("actors", "document:a1"), true);
+    assert.deepEqual(selection.keys, ["document:a2"]);
+    assert.equal(selection.tabId, "actors");
+  });
+
+  it("resets the selected tab after toggling off the final key", () => {
+    selection.toggle("actors", "document:a1");
+    selection.toggle("actors", "document:a1");
+    assert.equal(selection.size, 0);
+    assert.equal(selection.tabId, null);
+  });
+
   it("clears all selected keys", () => {
     selection.toggle("actors", "document:a1");
     selection.clear();
@@ -292,7 +308,50 @@ describe("Batch Select — batch Delete", () => {
     const result = await option.onClick({}, first);
     assert.deepEqual(calls, ["confirm:actor-a", "delete:actor-b", "delete:actor-c"]);
     assert.equal(nativeCallbackCount, 0);
-    assert.deepEqual(result, { confirmed: true, deleted: 3, failed: 0 });
+    assert.deepEqual(result, {
+      confirmed: true, deleted: 3, failed: 0,
+      deletedIds: ["actor-a", "actor-b", "actor-c"], failedIds: []
+    });
+  });
+
+
+  it("keeps only failed rows selected after a partially successful batch delete", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const third = makeRow({ entryId: "actor-c" });
+    const documents = new Map([
+      ["actor-a", { id: "actor-a", async deleteDialog() { return this; }, async delete() { return this; } }],
+      ["actor-b", { id: "actor-b", async delete() { throw new Error("permission denied"); } }],
+      ["actor-c", { id: "actor-c", async delete() { return this; } }]
+    ]);
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => documents.get(id) },
+      tabName: "actors"
+    };
+    const { contexts } = makeDirectoryContext([first, second, third], application);
+    const selection = new BatchSelectionState();
+    for (const id of ["actor-a", "actor-b", "actor-c"]) selection.toggle("actors", `document:${id}`);
+    for (const row of [first, second, third]) row.classList.add("many-tweaks-batch-selected");
+
+    const option = { label: "Delete", onClick() {} };
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application),
+      new WeakSet(),
+      (target, rows) => getSelectedContextMenuDocuments(target, rows, contexts, application),
+      (rows, result) => updateSelectionAfterBatchDelete(
+        rows, result, selection, application, "actors"
+      )
+    );
+
+    const result = await option.onClick({}, first);
+    assert.deepEqual(result.deletedIds, ["actor-a", "actor-c"]);
+    assert.deepEqual(result.failedIds, ["actor-b"]);
+    assert.deepEqual(selection.keys, ["document:actor-b"]);
+    assert.equal(second.classList.contains("many-tweaks-batch-selected"), true);
+    assert.equal(first.classList.contains("many-tweaks-batch-selected"), false);
+    assert.equal(third.classList.contains("many-tweaks-batch-selected"), false);
   });
 
   it("does not delete any remaining documents when the single confirmation is cancelled", async () => {
@@ -329,7 +388,9 @@ describe("Batch Select — batch Delete", () => {
     );
     const result = await option.onClick({}, first);
     assert.deepEqual(calls, ["confirm"]);
-    assert.deepEqual(result, { confirmed: false, deleted: 0, failed: 0 });
+    assert.deepEqual(result, {
+      confirmed: false, deleted: 0, failed: 0, deletedIds: [], failedIds: []
+    });
   });
 
   it("continues to invoke non-Delete actions individually", async () => {

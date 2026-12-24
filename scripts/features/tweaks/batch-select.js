@@ -94,10 +94,17 @@ export class BatchSelectionState {
 
     if (this.#selected.has(key)) {
       this.#selected.delete(key);
+      if (this.#selected.size === 0) this.#tabId = null;
       return false;
     }
 
     this.#selected.add(key);
+    return true;
+  }
+
+  remove(tabId, key) {
+    if (this.#tabId !== tabId || !this.#selected.delete(key)) return false;
+    if (this.#selected.size === 0) this.#tabId = null;
     return true;
   }
 
@@ -475,41 +482,60 @@ export async function deleteSelectedDocumentsWithOneConfirmation(documents) {
 
   for (const document of documents ?? []) {
     if (!document?.id || seenIds.has(document.id)) continue;
-    if (typeof document.delete !== "function") {
-      return { confirmed: false, deleted: 0, failed: uniqueDocuments.length + 1 };
-    }
     seenIds.add(document.id);
     uniqueDocuments.push(document);
   }
 
+  const allIds = uniqueDocuments.map((document) => document.id);
   if (uniqueDocuments.length < 2) {
-    return { confirmed: false, deleted: 0, failed: uniqueDocuments.length };
+    return {
+      confirmed: false, deleted: 0, failed: uniqueDocuments.length,
+      deletedIds: [], failedIds: allIds
+    };
+  }
+
+  if (uniqueDocuments.some((document) => typeof document.delete !== "function")) {
+    return {
+      confirmed: false, deleted: 0, failed: uniqueDocuments.length,
+      deletedIds: [], failedIds: allIds
+    };
   }
 
   const [confirmationDocument, ...remainingDocuments] = uniqueDocuments;
   if (typeof confirmationDocument.deleteDialog !== "function") {
-    return { confirmed: false, deleted: 0, failed: uniqueDocuments.length };
+    return {
+      confirmed: false, deleted: 0, failed: uniqueDocuments.length,
+      deletedIds: [], failedIds: allIds
+    };
   }
 
   // The native confirmation is shown once and deletes the first selected document.
   // The remaining documents are deleted directly, without additional dialogs.
   const confirmedDocument = await confirmationDocument.deleteDialog();
-  if (!confirmedDocument) return { confirmed: false, deleted: 0, failed: 0 };
+  if (!confirmedDocument) {
+    return { confirmed: false, deleted: 0, failed: 0, deletedIds: [], failedIds: [] };
+  }
 
-  let deleted = 1;
-  let failed = 0;
+  const deletedIds = [confirmationDocument.id];
+  const failedIds = [];
   for (const document of remainingDocuments) {
     try {
       const result = await document.delete();
-      if (result) deleted += 1;
-      else failed += 1;
+      if (result) deletedIds.push(document.id);
+      else failedIds.push(document.id);
     } catch (error) {
-      failed += 1;
+      failedIds.push(document.id);
       globalThis.console?.error?.("[Many Tweaks] Could not delete a selected document during Batch Select.", error);
     }
   }
 
-  return { confirmed: true, deleted, failed };
+  return {
+    confirmed: true,
+    deleted: deletedIds.length,
+    failed: failedIds.length,
+    deletedIds,
+    failedIds
+  };
 }
 
 function notifyBatchDeleteUnavailable() {
@@ -521,11 +547,31 @@ function notifyBatchDeleteUnavailable() {
     : "Could not resolve every selected document. Nothing was deleted.");
 }
 
+function notifyBatchDeleteError() {
+  const message = globalThis.game?.i18n?.localize?.(
+    "MANY_TWEAKS.Features.BatchSelect.DeleteBatchError"
+  );
+  globalThis.ui?.notifications?.error?.(message && message !== "MANY_TWEAKS.Features.BatchSelect.DeleteBatchError"
+    ? message
+    : "The batch delete operation could not be completed.");
+}
+
+export function updateSelectionAfterBatchDelete(rows, result, selection, application, tabId) {
+  const deletedIds = new Set(result?.deletedIds ?? []);
+  for (const row of rows ?? []) {
+    const identity = getDirectoryItemIdentity(row, { application });
+    if (!identity || !deletedIds.has(identity.id)) continue;
+    selection.remove(tabId, identity.key);
+    setRowSelected(row, false);
+  }
+}
+
 export function wrapBatchContextMenuOptions(
   menuItems,
   resolveTargets,
   wrappedEntries = new WeakSet(),
-  resolveDeleteDocuments = null
+  resolveDeleteDocuments = null,
+  onDeleteComplete = null
 ) {
   if (!Array.isArray(menuItems) || typeof resolveTargets !== "function") return 0;
   let wrapped = 0;
@@ -553,30 +599,46 @@ export function wrapBatchContextMenuOptions(
 
       if (isDeleteContextMenuOption(option)) {
         return (async () => {
-          if (typeof resolveDeleteDocuments !== "function") {
-            notifyBatchDeleteUnavailable();
-            return undefined;
-          }
+          try {
+            if (typeof resolveDeleteDocuments !== "function") {
+              notifyBatchDeleteUnavailable();
+              return undefined;
+            }
 
-          const documents = await resolveDeleteDocuments(clickedTarget, eligibleTargets);
-          if (!Array.isArray(documents) || documents.length !== eligibleTargets.length) {
-            notifyBatchDeleteUnavailable();
-            return undefined;
-          }
+            const documents = await resolveDeleteDocuments(clickedTarget, eligibleTargets);
+            if (!Array.isArray(documents) || documents.length !== eligibleTargets.length) {
+              notifyBatchDeleteUnavailable();
+              return undefined;
+            }
 
-          const result = await deleteSelectedDocumentsWithOneConfirmation(documents);
-          if (result.failed > 0) {
-            const message = globalThis.game?.i18n?.format?.(
-              "MANY_TWEAKS.Features.BatchSelect.DeleteBatchPartial",
-              { deleted: result.deleted, failed: result.failed }
-            );
-            globalThis.ui?.notifications?.warn?.(
-              message && message !== "MANY_TWEAKS.Features.BatchSelect.DeleteBatchPartial"
-                ? message
-                : `Deleted ${result.deleted} item(s); ${result.failed} could not be deleted.`
-            );
+            const result = await deleteSelectedDocumentsWithOneConfirmation(documents);
+            if (result.confirmed && typeof onDeleteComplete === "function") {
+              try {
+                onDeleteComplete(eligibleTargets, result);
+              } catch (error) {
+                globalThis.console?.error?.("[Many Tweaks] Could not reconcile the Batch Select state after deletion.", error);
+              }
+            }
+            if (result.failed > 0) {
+              const message = globalThis.game?.i18n?.format?.(
+                "MANY_TWEAKS.Features.BatchSelect.DeleteBatchPartial",
+                { deleted: result.deleted, failed: result.failed }
+              );
+              globalThis.ui?.notifications?.warn?.(
+                message && message !== "MANY_TWEAKS.Features.BatchSelect.DeleteBatchPartial"
+                  ? message
+                  : `Deleted ${result.deleted} item(s); ${result.failed} could not be deleted.`
+              );
+            }
+            return result;
+          } catch (error) {
+            globalThis.console?.error?.("[Many Tweaks] Batch Select could not complete the selected deletion.", error);
+            notifyBatchDeleteError();
+            return {
+              confirmed: false, deleted: 0, failed: eligibleTargets.length,
+              deletedIds: [], failedIds: []
+            };
           }
-          return result;
         })();
       }
 
@@ -1313,6 +1375,9 @@ export const batchSelect = Object.freeze({
         wrappedContextEntries,
         (target, rows) => getSelectedContextMenuDocuments(
           target, rows, directoryContexts, application
+        ),
+        (rows, result) => updateSelectionAfterBatchDelete(
+          rows, result, selection, application, context.tabId
         )
       );
     };
@@ -1326,6 +1391,9 @@ export const batchSelect = Object.freeze({
         wrappedContextEntries,
         (target, rows) => getSelectedContextMenuDocuments(
           target, rows, directoryContexts, context.application
+        ),
+        (rows, result) => updateSelectionAfterBatchDelete(
+          rows, result, selection, context.application, context.tabId
         )
       );
     };
