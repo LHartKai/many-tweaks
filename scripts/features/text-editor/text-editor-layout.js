@@ -257,18 +257,27 @@ export function configureTextEditorDropdowns(menu, config) {
 
 export function organizeQuickFormatItems(items) {
   if (!Array.isArray(items)) return 0;
-  let formatted = 0;
-  for (const item of items) {
-    const action = String(item?.action ?? "");
-    if (!action.startsWith("many-tweaks-inline-")) continue;
+  const order = [
+    "many-tweaks-inline-bold",
+    "many-tweaks-inline-italic",
+    "many-tweaks-inline-underline",
+    "many-tweaks-inline-strikethrough",
+    "many-tweaks-inline-code"
+  ];
+  const quickItems = [];
+  for (const action of order) {
+    const item = items.find((candidate) => candidate?.action === action);
+    if (!item) continue;
     const classes = new Set(String(item.cssClass ?? "").split(/\s+/).filter(Boolean));
     classes.add("many-tweaks-pm-quick-format");
     item.cssClass = [...classes].join(" ");
-    formatted += 1;
+    quickItems.push(item);
   }
-  // Preserve Foundry's native action order. Inline formatting buttons are appended
-  // after the built-in clear-formatting, match-highlighting, and source-code controls.
-  return formatted;
+  for (let index = items.length - 1; index >= 0; index--) {
+    if (String(items[index]?.action ?? "").startsWith("many-tweaks-inline-")) items.splice(index, 1);
+  }
+  items.unshift(...quickItems);
+  return quickItems.length;
 }
 
 export const textEditorLayout = Object.freeze({

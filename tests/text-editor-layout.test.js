@@ -181,15 +181,16 @@ describe("Text Editor Layout — font-size style handling", () => {
 });
 
 describe("Text Editor Layout — toolbar organization and lifecycle", () => {
-  it("preserves native button order and applies Foundry's cssClass property", () => {
+  it("moves common formatting buttons to the front of the actual toolbar action list", () => {
     const clear = { action: "clear-formatting", title: "Clear" };
     const source = { action: "source-code", title: "Source" };
     const bold = { action: "many-tweaks-inline-bold", title: "Bold", cssClass: "existing" };
     const italic = { action: "many-tweaks-inline-italic", title: "Italic" };
-    const items = [clear, source, bold, italic];
+    const underline = { action: "many-tweaks-inline-underline", title: "Underline" };
+    const items = [clear, source, italic, underline, bold];
 
-    assert.equal(organizeQuickFormatItems(items), 2);
-    assert.deepEqual(items, [clear, source, bold, italic]);
+    assert.equal(organizeQuickFormatItems(items), 3);
+    assert.deepEqual(items, [bold, italic, underline, clear, source]);
     assert.equal(bold.cssClass, "existing many-tweaks-pm-quick-format");
     assert.equal(italic.cssClass, "many-tweaks-pm-quick-format");
   });

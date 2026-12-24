@@ -2,6 +2,7 @@ import { MODULE_ID } from "../core/constants.js";
 import { featureManager } from "../core/feature-manager.js";
 import { FEATURE_CATEGORIES } from "../core/feature-categories.js";
 import { logger } from "../core/logger.js";
+import { openNativeFontConfig } from "../features/text-editor/custom-fonts.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -46,7 +47,8 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
     },
     position: { width: 820, height: 740 },
     actions: {
-      toggleFeature: ManyTweaksSettingsApp.#onToggleFeature
+      toggleFeature: ManyTweaksSettingsApp.#onToggleFeature,
+      manageCustomFonts: ManyTweaksSettingsApp.#onManageCustomFonts
     }
   };
 
@@ -112,7 +114,9 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
           : "",
         permissionLabel: feature.scope === "world" && !canConfigure
           ? localize("MANY_TWEAKS.Settings.GMOnlyTag", "GM only")
-          : ""
+          : "",
+        canManageFonts: feature.id === "custom-fonts" && game.user.isGM,
+        manageFontsLabel: localize("MANY_TWEAKS.Features.CustomFonts.ManageFonts", "Manage fonts…")
       });
     }
 
@@ -235,6 +239,11 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
     const noResults = this.#searchRoot.querySelector("[data-search-empty]");
     if (noResults) noResults.hidden = !query || visibleCount > 0;
     this.#syncCategoryPanels();
+  }
+
+  static async #onManageCustomFonts(event) {
+    event.preventDefault();
+    openNativeFontConfig();
   }
 
   static async #onToggleFeature(event, target) {

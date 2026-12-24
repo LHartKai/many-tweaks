@@ -28,6 +28,22 @@ before(async () => {
   featureApi = await import("../scripts/features/tweaks/one-journal-handout.js");
 });
 
+describe("One Journal Handout — header lifecycle", () => {
+  it("registers generic and JournalEntrySheet-specific V2 header hooks", () => {
+    const listeners = new Map();
+    const originalHooks = globalThis.Hooks;
+    globalThis.Hooks = {
+      on(name, callback) { listeners.set(name, callback); return name; },
+      off(name) { listeners.delete(name); }
+    };
+    const cleanup = featureApi.oneJournalHandout.enable();
+    assert.equal(listeners.has("getHeaderControlsApplicationV2"), true);
+    assert.equal(listeners.has("getHeaderControlsJournalEntrySheet"), true);
+    cleanup();
+    globalThis.Hooks = originalHooks;
+  });
+});
+
 describe("One Journal Handout — opening a copy for the GM", () => {
   it("renders the v14 JournalEntrySheet before navigating to the requested page", async () => {
     const calls = [];
@@ -117,6 +133,27 @@ function createJournal(id, pages = []) {
 }
 
 describe("One Journal Handout — Journal filtering", () => {
+  it("allows an eligible source Journal before the Players Journal is configured", () => {
+    assert.equal(featureApi.isJournalEligibleForSharing(
+      { id: "source" },
+      { sourceJournalId: "all", playersJournalId: "" }
+    ), true);
+  });
+
+  it("adds a V2 header control before the Players Journal is configured", () => {
+    const originalGame = globalThis.game;
+    globalThis.game = {
+      user: { isGM: true },
+      settings: { get(_moduleId, key) { return key === "one-journal-source-journal" ? "all" : ""; } }
+    };
+    const controls = [];
+    featureApi.addV2ShareButton({ document: { id: "source", documentName: "JournalEntry" } }, controls, { warn() {} });
+    assert.equal(controls.length, 1);
+    assert.equal(controls[0].action, "manyTweaksShareCurrentHandout");
+    assert.equal(typeof controls[0].onClick, "function");
+    globalThis.game = originalGame;
+  });
+
   it("allows the configured source Journal", () => {
     assert.equal(featureApi.isJournalEligibleForSharing(
       { id: "source" },

@@ -314,6 +314,24 @@
 .many-tweaks-runtime-status.is-pending { color: var(--color-level-warning); }
 .many-tweaks-runtime-status.is-error { color: var(--color-level-error); }
 
+.many-tweaks-feature-manage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--color-border-light-2);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  cursor: pointer;
+}
+.many-tweaks-feature-manage:hover {
+  border-color: var(--color-border-highlight);
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 10%, transparent);
+}
+
 .many-tweaks-feature-toggle {
   display: grid;
   flex: 0 0 auto;

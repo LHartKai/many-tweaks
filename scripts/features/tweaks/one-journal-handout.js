@@ -138,7 +138,7 @@ export function isJournalEligibleForSharing(journal, {
   playersJournalId,
   archiveJournalId = ""
 } = {}) {
-  if (!journal?.id || !playersJournalId || journal.id === playersJournalId) return false;
+  if (!journal?.id || (playersJournalId && journal.id === playersJournalId)) return false;
   if (archiveJournalId && journal.id === archiveJournalId) return false;
   return sourceJournalId === "all" || journal.id === sourceJournalId;
 }
@@ -489,7 +489,7 @@ async function handleShareAction(sheet, logger) {
   }
 }
 
-function addV2ShareButton(application, controls, logger) {
+export function addV2ShareButton(application, controls, logger) {
   if (!Array.isArray(controls) || !game.user?.isGM) return;
   if (controls.some((control) => control.action === SHARE_ACTION)) return;
 
@@ -551,11 +551,13 @@ export const oneJournalHandout = Object.freeze({
     };
     addCleanup?.(cleanup);
 
-    const v2Hook = Hooks.on("getHeaderControlsApplicationV2", (application, controls) => {
+    const handleV2HeaderControls = (application, controls) => {
       if (!getJournalDocument(application)) return;
       addV2ShareButton(application, controls, logger);
-    });
-    hookIds.push(["getHeaderControlsApplicationV2", v2Hook]);
+    };
+    for (const hookName of ["getHeaderControlsApplicationV2", "getHeaderControlsJournalEntrySheet"]) {
+      hookIds.push([hookName, Hooks.on(hookName, handleV2HeaderControls)]);
+    }
 
     const v1Hook = Hooks.on("getJournalSheetHeaderButtons", (sheet, buttons) => {
       addV1ShareButton(sheet, buttons, logger);
