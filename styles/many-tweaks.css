@@ -1270,47 +1270,84 @@ html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monito
 
 
 /* Configuration Organizer — native Game Settings navigation. */
-#settings-config .many-tweaks-configuration-folder-header,
 .many-tweaks-configuration-folder-header {
-  display: flex;
+  display: flex !important;
+  flex: 0 0 auto;
   align-items: center;
-  width: 100%;
-  gap: 0.5rem;
-  margin: 0.35rem 0 0.15rem;
-  padding: 0.48rem 0.65rem;
-  border: 0;
-  border-top: 1px solid var(--color-border-light-primary);
-  border-radius: 0;
-  background: transparent;
+  justify-content: flex-start !important;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+  gap: 0.48rem;
+  margin: 0.3rem 0;
+  padding: 0.42rem 0.58rem;
+  border: 1px solid color-mix(in srgb, var(--color-level-warning, #c99b45) 28%, var(--color-border-light-primary));
+  border-left: 2px solid var(--color-level-warning, #c99b45);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-level-warning, #c99b45) 5%, var(--background));
   color: var(--color-text-primary);
   font-size: var(--font-size-12);
-  font-weight: 700;
-  text-align: left;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left !important;
+  white-space: normal;
   cursor: pointer;
-  box-shadow: none;
+  box-shadow: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
+
+.many-tweaks-configuration-nav--vertical .many-tweaks-configuration-folder-header {
+  align-self: stretch;
+  width: 100%;
+}
+
+.many-tweaks-configuration-nav--horizontal .many-tweaks-configuration-folder-header {
+  align-self: center;
+  width: auto;
+  max-width: 12rem;
+  min-height: 2rem;
+}
+
 .many-tweaks-configuration-folder-header:hover {
-  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  box-shadow: none;
+  border-color: color-mix(in srgb, var(--color-level-warning, #c99b45) 55%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-level-warning, #c99b45) 10%, var(--background));
+  box-shadow: none !important;
 }
+
 .many-tweaks-configuration-folder-header:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
+
 .many-tweaks-configuration-folder-header > i:first-child {
+  display: inline-flex;
+  flex: 0 0 0.65rem;
+  align-items: center;
+  justify-content: center;
   width: 0.65rem;
   color: var(--color-text-secondary);
-  font-size: 0.68rem;
+  font-size: 0.62rem;
 }
+
 .many-tweaks-configuration-folder-header > i:nth-child(2) {
-  color: var(--color-level-warning, #d6a348);
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-level-warning, #c99b45);
+  font-size: 0.84rem;
 }
+
 .many-tweaks-configuration-folder-header > span {
+  display: block;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .many-tweaks-configuration-module-collapsed {
   display: none !important;
 }
