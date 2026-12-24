@@ -25,7 +25,7 @@ function normalizeModuleIds(values, reservedIds, assignedIds = new Set()) {
  *
  * @param {unknown} value
  * @param {Iterable<string>} [fixedCategoryIds]
- * @returns {{version: number, folders: Array<{id: string, name: string, modules: string[], collapsed: boolean}>, unorganized: string[]}}
+ * @returns {{version: number, folders: Array<{id: string, name: string, modules: string[], collapsed: boolean, sortMode: "manual"|"alphabetical"}>, unorganized: string[]}}
  */
 export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = []) {
   const reservedIds = new Set(RESERVED_CATEGORY_IDS);
