@@ -87,6 +87,7 @@ test("modules can be reordered before another module in the same folder", () => 
     folders: [{
       id: "interface",
       name: "Interface",
+      sortMode: "manual",
       modules: ["module-a", "module-b", "module-c"]
     }],
     unorganized: []
