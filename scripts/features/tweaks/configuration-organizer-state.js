@@ -89,7 +89,7 @@ export function moveConfigurationModule(
 
   const destinationExists = destinationFolderId === null || destinationFolderId === undefined || destinationFolderId === ""
     || next.folders.some((folder) => folder.id === destinationFolderId);
-  if (!destinationExists) return next;
+  if (!destinationExists || beforeModuleId === id) return next;
 
   for (const folder of next.folders) {
     folder.modules = folder.modules.filter((candidate) => candidate !== id);
