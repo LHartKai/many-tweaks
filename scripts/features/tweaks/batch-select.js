@@ -757,14 +757,28 @@ export function handleBatchDrop(
   const target = getBatchDropTarget(event.target, contexts, sheetContexts, payload);
   if (!target) return false;
 
+  // Validate the source before cancelling the browser/Foundry drop. A source
+  // directory can close while a drag is in progress; in that case let Foundry
+  // perform its native single-item drop rather than swallowing the event.
+  const itemSourceContext = target.type === "actor-sheet"
+    ? getItemSourceContext(contexts, payload)
+    : null;
+  const actorSourceContext = target.type === "canvas"
+    ? [...contexts.values()].find((entry) =>
+      entry.tabId === payload.tabId
+      && entry.application.documentName === "Actor"
+      && !isCompendiumDirectoryApplication(entry.application)
+    )
+    : null;
+  if (target.type === "actor-sheet" && !itemSourceContext) return false;
+  if (target.type === "canvas" && !actorSourceContext?.application?.collection) return false;
+
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation?.();
 
-
   if (target.type === "actor-sheet") {
-    const sourceContext = getItemSourceContext(contexts, payload);
-    if (!sourceContext) return false;
+    const sourceContext = itemSourceContext;
 
     void createBatchOwnedItems({
       ids: payload.ids,
@@ -798,17 +812,11 @@ export function handleBatchDrop(
   }
 
   if (target.type === "canvas") {
-    const context = {
-      collection: [...contexts.values()].find((entry) =>
-        entry.tabId === payload.tabId
-        && entry.application.documentName === "Actor"
-      )?.application?.collection
-    };
     const canvasInstance = globalThis.canvas;
     const scene = canvasInstance?.scene;
     void createBatchActorTokens({
       ids: payload.ids,
-      collection: context.collection,
+      collection: actorSourceContext.application.collection,
       scene,
       canvas: canvasInstance,
       user: globalThis.game?.user,

@@ -1454,6 +1454,34 @@ describe("Batch Select — end-to-end bulk drop interception", () => {
     assert.equal(cleared, true);
   });
 
+  it("does not cancel a native ActorSheet drop when the source directory has closed", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const itemTarget = { nodeType: 1 };
+    const actor = { documentName: "Actor", canUserModify: () => true };
+    const sheetRoot = { contains: (element) => element === itemTarget };
+    const sheetContexts = new Map([[sheetRoot, { application: { actor }, actor }]]);
+    const event = {
+      target: itemTarget,
+      defaultPrevented: false,
+      propagationStopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.propagationStopped = true; },
+      stopImmediatePropagation() {}
+    };
+
+    const handled = handleBatchDrop(
+      event,
+      new Map(),
+      new BatchSelectionState(),
+      { version: 1, tabId: "items", documentName: "Item", ids: ["item-a", "item-b"] },
+      sheetContexts
+    );
+
+    assert.equal(handled, false);
+    assert.equal(event.defaultPrevented, false);
+    assert.equal(event.propagationStopped, false);
+  });
+
   it("routes all selected Items into an ActorSheet from the document-level drop handler", async () => {
     const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
     const items = ["item-a", "item-b", "item-c"].map((id) => ({
