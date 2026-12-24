@@ -66,41 +66,12 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 
 | Category | Feature | Default | Scope |
 | --- | --- | --- | --- |
-| Tweaks | Disguise Unreachable Links | Off | World |
-
 | Tweaks | Batch Select | Off | Client |
-| Tweaks | One Journal Handout | Off | World |
+| Tweaks | Configuration Organizer | Off | Client |
 | Core CSS | Better Thumbnails Display | Off | Client |
-| Text Editor | Custom Fonts | Off | World |
-| Text Editor | Text Editor Layout | Off | Client |
-
-### One Journal Handout
-
-When enabled, a **Share page with players** control appears in eligible Journal Entry sheet headers for GMs, even before a Players Journal destination has been selected. Clicking the control reports when the destination still needs configuration. Once configured, it copies the currently viewed page into that Journal, appending it after existing pages and recording a source flag to prevent duplicate copies. The source Journal can be restricted to one Journal or left open to all Journals.
-
-All One Journal Handout options are collected in one **Configure page sharing** button in the Foundry module settings. Its window includes the source and players Journals, the action for the original page (keep, archive, or delete), whether the page also opens for the GM, and the excluded-player list. Excluding a player only prevents automatic opening; it does not change document permissions.
-
-Player delivery uses Foundry v14's `Journal.show` API with the selected recipients. The players Journal still needs normal Foundry ownership permissions; this feature does not bypass access controls.
-
 ### Better Thumbnails Display
 
 Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
-
-### Disguise Unreachable Links
-
-When enabled by the GM, players see links to Actors, Journal Entries, and Journal Entry Pages as ordinary text when they do not have at least `LIMITED` permission on the target. The original link and its icon are removed, but the visible link text is preserved.
-
-Both legacy ApplicationV1 and modern ApplicationV2 render hooks are supported. Compendium links are evaluated using the compendium pack's permissions. The GM is not affected. If a target cannot be resolved or its permission cannot be checked, the link is left unchanged rather than guessing.
-
-This is a presentation improvement, not an access-control mechanism: Foundry's document permissions remain responsible for preventing unauthorized access.
-
-### Custom Fonts
-
-A dedicated **Manage fonts…** button appears in the Foundry module settings alongside **Configure Features**. It opens Foundry v14's native Font Configuration window. Mark fonts as available to the Text Editor and store their files at URLs the Foundry server can serve to every player. When the core `fonts` setting is updated, Many Tweaks calls Foundry's `FontConfig.loadFont` for newly-added or changed font definitions on connected clients. A Foundry restart is not required; an editor that was already open may need to be reopened to rebuild its font dropdown.
-
-### Text Editor Layout
-
-The H1–H6 styles are moved out of the general **Format** dropdown into a dedicated **Headings** dropdown. Structural, font, and insertion controls stay on the first row; bold, italic, underline, strike-through, and code are grouped on a second row. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
 
 ### Configuration Organizer
 
