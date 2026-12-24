@@ -74,7 +74,8 @@ export function applyPortraitAdjustmentToImage(image, adjustment, snapshots = ne
   image.style.setProperty("object-position", `${normalized.x}% ${normalized.y}%`);
   image.style.setProperty("transform", `scale(${normalized.zoom})`);
   image.style.setProperty("transform-origin", "center center");
-  image.style.setProperty("clip-path", "inset(0)");
+  const inset = Math.round(((1 - 1 / normalized.zoom) / 2) * 10_000) / 100;
+  image.style.setProperty("clip-path", `inset(${inset}% ${inset}% ${inset}% ${inset}%)`);
   image.classList?.add?.(ADJUSTED_CLASS);
   return true;
 }

@@ -84,6 +84,9 @@ describe("Actor Sidebar Portrait Adjustment — image framing", () => {
     assert.equal(image.style.getPropertyValue("object-position"), "35% 65%");
     assert.equal(image.style.getPropertyValue("transform"), "scale(1.8)");
     assert.equal(image.style.getPropertyValue("object-fit"), "");
+    // Shrink the clip region in local coordinates so the transformed image
+    // remains inside the original thumbnail box instead of covering its label.
+    assert.equal(image.style.getPropertyValue("clip-path"), "inset(22.22% 22.22% 22.22% 22.22%)");
     assert.equal(image.classList.contains("many-tweaks-actor-portrait-adjusted"), true);
   });
   it("restores pre-existing styles when reset to native framing", () => {
