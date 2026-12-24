@@ -76,6 +76,9 @@
                     <p>{{feature.description}}</p>
                   {{/if}}
                   <div class="many-tweaks-feature-meta">
+                    <span class="many-tweaks-runtime-status {{feature.runtimeStatusClass}}" title="{{feature.runtimeStatusLabel}}">
+                      {{feature.runtimeStatusLabel}}
+                    </span>
                     {{#if feature.reloadRequired}}
                       <span class="many-tweaks-feature-note">
                         <i class="fa-solid fa-rotate" aria-hidden="true"></i>

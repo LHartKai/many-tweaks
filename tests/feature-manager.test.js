@@ -69,6 +69,7 @@ describe("FeatureManager lifecycle", () => {
 
     assert.equal(enableCount, 0);
     assert.equal(manager.isActive("disabled-feature"), false);
+    assert.equal(manager.getFeatureStatus("disabled-feature").status, "disabled");
   });
 
   it("activates features enabled in saved settings during initialization", () => {
@@ -88,6 +89,7 @@ describe("FeatureManager lifecycle", () => {
     assert.equal(enableCount, 1);
     assert.equal(manager.isActive("start-on"), true);
     assert.deepEqual(manager.getActiveFeatureIds(), ["start-on"]);
+    assert.equal(manager.getFeatureStatus("start-on").status, "active");
   });
 
   it("activates and cleans up a feature when its setting changes", () => {
@@ -135,6 +137,7 @@ describe("FeatureManager lifecycle", () => {
 
     assert.equal(rollbackCount, 1);
     assert.equal(manager.isActive("partial-activation"), false);
+    assert.equal(manager.getFeatureStatus("partial-activation").status, "activation-error");
   });
 
   it("keeps a feature marked active when its cleanup fails", () => {
@@ -150,6 +153,7 @@ describe("FeatureManager lifecycle", () => {
     manager.onSettingChanged("cleanup-fails", false);
 
     assert.equal(manager.isActive("cleanup-fails"), true);
+    assert.equal(manager.getFeatureStatus("cleanup-fails").status, "cleanup-error");
   });
 
   it("does not apply reload-required changes until the next initialization", () => {
@@ -168,6 +172,7 @@ describe("FeatureManager lifecycle", () => {
     manager.onSettingChanged("reload-feature", true);
     assert.equal(enableCount, 0);
     assert.equal(manager.isActive("reload-feature"), false);
+    assert.equal(manager.getFeatureStatus("reload-feature").status, "pending-reload-enable");
 
     storedSettings.set("feature-reload-feature", true);
     const nextSessionManager = new FeatureManager();
@@ -182,6 +187,7 @@ describe("FeatureManager lifecycle", () => {
 
     assert.equal(enableCount, 1);
     assert.equal(nextSessionManager.isActive("reload-feature"), true);
+    assert.equal(nextSessionManager.getFeatureStatus("reload-feature").status, "active");
   });
 
   it("initializes only once", () => {

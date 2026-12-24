@@ -302,6 +302,18 @@
   font-size: 0.62rem;
 }
 
+.many-tweaks-runtime-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1rem;
+  color: var(--color-text-secondary);
+  font-size: 0.62rem;
+}
+
+.many-tweaks-runtime-status.is-active { color: var(--color-level-success); }
+.many-tweaks-runtime-status.is-pending { color: var(--color-level-warning); }
+.many-tweaks-runtime-status.is-error { color: var(--color-level-error); }
+
 .many-tweaks-feature-toggle {
   display: grid;
   flex: 0 0 auto;
