@@ -31,7 +31,11 @@
 
     {{#if hasModules}}
       {{#each folders as |folder|}}
-        <section class="many-tweaks-organizer-folder" data-drop-folder-id="{{folder.id}}">
+        <section
+          class="many-tweaks-organizer-folder"
+          data-drop-folder-id="{{folder.id}}"
+          data-folder-sort="{{folder.sortMode}}"
+        >
           <header class="many-tweaks-organizer-folder-header">
             <div class="many-tweaks-organizer-folder-title">
               <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
@@ -44,16 +48,25 @@
               >
               <span class="many-tweaks-organizer-count">{{folder.modules.length}}</span>
             </div>
-            <button
-              type="button"
-              class="icon-button"
-              data-action="delete-folder"
-              data-folder-id="{{folder.id}}"
-              title="{{../deleteFolderLabel}}"
-              aria-label="{{../deleteFolderLabel}}"
-            >
-              <i class="fa-solid fa-trash" aria-hidden="true"></i>
-            </button>
+            <div class="many-tweaks-organizer-folder-controls">
+              <label class="many-tweaks-organizer-sort">
+                <span>{{../sortModeLabel}}</span>
+                <select data-folder-sort="{{folder.id}}" aria-label="{{../sortModeLabel}}">
+                  <option value="manual" {{#if folder.isManual}}selected{{/if}}>{{../sortManualLabel}}</option>
+                  <option value="alphabetical" {{#if folder.isAlphabetical}}selected{{/if}}>{{../sortAlphabeticalLabel}}</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                class="icon-button"
+                data-action="delete-folder"
+                data-folder-id="{{folder.id}}"
+                title="{{../deleteFolderLabel}}"
+                aria-label="{{../deleteFolderLabel}}"
+              >
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              </button>
+            </div>
           </header>
 
           <div class="many-tweaks-organizer-folder-items">
