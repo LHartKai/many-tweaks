@@ -4,10 +4,6 @@
 
 - Fixed Batch Select to remove successfully deleted documents from its selection while retaining failed items for retry, and to report unexpected deletion errors.
 - Avoid applying an arbitrary Actor's crop to chat portraits when multiple Actors share the same image and the message provides no matching name.
-- Validate One Journal Handout source, players, archive, and sharing-mode combinations before saving settings.
-
-- Added Custom Fonts: a GM-only shortcut to Foundry's native world font manager from the Text Editor's Font dropdown.
-- Added Text Editor Layout: a dedicated Headings dropdown, prioritized common formatting controls, and a 14-step font-size selector (8–72 px).
 
 - Added Module Information: color-coded required-module status in Manage Modules and clickable lists of dependent modules, adapted to Foundry v14 ApplicationV2.
 
@@ -16,8 +12,6 @@
 - Added Folder Clearing: a GM-only folder context-menu action that confirms and deletes direct contents while preserving the folder and all subfolders.
 
 - Added Dual Monitor Support for centering new ApplicationV2 dialogs and popups on the left or right half of the current Foundry viewport, including the desktop application.
-
-- Added One Journal Handout: share the current Journal page into a dedicated players Journal, with keep/archive/delete source modes, a player opening blacklist, and optional GM opening.
 
 - Fixed batch drag identity when a directory row exposes both its document ID and parent folder ID.
 - Recognize Foundry v14 `.folder` wrappers and root-level `.directory-item` rows as multi-drop destinations; no longer fall back to single-item native drops on these targets.
@@ -35,6 +29,5 @@
 - Added Portuguese (Brazilian) and English localization.
 - Added the Chat timestamp tooltip as the first opt-in feature.
 - Added Click Anywhere to Close Main Menu as an independently configurable feature.
-- Added Disguise Unreachable Links for player-facing Actor and Journal sheets.
 - Added Batch Select for multi-selecting Sidebar directory entries with Ctrl + Shift + click.
 - Added static validation, automated feature tests, and GitHub Actions.
