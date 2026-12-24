@@ -41,6 +41,8 @@ export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = 
   }
 
   const source = value && typeof value === "object" ? value : {};
+  const sourceVersion = Number(source.version) || 0;
+  const migrateLegacyDefaultSort = sourceVersion === 1;
   const sourceFolders = Array.isArray(source.folders) ? source.folders : [];
   const folderIds = new Set();
   const assignedIds = new Set();
@@ -59,14 +61,14 @@ export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = 
       name,
       modules,
       collapsed: rawFolder.collapsed === true,
-      sortMode: rawFolder.sortMode === "manual" ? "manual" : "alphabetical"
+      sortMode: !migrateLegacyDefaultSort && rawFolder.sortMode === "manual" ? "manual" : "alphabetical"
     });
   }
 
   const unorganized = normalizeModuleIds(source.unorganized, reservedIds, assignedIds);
 
   return {
-    version: 1,
+    version: 2,
     folderOrderMode: source.folderOrderMode === "manual" ? "manual" : "alphabetical",
     folders,
     unorganized
