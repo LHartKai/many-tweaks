@@ -222,8 +222,11 @@
       "EmptyFolder": "Arraste módulos para cá",
       "NoModules": "Nenhuma categoria de módulo ativo foi encontrada.",
       "DeleteFolder": "Excluir pasta",
-      "DragHint": "Arraste as categorias dos módulos para as pastas. Core e o sistema ativo não podem ser movidos.",
-      "SaveFailed": "Não foi possível salvar a organização das pastas."
+      "DragHint": "Arraste pelos ícones de alça. Em pastas manuais, solte sobre um módulo para inserir antes dele; solte sobre a pasta para adicionar ao final.",
+      "SaveFailed": "Não foi possível salvar a organização das pastas.",
+      "SortMode": "Ordem",
+      "SortManual": "Manual",
+      "SortAlphabetical": "Alfabética"
     }
   }
 }
