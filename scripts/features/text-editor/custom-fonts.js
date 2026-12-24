@@ -1,88 +1,87 @@
-const MANAGE_FONTS_ACTION = "many-tweaks-manage-custom-fonts";
+import { MODULE_ID } from "../../core/constants.js";
 
-function localize(key, fallback) {
-  const value = globalThis.game?.i18n?.localize?.(key);
-  return typeof value === "string" && value !== key ? value : fallback;
+const SETTINGS_MENU_KEY = "custom-fonts";
+const DEFAULT_FONT_SETTING = "fonts";
+
+function copyDefinitions(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return JSON.parse(JSON.stringify(value));
 }
 
 export function getNativeFontConfig() {
   return globalThis.foundry?.applications?.settings?.menus?.FontConfig ?? null;
 }
 
-export function openNativeFontConfig() {
+export function registerCustomFontsSettingsMenu() {
   const FontConfig = getNativeFontConfig();
-  if (typeof FontConfig !== "function") {
-    globalThis.ui?.notifications?.error?.(
-      localize(
-        "MANY_TWEAKS.Features.CustomFonts.FontManagerUnavailable",
-        "The Foundry font manager is not available in this version."
-      )
-    );
-    return false;
-  }
-
-  try {
-    const application = new FontConfig();
-    const rendered = application.render({ force: true });
-    if (rendered && typeof rendered.then === "function") {
-      rendered.catch((error) => {
-        globalThis.console?.error?.("Many Tweaks | Could not open the Foundry Font Config.", error);
-        globalThis.ui?.notifications?.error?.(
-          localize("MANY_TWEAKS.Features.CustomFonts.FontManagerUnavailable", "The Foundry font manager could not be opened.")
-        );
-      });
-    }
-    return true;
-  } catch (error) {
-    globalThis.console?.error?.("Many Tweaks | Could not create the Foundry Font Config.", error);
-    globalThis.ui?.notifications?.error?.(
-      localize("MANY_TWEAKS.Features.CustomFonts.FontManagerUnavailable", "The Foundry font manager could not be opened.")
-    );
-    return false;
-  }
-}
-
-export function addFontManagerEntry(menuConfig, {
-  isGM = globalThis.game?.user?.isGM === true,
-  openManager = openNativeFontConfig
-} = {}) {
-  const entries = menuConfig?.fonts?.entries;
-  if (!isGM || !Array.isArray(entries)) return false;
-  if (entries.some((entry) => entry?.action === MANAGE_FONTS_ACTION)) return false;
-
-  const nextGroup = entries.reduce((maximum, entry) =>
-    Math.max(maximum, Number(entry?.group) || 0), 0) + 1;
-  entries.push({
-    action: MANAGE_FONTS_ACTION,
-    title: localize("MANY_TWEAKS.Features.CustomFonts.ManageFonts", "Manage fonts…"),
-    icon: '<i class="fa-solid fa-font" aria-hidden="true"></i>',
-    class: "many-tweaks-pm-font-manager-item",
-    group: nextGroup,
-    cmd: () => {
-      openManager();
-      return true;
-    }
+  if (typeof FontConfig !== "function") return false;
+  game.settings.registerMenu(MODULE_ID, SETTINGS_MENU_KEY, {
+    name: "MANY_TWEAKS.Features.CustomFonts.Name",
+    label: "MANY_TWEAKS.Features.CustomFonts.ManageFonts",
+    hint: "MANY_TWEAKS.Features.CustomFonts.SettingsMenuHint",
+    icon: "fa-solid fa-font",
+    restricted: true,
+    type: FontConfig
   });
   return true;
 }
 
-export const customFonts = Object.freeze({
-  id: "custom-fonts",
-  category: "textEditor",
-  scope: "world",
-  defaultEnabled: false,
-  requiresReload: false,
-  name: "MANY_TWEAKS.Features.CustomFonts.Name",
-  hint: "MANY_TWEAKS.Features.CustomFonts.Hint",
-  enable({ addCleanup } = {}) {
-    let dropdownHook = null;
-    const cleanup = () => {
-      if (dropdownHook !== null) Hooks.off("getProseMirrorMenuDropDowns", dropdownHook);
-    };
-    addCleanup?.(cleanup);
-    dropdownHook = Hooks.on("getProseMirrorMenuDropDowns", (_menu, config) => {
-      addFontManagerEntry(config);
-    });
-    return cleanup;
+export async function loadChangedFontDefinitions(definitions, previous = {}, FontConfig = getNativeFontConfig()) {
+  if (typeof FontConfig?.loadFont !== "function") return { loaded: [], failed: [] };
+  const next = definitions && typeof definitions === "object" ? definitions : {};
+  const before = previous && typeof previous === "object" ? previous : {};
+  const loaded = [];
+  const failed = [];
+  for (const [family, definition] of Object.entries(next)) {
+    if (!family || !definition || typeof definition !== "object") continue;
+    if (JSON.stringify(before[family]) === JSON.stringify(definition)) continue;
+    try {
+      const success = await FontConfig.loadFont(family, definition);
+      if (success) loaded.push(family);
+      else failed.push(family);
+    } catch (error) {
+      failed.push(family);
+      globalThis.console?.warn?.(`[Many Tweaks] Could not load the world font "${family}".`, error);
+    }
   }
-});
+  return { loaded, failed };
+}
+
+function readWorldFontDefinitions() {
+  const settingKey = getNativeFontConfig()?.SETTING ?? DEFAULT_FONT_SETTING;
+  try { return game.settings.get("core", settingKey) ?? {}; }
+  catch { return {}; }
+}
+
+function isFontSettingUpdate(setting, settingKey) {
+  const expected = `core.${settingKey}`;
+  const candidates = [setting?.key, setting?._source?.key, setting?.id, setting?._id];
+  return candidates.includes(settingKey) || candidates.includes(expected)
+    || (setting?.namespace === "core" && setting?.key === settingKey);
+}
+
+export function registerCustomFontsRuntime() {
+  let previousDefinitions = null;
+  const handleReady = () => {
+    previousDefinitions = copyDefinitions(readWorldFontDefinitions());
+  };
+  const handleSettingUpdate = async (setting) => {
+    const FontConfig = getNativeFontConfig();
+    if (!FontConfig) return;
+    const settingKey = FontConfig.SETTING ?? DEFAULT_FONT_SETTING;
+    if (!isFontSettingUpdate(setting, settingKey)) return;
+    const nextDefinitions = copyDefinitions(readWorldFontDefinitions());
+    const result = await loadChangedFontDefinitions(nextDefinitions, previousDefinitions ?? {}, FontConfig);
+    previousDefinitions = nextDefinitions;
+    if (result.failed.length) {
+      globalThis.console?.warn?.("[Many Tweaks] Some world fonts could not be refreshed:", result.failed);
+    }
+  };
+
+  const readyHook = Hooks.on("ready", handleReady);
+  const updateHook = Hooks.on("updateSetting", handleSettingUpdate);
+  return () => {
+    Hooks.off("ready", readyHook);
+    Hooks.off("updateSetting", updateHook);
+  };
+}

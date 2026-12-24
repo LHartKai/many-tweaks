@@ -1,6 +1,7 @@
 import { MODULE_ID } from "./constants.js";
 import { featureManager } from "./feature-manager.js";
 import { ManyTweaksSettingsApp } from "../apps/settings-app.js";
+import { registerCustomFontsSettingsMenu, registerCustomFontsRuntime } from "../features/text-editor/custom-fonts.js";
 
 export function registerSettings() {
   for (const feature of featureManager.getFeatures()) {
@@ -23,6 +24,13 @@ export function registerSettings() {
     } catch (error) {
       console.error(`[Many Tweaks] Could not register the toggle for "${feature.id}".`, error);
     }
+  }
+
+  try {
+    registerCustomFontsSettingsMenu();
+    registerCustomFontsRuntime();
+  } catch (error) {
+    console.error("[Many Tweaks] Could not register Custom Fonts settings or runtime.", error);
   }
 
   try {

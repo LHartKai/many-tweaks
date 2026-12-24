@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../../core/constants.js";
-import { OneJournalHandoutBlacklistApp } from "../../apps/one-journal-handout-blacklist-app.js";
+import { OneJournalHandoutSettingsApp } from "../../apps/one-journal-handout-settings-app.js";
 
 const SETTINGS = Object.freeze({
   SOURCE_JOURNAL: "one-journal-source-journal",
@@ -40,7 +40,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.SourceJournal",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.SourceJournalHint",
     scope: "world",
-    config: true,
+    config: false,
     default: "all",
     type: new StringField({
       blank: false,
@@ -52,7 +52,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.PlayersJournal",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.PlayersJournalHint",
     scope: "world",
-    config: true,
+    config: false,
     default: "",
     type: new StringField({
       blank: true,
@@ -64,7 +64,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.SharingMode",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.SharingModeHint",
     scope: "world",
-    config: true,
+    config: false,
     default: "keep",
     type: new StringField({
       blank: false,
@@ -80,7 +80,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.ArchiveJournal",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.ArchiveJournalHint",
     scope: "world",
-    config: true,
+    config: false,
     default: "",
     type: new StringField({
       blank: true,
@@ -92,7 +92,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.OpenForGM",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.OpenForGMHint",
     scope: "world",
-    config: true,
+    config: false,
     default: true,
     type: Boolean
   });
@@ -104,13 +104,13 @@ export function registerOneJournalHandoutSettings() {
     type: new ArrayField(new StringField(), { initial: [] })
   });
 
-  game.settings.registerMenu(MODULE_ID, SETTINGS.EXCLUDED_USERS, {
-    name: "MANY_TWEAKS.OneJournalHandout.Settings.ExcludedUsers",
-    label: "MANY_TWEAKS.OneJournalHandout.Settings.ConfigureExcludedUsers",
-    hint: "MANY_TWEAKS.OneJournalHandout.Settings.ExcludedUsersHint",
-    icon: "fa-solid fa-user-slash",
+  game.settings.registerMenu(MODULE_ID, "one-journal-handout", {
+    name: "MANY_TWEAKS.OneJournalHandout.Settings.MenuName",
+    label: "MANY_TWEAKS.OneJournalHandout.Settings.MenuLabel",
+    hint: "MANY_TWEAKS.OneJournalHandout.Settings.MenuHint",
+    icon: "fa-solid fa-book-open",
     restricted: true,
-    type: OneJournalHandoutBlacklistApp
+    type: OneJournalHandoutSettingsApp
   });
 }
 
