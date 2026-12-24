@@ -48,6 +48,25 @@ describe("One Journal Handout Settings App", () => {
     assert.deepEqual(saved.get("one-journal-excluded-users"), ["player-a", "player-c"]);
   });
 
+  it("rejects invalid Journal combinations before writing any setting", async () => {
+    const invalidConfigurations = [
+      [{ sourceJournal: "source", playersJournal: "source", sharingMode: "keep" }, "source-players-same"],
+      [{ sourceJournal: "source", playersJournal: "players", sharingMode: "archive", archiveJournal: "" }, "archive-required"],
+      [{ sourceJournal: "source", playersJournal: "players", sharingMode: "archive", archiveJournal: "source" }, "archive-must-differ"],
+      [{ sourceJournal: "source", playersJournal: "players", sharingMode: "archive", archiveJournal: "players" }, "archive-must-differ"],
+      [{ sourceJournal: "all", playersJournal: "players", sharingMode: "invalid" }, "invalid-sharing-mode"]
+    ];
+
+    for (const [configuration, code] of invalidConfigurations) {
+      saved.clear();
+      await assert.rejects(
+        appModule.saveOneJournalHandoutSettings(configuration),
+        (error) => error.code === code
+      );
+      assert.equal(saved.size, 0, `no settings should be written for ${code}`);
+    }
+  });
+
   it("stores an unchecked GM option as false and clears exclusions", async () => {
     const result = await appModule.saveOneJournalHandoutSettings({
       sourceJournal: "all",
