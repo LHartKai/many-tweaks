@@ -241,6 +241,13 @@ function applyNavigationGrouping(application, renderedElement = null) {
     nav.addEventListener("click", state.onClick);
   }
 
+  // CategoryBrowser restores its current query when rebinding SearchFilter;
+  // honor that value even when no new input event was emitted.
+  const searchInput = root?.querySelector?.('input[type="search"]');
+  if (String(searchInput?.value ?? "").trim()) {
+    state.onSearchInput?.({ target: searchInput });
+  }
+
   return true;
 }
 
