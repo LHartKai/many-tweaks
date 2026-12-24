@@ -1348,6 +1348,41 @@ html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monito
   white-space: nowrap;
 }
 
+.many-tweaks-configuration-module-in-folder {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(100% - 0.55rem);
+  max-width: calc(100% - 0.55rem);
+  margin-inline-start: 0.55rem !important;
+  padding-inline-start: 1.55rem !important;
+  border-inline-start: 2px solid color-mix(
+    in srgb,
+    var(--color-level-warning, #c99b45) 48%,
+    var(--color-border-light-primary)
+  ) !important;
+  border-radius: 0 5px 5px 0;
+  background: color-mix(in srgb, var(--color-level-warning, #c99b45) 3.5%, var(--background));
+}
+
+.many-tweaks-configuration-module-in-folder::before {
+  position: absolute;
+  inset-inline-start: 0.45rem;
+  top: 50%;
+  width: 0.62rem;
+  border-top: 1px solid color-mix(
+    in srgb,
+    var(--color-level-warning, #c99b45) 58%,
+    var(--color-border-light-primary)
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.many-tweaks-configuration-module-in-folder:is(.active, .is-active, [aria-selected="true"]) {
+  border-inline-start-color: var(--color-level-warning, #c99b45) !important;
+  background: color-mix(in srgb, var(--color-level-warning, #c99b45) 9%, var(--background));
+}
+
 .many-tweaks-configuration-module-collapsed {
   display: none !important;
 }
