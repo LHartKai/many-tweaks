@@ -147,6 +147,8 @@ function applyNavigationGrouping(application, renderedElement = null) {
   if (!state) {
     state = { originalChildren: [...nav.children], onClick: null, onSearchInput: null, searchRoot: null, application };
     navigationStates.set(nav, state);
+  }
+  if (![...trackedNavigationStates].some((record) => record.nav === nav)) {
     trackedNavigationStates.add({ nav, state });
   }
 
@@ -529,6 +531,9 @@ export const configurationOrganizer = Object.freeze({
         const { nav, state } = record;
         nav.removeEventListener("click", state.onClick);
         state.searchRoot?.removeEventListener("input", state.onSearchInput);
+        state.onClick = null;
+        state.onSearchInput = null;
+        state.searchRoot = null;
         restoreNavigation(nav, state);
       }
       trackedNavigationStates.clear();
