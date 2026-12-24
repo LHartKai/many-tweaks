@@ -37,37 +37,3 @@
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
-
-/* Better Folder Structure — one slim guide, tinted by its owning Folder. */
-body.many-tweaks-better-folder-structure .directory-list .subdirectory,
-body.many-tweaks-better-folder-structure .directory .subdirectory,
-body.many-tweaks-better-folder-structure #sidebar .directory-list .subdirectory,
-body.many-tweaks-better-folder-structure #sidebar .directory .subdirectory,
-body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory,
-body.many-tweaks-better-folder-structure .sidebar-tab .directory .subdirectory,
-body.many-tweaks-better-folder-structure .tab .directory-list .subdirectory {
-  position: relative;
-  border-inline-start: 0 !important;
-  border-block: 0 !important;
-  box-shadow: none !important;
-  margin-block: 0 !important;
-  padding-inline-start: 0.3rem !important;
-}
-
-body.many-tweaks-better-folder-structure .directory-list .subdirectory::before,
-body.many-tweaks-better-folder-structure .directory .subdirectory::before,
-body.many-tweaks-better-folder-structure #sidebar .directory-list .subdirectory::before,
-body.many-tweaks-better-folder-structure #sidebar .directory .subdirectory::before,
-body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory::before,
-body.many-tweaks-better-folder-structure .sidebar-tab .directory .subdirectory::before,
-body.many-tweaks-better-folder-structure .tab .directory-list .subdirectory::before {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: calc(var(--many-tweaks-folder-padding, 2px) + 1px);
-  box-sizing: border-box;
-  border-inline: 0.5px solid rgb(0 0 0 / 72%);
-  background: var(--many-tweaks-folder-accent, var(--color-text-secondary, currentColor));
-  content: "";
-  pointer-events: none;
-}

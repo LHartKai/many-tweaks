@@ -75,7 +75,6 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | One Journal Handout | Off | World |
 | Core CSS | Better Thumbnails Display | Off | Client |
-| Core CSS | Better Folder Structure | Off | World |
 | Text Editor | Custom Fonts | Off | World |
 | Text Editor | Text Editor Layout | Off | Client |
 
@@ -101,9 +100,6 @@ The feature measures the viewport belonging to the application's own document. T
 
 Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
 
-### Better Folder Structure
-
-The Sidebar folder tree receives a single slim vertical guide for each nested folder. Each guide follows the color configured on its owning Folder, without stacking an extra bottom border or shadow. A world setting lets the GM choose the guide thickness from 1 to 3 pixels (default 2 px). This affects presentation only; it does not move documents, rename folders, or change folder nesting. The setting updates live and is applied to detached ApplicationV2 windows as well.
 
 ### Folder Clearing
 

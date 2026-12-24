@@ -115,14 +115,6 @@
           "PortraitAdjustmentsHint": "Personal settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Actor sheets and token images are excluded."
         }
       },
-      "BetterFolderStructure": {
-        "Name": "Better Folder Structure",
-        "Hint": "Adds one slim vertical guide to nested folders in the Sidebar. Each guide follows the color configured on its owning Folder.",
-        "Settings": {
-          "Padding": "Folder guide thickness",
-          "PaddingHint": "Sets the thickness of the single vertical guide. Each guide follows its owning Folder's configured color."
-        }
-      },
       "AddedModuleInformation": {
         "Name": "Added Module Information",
         "Hint": "Adds dependency status tags to Manage Modules: active (green), installed but inactive (blue), or missing (red). Each required module also lists which other modules depend on it, with clickable links between entries.",

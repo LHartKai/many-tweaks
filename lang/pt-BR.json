@@ -115,14 +115,6 @@
           "PortraitAdjustmentsHint": "Preferências pessoais aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Não afetam a ficha nem imagens de tokens."
         }
       },
-      "BetterFolderStructure": {
-        "Name": "Estrutura de Pastas Aprimorada",
-        "Hint": "Adiciona uma única guia vertical discreta às pastas aninhadas na Sidebar. Cada guia acompanha a cor configurada na pasta correspondente.",
-        "Settings": {
-          "Padding": "Espessura do indicador de pasta",
-          "PaddingHint": "Define a espessura da única guia vertical. Cada guia acompanha a cor configurada na pasta correspondente."
-        }
-      },
       "AddedModuleInformation": {
         "Name": "Informações Adicionais de Módulos",
         "Hint": "Adiciona etiquetas de status das dependências em Gerenciar Módulos: ativa (verde), instalada mas inativa (azul) ou ausente (vermelho). Cada módulo requerido também lista quais outros módulos dependem dele, com links clicáveis entre as entradas.",

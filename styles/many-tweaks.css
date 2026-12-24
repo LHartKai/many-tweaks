@@ -1226,8 +1226,7 @@ menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
 }
 
 
-/* Compact native settings: subtle Many Tweaks blue-gradient section headings. */
-#settings-config .form-group:has([name="many-tweaks.folder-structure-padding"]),
+/* Compact native settings: subtle Many Tweaks blue-gradient heading for Dual Monitor Support. */
 #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1236,7 +1235,6 @@ menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
   padding-block: 0.7rem;
 }
 
-#settings-config .form-group:has([name="many-tweaks.folder-structure-padding"])::before,
 #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
   display: flex;
   min-height: 2.15rem;
@@ -1262,16 +1260,8 @@ menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
   text-shadow: 0 1px 0 color-mix(in srgb, var(--background) 65%, transparent);
 }
 
-#settings-config .form-group:has([name="many-tweaks.folder-structure-padding"])::before {
-  content: "Better Folder Structure";
-}
-
 #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
   content: "Dual Monitor Support";
-}
-
-html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.folder-structure-padding"])::before {
-  content: "Estrutura de Pastas Aprimorada";
 }
 
 html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
