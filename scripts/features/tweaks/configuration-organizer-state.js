@@ -87,18 +87,15 @@ export function moveConfigurationModule(
   const reservedIds = new Set([...RESERVED_CATEGORY_IDS, ...fixedCategoryIds]);
   if (!id || reservedIds.has(id)) return next;
 
+  const destination = destinationFolderId === null || destinationFolderId === undefined || destinationFolderId === ""
+    ? next.unorganized
+    : next.folders.find((folder) => folder.id === destinationFolderId)?.modules;
+  if (!destination) return next;
+
   for (const folder of next.folders) {
     folder.modules = folder.modules.filter((candidate) => candidate !== id);
   }
   next.unorganized = next.unorganized.filter((candidate) => candidate !== id);
-
-  let destination;
-  if (destinationFolderId === null || destinationFolderId === undefined || destinationFolderId === "") {
-    destination = next.unorganized;
-  } else {
-    destination = next.folders.find((folder) => folder.id === destinationFolderId)?.modules;
-  }
-  if (!destination) return next;
 
   const beforeIndex = beforeModuleId && beforeModuleId !== id
     ? destination.indexOf(beforeModuleId)
@@ -140,7 +137,7 @@ export function buildConfigurationOrganizerGroups(
       collapsed: folder.collapsed,
       modules
     };
-  }).filter((folder) => folder.modules.length > 0);
+  });
 
   const unorganized = [];
   for (const id of normalized.unorganized) {
