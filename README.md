@@ -66,7 +66,6 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 
 | Category | Feature | Default | Scope |
 | --- | --- | --- | --- |
-| Tweaks | Folder Clearing | Off | World |
 | Tweaks | Disguise Unreachable Links | Off | World |
 
 | Tweaks | Batch Select | Off | Client |
@@ -86,13 +85,6 @@ Player delivery uses Foundry v14's `Journal.show` API with the selected recipien
 ### Better Thumbnails Display
 
 Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
-
-
-### Folder Clearing
-
-Right-click a folder in a Foundry sidebar directory and choose **Clear Folder Contents**. The action is available only to the GM and asks for confirmation before deleting any documents. It deletes only documents assigned directly to the selected folder; the folder itself and all nested folders are preserved, including their contents. Empty folders show an informational message, and compendium folders are ignored.
-
-The operation uses the folder's Foundry v14 `documentCollection` and `documentClass.deleteDocuments` APIs. It re-checks which selected documents still belong to the folder after confirmation so a document moved elsewhere while the dialog was open is not deleted.
 
 ### Disguise Unreachable Links
 
