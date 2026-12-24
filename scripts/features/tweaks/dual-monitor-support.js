@@ -156,9 +156,9 @@ export const dualMonitorSupport = Object.freeze({
       const previousPosition = this.position;
       const side = readPreferredSide();
       const SettingsConfig = foundry.applications?.settings?.SettingsConfig;
-      const isSettingsConfig = typeof SettingsConfig === "function"
-        ? this instanceof SettingsConfig
-        : this?.id === "settings-config";
+      const isSettingsConfig = (
+        typeof SettingsConfig === "function" && this instanceof SettingsConfig
+      ) || this?.id === "settings-config";
 
       const shouldAutoPosition = shouldAutoPositionApplication({
         options,
