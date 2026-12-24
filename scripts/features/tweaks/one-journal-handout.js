@@ -331,17 +331,35 @@ export async function shareJournalPage({
   }
 
   let sourceDeleted = false;
+  let sourceCleanupError = null;
   if (sharingMode === "archive" || sharingMode === "delete") {
-    await sourceJournal.deleteEmbeddedDocuments("JournalEntryPage", [sourcePage.id]);
-    sourceDeleted = true;
+    try {
+      await sourceJournal.deleteEmbeddedDocuments("JournalEntryPage", [sourcePage.id]);
+      sourceDeleted = true;
+    } catch (error) {
+      // Delivery already succeeded. Keep reporting it as shared, but expose the
+      // cleanup failure so the GM knows the original is still in the source Journal.
+      sourceCleanupError = error;
+    }
   }
 
-  if (openForGM) await openPageForGM(playersJournal, sharedPage.id);
+  let gmOpenError = null;
+  if (openForGM) {
+    try {
+      await openPageForGM(playersJournal, sharedPage.id);
+    } catch (error) {
+      // A GM-only navigation failure must not turn a successful player handout
+      // into a false "sharing failed" message.
+      gmOpenError = error;
+    }
+  }
 
   return {
     page: sharedPage,
     alreadyShared: !createdSharedPage,
     sourceDeleted,
+    sourceCleanupError,
+    gmOpenError,
     archived: sharingMode === "archive"
   };
 }
@@ -423,6 +441,20 @@ async function handleShareAction(sheet, logger) {
         ? "This handout was already shared; the existing page was opened."
         : "Journal page shared with players."
     ));
+    if (result.sourceCleanupError) {
+      logger?.warn?.("The handout was delivered, but the original Journal page could not be removed.", result.sourceCleanupError);
+      ui.notifications.warn(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.SourceCleanupFailed",
+        "The handout was shared, but the original page could not be archived or deleted."
+      ));
+    }
+    if (result.gmOpenError) {
+      logger?.warn?.("The handout was delivered, but its GM view could not be opened.", result.gmOpenError);
+      ui.notifications.warn(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.GMOpenFailed",
+        "The handout was shared, but could not be opened in the GM's Journal window."
+      ));
+    }
   } catch (error) {
     logger?.error?.("Could not share the current Journal page.", error);
     notifyError(error);

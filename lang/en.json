@@ -171,7 +171,9 @@
         "MissingArchiveJournal": "Choose an archive Journal before using the Archive sharing mode.",
         "MissingSourcePage": "The current Journal page could not be identified.",
         "ShareFailed": "The page could not be shared. Check permissions and settings.",
-        "NoEligiblePlayers": "No selected players have permission to view the players Journal."
+        "NoEligiblePlayers": "No selected players have permission to view the players Journal.",
+        "SourceCleanupFailed": "The handout was shared, but the original page could not be archived or deleted.",
+        "GMOpenFailed": "The handout was shared, but could not be opened in the GM's Journal window."
       }
     },
     "DualMonitorSupport": {

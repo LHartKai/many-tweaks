@@ -277,6 +277,47 @@ describe("One Journal Handout — sharing lifecycle", () => {
     assert.deepEqual(events, ["show", "deleted:1"]);
   });
 
+  it("reports a delivered handout separately when source deletion fails", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    source.deleteEmbeddedDocuments = async () => { throw new Error("delete denied"); };
+    const players = createJournal("players");
+
+    const result = await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      sharingMode: "delete",
+      showPage: async () => true
+    });
+
+    assert.equal(result.sourceDeleted, false);
+    assert.match(result.sourceCleanupError.message, /delete denied/);
+    assert.equal(players.pages.length, 1);
+    assert.equal(source.pages.includes(sourcePage), true);
+  });
+
+  it("does not treat a GM page-opening failure as a failed player share", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+
+    const result = await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      sharingMode: "delete",
+      showPage: async () => true,
+      openForGM: true,
+      openPageForGM: async () => { throw new Error("GM sheet unavailable"); }
+    });
+
+    assert.equal(result.sourceDeleted, true);
+    assert.match(result.gmOpenError.message, /GM sheet unavailable/);
+    assert.equal(players.pages.length, 1);
+    assert.deepEqual(source.deletedIds, ["page-a"]);
+  });
+
   it("creates an archive copy and a players copy before deleting the source", async () => {
     const sourcePage = createPage("page-a");
     const source = createJournal("source", [sourcePage]);
