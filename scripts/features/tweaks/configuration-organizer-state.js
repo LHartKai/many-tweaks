@@ -18,14 +18,21 @@ function normalizeModuleIds(values, reservedIds, assignedIds = new Set()) {
   return result;
 }
 
+function createFolderCollator(locale) {
+  return new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
+}
+
 /**
  * Normalize the client-side folder layout while preserving assignments for
  * temporarily inactive modules. Core and the active game system are reserved
  * categories and can never be placed in a user folder.
  *
+ * Alphabetical order is the default for both the folder list and the modules
+ * inside each folder. Manual order is opt-in.
+ *
  * @param {unknown} value
  * @param {Iterable<string>} [fixedCategoryIds]
- * @returns {{version: number, folders: Array<{id: string, name: string, modules: string[], collapsed: boolean, sortMode: "manual"|"alphabetical"}>, unorganized: string[]}}
+ * @returns {object}
  */
 export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = []) {
   const reservedIds = new Set(RESERVED_CATEGORY_IDS);
@@ -52,7 +59,7 @@ export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = 
       name,
       modules,
       collapsed: rawFolder.collapsed === true,
-      sortMode: rawFolder.sortMode === "alphabetical" ? "alphabetical" : "manual"
+      sortMode: rawFolder.sortMode === "manual" ? "manual" : "alphabetical"
     });
   }
 
@@ -60,9 +67,78 @@ export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = 
 
   return {
     version: 1,
+    folderOrderMode: source.folderOrderMode === "manual" ? "manual" : "alphabetical",
     folders,
     unorganized
   };
+}
+
+/**
+ * Return folders in the order that should currently be displayed.
+ *
+ * @param {object} layout
+ * @param {string} [locale]
+ */
+export function getOrderedConfigurationFolders(layout, locale = undefined) {
+  const normalized = normalizeConfigurationOrganizerLayout(layout);
+  const folders = [...normalized.folders];
+  if (normalized.folderOrderMode === "alphabetical") {
+    const collator = createFolderCollator(locale);
+    folders.sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
+  }
+  return folders.map((folder, index) => ({ ...folder, position: index + 1 }));
+}
+
+/**
+ * Change a folder's position. The edited folder claims the requested position;
+ * other folders shift to make room. The most recently edited folder therefore
+ * wins when multiple folders are assigned the same number.
+ *
+ * @param {object} layout
+ * @param {string} folderId
+ * @param {number} position
+ * @param {string} [locale]
+ */
+export function reorderConfigurationFolder(layout, folderId, position, locale = undefined) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  const id = normalizeId(folderId);
+  const ordered = getOrderedConfigurationFolders(next, locale).map(({ position: _position, ...folder }) => folder);
+  const currentIndex = ordered.findIndex((folder) => folder.id === id);
+  if (currentIndex < 0) return next;
+
+  const requestedPosition = Number(position);
+  if (!Number.isFinite(requestedPosition)) return next;
+
+  const targetIndex = Math.min(
+    Math.max(Math.trunc(requestedPosition) - 1, 0),
+    Math.max(ordered.length - 1, 0)
+  );
+  const [folder] = ordered.splice(currentIndex, 1);
+  ordered.splice(targetIndex, 0, folder);
+
+  next.folderOrderMode = "manual";
+  next.folders = ordered;
+  return next;
+}
+
+/**
+ * Switch the folder-list ordering mode. Switching to manual preserves the
+ * currently visible order, so alphabetical order becomes the starting manual
+ * sequence. Switching to alphabetical leaves the saved manual sequence intact.
+ *
+ * @param {object} layout
+ * @param {"manual"|"alphabetical"} mode
+ * @param {string} [locale]
+ */
+export function setConfigurationFolderOrderMode(layout, mode, locale = undefined) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  const requestedMode = mode === "manual" ? "manual" : "alphabetical";
+  if (requestedMode === "manual" && next.folderOrderMode !== "manual") {
+    next.folders = getOrderedConfigurationFolders(next, locale)
+      .map(({ position: _position, ...folder }) => folder);
+  }
+  next.folderOrderMode = requestedMode;
+  return next;
 }
 
 /**
@@ -122,6 +198,7 @@ export function moveConfigurationModule(
  * @param {Array<{id: string, name: string}>} availableModules
  * @param {object} layout
  * @param {Iterable<string>} [fixedCategoryIds]
+ * @param {string} [locale]
  */
 export function buildConfigurationOrganizerGroups(
   availableModules,
@@ -136,12 +213,12 @@ export function buildConfigurationOrganizerGroups(
   const byId = new Map(available.map((module) => [module.id, module]));
   const assigned = new Set();
 
-  const folders = normalized.folders.map((folder) => {
+  const folders = getOrderedConfigurationFolders(normalized, locale).map((folder) => {
     const modules = folder.modules
       .map((id) => byId.get(id))
       .filter(Boolean);
     if (folder.sortMode === "alphabetical") {
-      const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
+      const collator = createFolderCollator(locale);
       modules.sort((a, b) => {
         const byName = collator.compare(String(a.name ?? a.id), String(b.name ?? b.id));
         return byName || a.id.localeCompare(b.id);
@@ -153,6 +230,7 @@ export function buildConfigurationOrganizerGroups(
       name: folder.name,
       collapsed: folder.collapsed,
       sortMode: folder.sortMode,
+      position: folder.position,
       modules
     };
   });
@@ -172,7 +250,7 @@ export function buildConfigurationOrganizerGroups(
     }
   }
 
-  return { folders, unorganized };
+  return { folders, unorganized, folderOrderMode: normalized.folderOrderMode };
 }
 
 /**
@@ -189,9 +267,8 @@ export function setConfigurationFolderCollapsed(layout, folderId, collapsed) {
   return next;
 }
 
-
 /**
- * Change a folder's ordering mode without changing its membership.
+ * Change the ordering mode for modules inside one folder.
  *
  * @param {object} layout
  * @param {string} folderId
@@ -200,6 +277,6 @@ export function setConfigurationFolderCollapsed(layout, folderId, collapsed) {
 export function setConfigurationFolderSortMode(layout, folderId, sortMode) {
   const next = normalizeConfigurationOrganizerLayout(layout);
   const folder = next.folders.find((candidate) => candidate.id === folderId);
-  if (folder) folder.sortMode = sortMode === "alphabetical" ? "alphabetical" : "manual";
+  if (folder) folder.sortMode = sortMode === "manual" ? "manual" : "alphabetical";
   return next;
 }
