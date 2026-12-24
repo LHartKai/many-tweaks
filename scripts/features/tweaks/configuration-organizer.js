@@ -18,6 +18,12 @@ let activeFeature = false;
 let organizerWindow = null;
 const navigationStates = new WeakMap();
 const trackedNavigationStates = new Set();
+const organizerActionApplications = new Set();
+
+function organizerFrameAction(event) {
+  event?.preventDefault?.();
+  return openOrganizer(this);
+}
 
 function localize(key, fallback) {
   const value = game.i18n?.localize?.(key);
@@ -73,10 +79,8 @@ function registerOrganizerFrameAction(application) {
   if (!actions || typeof actions !== "object" || actions[HEADER_ACTION]) return;
 
   try {
-    actions[HEADER_ACTION] = function (event) {
-      event?.preventDefault?.();
-      return openOrganizer(this);
-    };
+    actions[HEADER_ACTION] = organizerFrameAction;
+    organizerActionApplications.add(application);
   } catch (error) {
     console.warn("[Many Tweaks] Could not register the Configuration Organizer ApplicationV2 action.", error);
   }
@@ -780,6 +784,14 @@ export const configurationOrganizer = Object.freeze({
       Hooks.off("renderApplicationV2", renderHookId);
       organizerWindow?.close?.();
       organizerWindow = null;
+
+      for (const application of organizerActionApplications) {
+        const actions = application?.options?.actions;
+        if (actions?.[HEADER_ACTION] === organizerFrameAction) {
+          delete actions[HEADER_ACTION];
+        }
+      }
+      organizerActionApplications.clear();
 
       for (const record of trackedNavigationStates) {
         const { nav, state } = record;
