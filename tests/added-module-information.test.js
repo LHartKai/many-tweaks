@@ -397,6 +397,27 @@ describe("Added Module Information — feature lifecycle", () => {
     assert.equal(source.row.querySelector(".many-tweaks-module-info-requires"), null);
   });
 
+  it("unwraps a legacy jQuery element when the ModuleManagement render hook fires", () => {
+    const cleanup = addedModuleInformation.enable();
+    const document = new FakeDocument();
+    const root = document.createElement("section");
+    const source = makePackage(document, "alpha");
+    root.appendChild(source.row);
+    globalThis.game = {
+      modules: [{
+        id: "alpha",
+        relationships: { requires: [{ id: "missing" }] }
+      }]
+    };
+    const application = new moduleManagerClass();
+    application.element = { 0: root, get: (index) => index === 0 ? root : null };
+
+    hookCallbacks.get("renderModuleManagement")(application, application.element);
+    assert.ok(source.row.querySelector(".many-tweaks-module-info-requires"));
+    cleanup();
+    assert.equal(source.row.querySelector(".many-tweaks-module-info-requires"), null);
+  });
+
   it("refreshes metadata when the same root element is rendered again", () => {
     const cleanup = addedModuleInformation.enable();
     const document = new FakeDocument();

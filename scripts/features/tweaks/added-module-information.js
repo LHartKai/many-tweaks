@@ -422,7 +422,7 @@ export const addedModuleInformation = Object.freeze({
 
     const render = (application, element) => {
       if (!isModuleManagementApplication(application)) return;
-      const root = element?.querySelectorAll ? element : application?.element;
+      const root = getApplicationElement({ element }) ?? getApplicationElement(application);
       if (!root) return;
       const previous = decoratedApplications.get(application);
       // ApplicationV2 may reuse its root while replacing the rendered part.
