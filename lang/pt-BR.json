@@ -227,7 +227,11 @@
       "SortMode": "Ordem",
       "SortManual": "Manual",
       "SortAlphabetical": "Alfabética",
-      "OpenFailed": "Não foi possível abrir o Organizador de Configurações. Consulte o console para mais detalhes."
+      "OpenFailed": "Não foi possível abrir o Organizador de Configurações. Consulte o console para mais detalhes.",
+      "FolderOrderMode": "Ordem das pastas",
+      "FolderOrderAlphabetical": "Alfabética",
+      "FolderOrderManual": "Manual",
+      "FolderPosition": "Posição"
     }
   }
 }
