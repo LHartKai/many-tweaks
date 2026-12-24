@@ -200,16 +200,17 @@ describe("Actor portrait framing — additional interface surfaces", () => {
     assert.equal(tokenImage.style.getPropertyValue("transform"), "");
   });
 
-  it("applies framing to a Combat Tracker custom thumbnail only when it explicitly uses actor.img", () => {
+  it("applies the Actor framing to the Combat Tracker's default token-fallback thumbnail", () => {
     const actor = {
       ...actors.get("actor-a"),
       prototypeToken: { texture: { src: "tokens/prototype.webp" } }
     };
-    const image = createImage(actor.img);
+    const image = createImage("tokens/scene-token.webp");
     const combatant = {
       id: "combatant-a",
       actor,
-      _source: { img: actor.img },
+      actorId: actor.id,
+      _source: {},
       token: { texture: { src: "tokens/scene-token.webp" } }
     };
     const row = {
@@ -218,6 +219,9 @@ describe("Actor portrait framing — additional interface surfaces", () => {
       querySelectorAll(selector) { return selector === "img" ? [image] : []; }
     };
     const combat = { combatants: new Map([["combatant-a", combatant]]) };
+    const originalTokenSource = combatant.token.texture.src;
+    const originalPrototypeSource = actor.prototypeToken.texture.src;
+
     assert.equal(applyPortraitAdjustmentsToCombatTracker(
       { querySelectorAll: () => [row] },
       { contents: [combat] },
@@ -225,9 +229,11 @@ describe("Actor portrait framing — additional interface surfaces", () => {
       new Map()
     ), 1);
     assert.equal(image.style.getPropertyValue("transform"), "scale(1.6)");
+    assert.equal(combatant.token.texture.src, originalTokenSource);
+    assert.equal(actor.prototypeToken.texture.src, originalPrototypeSource);
   });
 
-  it("never applies framing when the combat image is also the Prototype Token texture", () => {
+  it("applies framing to the Combat Tracker thumbnail even when it shares the Prototype Token source", () => {
     const actor = {
       ...actors.get("actor-a"),
       img: "portraits/prototype-shared.webp",
@@ -237,8 +243,8 @@ describe("Actor portrait framing — additional interface surfaces", () => {
     const combatant = {
       id: "combatant-a",
       actor,
-      _source: { img: actor.img },
-      token: { texture: { src: "tokens/scene-token.webp" } }
+      _source: {},
+      token: { texture: { src: actor.prototypeToken.texture.src } }
     };
     const row = {
       dataset: { combatantId: "combatant-a" },
@@ -246,13 +252,15 @@ describe("Actor portrait framing — additional interface surfaces", () => {
       querySelectorAll(selector) { return selector === "img" ? [image] : []; }
     };
     const combat = { combatants: new Map([["combatant-a", combatant]]) };
+
     assert.equal(applyPortraitAdjustmentsToCombatTracker(
       { querySelectorAll: () => [row] },
       { contents: [combat] },
       { "actor-a": { zoom: 1.9, x: 5, y: 95 } },
       new Map()
-    ), 0);
-    assert.equal(image.style.getPropertyValue("transform"), "");
+    ), 1);
+    assert.equal(image.style.getPropertyValue("transform"), "scale(1.9)");
+    assert.equal(actor.prototypeToken.texture.src, "portraits/prototype-shared.webp");
   });
 
   it("skips matching Actor images when they are inside an Actor sheet", () => {

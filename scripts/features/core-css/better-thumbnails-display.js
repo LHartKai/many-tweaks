@@ -258,26 +258,24 @@ export function applyPortraitAdjustmentsToCombatTracker(root, combats, settings,
   for (const row of getElementsIncludingRoot(root, ".combatant[data-combatant-id]")) {
     const combatantId = row.dataset?.combatantId ?? row.getAttribute?.("data-combatant-id");
     const combatant = combatantId ? findCombatant(combats, combatantId) : null;
-    const actor = combatant?.actor;
+    const actorId = combatant?.actor?.id ?? combatant?.actorId
+      ?? row.dataset?.actorId ?? row.getAttribute?.("data-actor-id");
+    const actor = combatant?.actor ?? (actorId ? game.actors?.get?.(actorId) : null);
     if (!actor?.id) continue;
 
-    // The Combat Tracker normally displays the placed Token's thumbnail. Only an
-    // explicitly configured Combatant image which is the Actor portrait inherits
-    // this framing; the placed Token and Prototype Token images remain untouched.
-    const explicitImage = getExplicitCombatantImage(combatant);
-    if (!explicitImage || normalizeImageSource(explicitImage) !== normalizeImageSource(actor.img)) continue;
-
-    const tokenSources = getTokenImageSources(combatant, actor);
+    // The Combat Tracker is an interface surface: frame the thumbnail belonging
+    // to this Combatant row, regardless of whether Foundry resolved it from a
+    // custom Combatant image or its token fallback. This changes only the rendered
+    // tracker element; it never writes to the Token or Prototype Token document.
     const images = [...(row.querySelectorAll?.("img") ?? [])];
-    for (const image of images) {
-      if (isExcludedPortraitSurface(image) || !imageMatchesActorPortrait(image, actor)) continue;
-      if (tokenSources.some((source) => getImageSourceValues(image)
-        .some((imageSource) => normalizeImageSource(imageSource) === normalizeImageSource(source)))) continue;
+    const image = images.find((candidate) =>
+      candidate.matches?.(".token-image, .token-portrait, .combatant-portrait")
+    ) ?? images[0];
+    if (!image || isExcludedPortraitSurface(image)) continue;
 
-      const adjustment = getPortraitAdjustment(settings, actor.id);
-      applyPortraitAdjustmentToImage(image, adjustment, snapshots);
-      if (adjustment.zoom !== 1 || adjustment.x !== 50 || adjustment.y !== 50) applied += 1;
-    }
+    const adjustment = getPortraitAdjustment(settings, actor.id);
+    applyPortraitAdjustmentToImage(image, adjustment, snapshots);
+    if (adjustment.zoom !== 1 || adjustment.x !== 50 || adjustment.y !== 50) applied += 1;
   }
   return applied;
 }
