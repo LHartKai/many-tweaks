@@ -519,3 +519,79 @@
     justify-content: flex-end;
   }
 }
+
+
+/* Controls Configuration — keep folder headers close to the native category tabs. */
+.many-tweaks-configuration-folder-header--controls {
+  margin: 0.2rem 0.25rem;
+  padding: 0.38rem 0.45rem;
+  border: 0;
+  border-inline-start: 2px solid var(--color-border-light-primary);
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  font-weight: 600;
+}
+
+.many-tweaks-configuration-folder-header--controls:hover {
+  border-color: var(--color-border-highlight);
+  background: transparent !important;
+  color: var(--color-text-primary);
+}
+
+/* Module Management — lightweight, transparent section labels in the native package list. */
+.many-tweaks-module-management-organizer #module-list > .many-tweaks-module-management-folder-header {
+  display: block;
+  list-style: none;
+  margin: 0.55rem 0 0.2rem;
+  padding: 0.42rem 0.65rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-light-primary);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-12);
+  font-weight: 650;
+}
+
+.many-tweaks-module-management-organizer #module-list > .many-tweaks-module-management-folder-header:first-child {
+  margin-top: 0.15rem;
+}
+
+.many-tweaks-module-management-organizer .many-tweaks-module-management-folder-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.many-tweaks-module-management-organizer .many-tweaks-module-management-folder-toggle:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--color-text-primary);
+}
+
+.many-tweaks-module-management-organizer .many-tweaks-module-management-folder-toggle i:first-child {
+  width: 0.7rem;
+  color: var(--color-text-secondary);
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.many-tweaks-module-management-organizer .many-tweaks-module-management-folder-toggle i:nth-child(2) {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.many-tweaks-module-management-organizer #module-list > .many-tweaks-module-management-collapsed {
+  display: none !important;
+}
