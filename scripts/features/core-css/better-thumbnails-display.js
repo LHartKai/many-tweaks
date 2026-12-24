@@ -189,11 +189,11 @@ function getActorForChatPortrait(image, actors) {
 
   const caption = image.closest?.("figure")?.querySelector?.("figcaption")?.textContent?.trim();
   const label = caption || image.getAttribute?.("alt")?.trim() || image.getAttribute?.("title")?.trim();
-  if (label) {
-    const named = matches.find((actor) => actor.name === label);
-    if (named) return named;
-  }
-  return matches[0];
+  // Several Actors may intentionally share the same portrait asset. Without
+  // a matching caption/alt/title there is no reliable way to pick their
+  // individual framing, so leave the image untouched rather than guessing.
+  if (!label) return null;
+  return matches.find((actor) => actor.name === label) ?? null;
 }
 
 function imageMatchesAnyActor(image, actors) {
