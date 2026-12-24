@@ -142,6 +142,10 @@
         "Format": "Format",
         "Font": "Font",
         "FontSize": "Font Size"
+      },
+      "ConfigurationOrganizer": {
+        "Name": "Configuration Organizer",
+        "Hint": "Creates custom folders to visually group module categories in Foundry's native Game Settings window."
       }
     },
     "OneJournalHandout": {
@@ -205,6 +209,21 @@
         "Left": "Left",
         "Right": "Right"
       }
+    },
+    "ConfigurationOrganizer": {
+      "SettingName": "Configuration Organizer layout",
+      "SettingHint": "Stores the personal organization of module categories.",
+      "Title": "Configuration Organizer",
+      "Description": "Create folders and arrange active module categories in the Foundry Game Settings sidebar.",
+      "OpenManager": "Organize settings folders",
+      "FolderNamePlaceholder": "Folder name",
+      "CreateFolder": "Create folder",
+      "Unorganized": "Unorganized modules",
+      "EmptyFolder": "Drop modules here",
+      "NoModules": "No active module categories were found.",
+      "DeleteFolder": "Delete folder",
+      "DragHint": "Drag module categories into folders. Core and the active game system cannot be moved.",
+      "SaveFailed": "Could not save the folder organization."
     }
   }
 }
