@@ -99,11 +99,11 @@
         "FolderNotFound": "Could not identify the selected folder."
       },
       "BetterThumbnailsDisplay": {
-        "Name": "Actor Sidebar Portraits",
-        "Hint": "Adjust an Actor portrait's zoom and focal position in the Foundry Sidebar using its context menu. The original image and Foundry's native thumbnail behavior remain unchanged.",
+        "Name": "Actor Portrait Framing",
+        "Hint": "Adjust each Actor portrait's zoom and framing in the Sidebar and other interface areas that reuse actor.img. Actor sheets and token images remain untouched.",
         "ContextMenuLabel": "Adjust Sidebar portrait…",
         "PortraitEditorTitle": "Adjust Sidebar Portrait",
-        "PortraitEditorHint": "Adjust how this Actor's image is framed in the Foundry Sidebar. This does not change the original image.",
+        "PortraitEditorHint": "Adjust how this Actor portrait appears in the Sidebar and other interface areas that reuse the Actor image. The Actor sheet, Prototype Token, and token images are not changed.",
         "Zoom": "Zoom",
         "HorizontalPosition": "Horizontal position",
         "VerticalPosition": "Vertical position",
@@ -112,7 +112,7 @@
         "SaveFailed": "The Actor portrait adjustment could not be saved.",
         "Settings": {
           "PortraitAdjustments": "Actor Sidebar portrait adjustments",
-          "PortraitAdjustmentsHint": "Personal zoom and focal-position settings for each Actor's Sidebar thumbnail."
+          "PortraitAdjustmentsHint": "Personal settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Actor sheets and token images are excluded."
         }
       },
       "BetterFolderStructure": {

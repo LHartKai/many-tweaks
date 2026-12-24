@@ -99,11 +99,11 @@
         "FolderNotFound": "Não foi possível identificar a pasta selecionada."
       },
       "BetterThumbnailsDisplay": {
-        "Name": "Retratos de Atores na Sidebar",
-        "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar do Foundry pelo menu contextual. A imagem original e o comportamento nativo das miniaturas são preservados.",
+        "Name": "Enquadramento de Retratos de Atores",
+        "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar e em outras áreas de interface que reutilizam actor.img. A ficha e as imagens de tokens permanecem intactas.",
         "ContextMenuLabel": "Ajustar retrato na Sidebar…",
         "PortraitEditorTitle": "Ajustar retrato na Sidebar",
-        "PortraitEditorHint": "Ajuste como a imagem deste Ator aparece na Sidebar do Foundry. A imagem original não será alterada.",
+        "PortraitEditorHint": "Ajuste como o retrato deste Ator aparece na Sidebar e em outras áreas de interface que reutilizam a imagem do Ator. A ficha, o Prototype Token e as imagens dos tokens não serão alterados.",
         "Zoom": "Zoom",
         "HorizontalPosition": "Posição horizontal",
         "VerticalPosition": "Posição vertical",
@@ -112,7 +112,7 @@
         "SaveFailed": "Não foi possível salvar o ajuste do retrato.",
         "Settings": {
           "PortraitAdjustments": "Ajustes de retrato na Sidebar",
-          "PortraitAdjustmentsHint": "Configurações pessoais de zoom e posição focal das miniaturas dos Atores na Sidebar."
+          "PortraitAdjustmentsHint": "Preferências pessoais aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Não afetam a ficha nem imagens de tokens."
         }
       },
       "BetterFolderStructure": {

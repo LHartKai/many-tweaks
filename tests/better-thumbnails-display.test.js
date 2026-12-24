@@ -227,17 +227,18 @@ describe("Actor portrait framing — additional interface surfaces", () => {
     assert.equal(image.style.getPropertyValue("transform"), "scale(1.6)");
   });
 
-  it("never applies framing to a combat thumbnail that uses the prototype-token image", () => {
+  it("never applies framing when the combat image is also the Prototype Token texture", () => {
     const actor = {
       ...actors.get("actor-a"),
-      prototypeToken: { texture: { src: "tokens/prototype.webp" } }
+      img: "portraits/prototype-shared.webp",
+      prototypeToken: { texture: { src: "portraits/prototype-shared.webp" } }
     };
-    const image = createImage("tokens/prototype.webp");
+    const image = createImage(actor.img);
     const combatant = {
       id: "combatant-a",
       actor,
-      _source: { img: "tokens/prototype.webp" },
-      token: { texture: { src: "tokens/prototype.webp" } }
+      _source: { img: actor.img },
+      token: { texture: { src: "tokens/scene-token.webp" } }
     };
     const row = {
       dataset: { combatantId: "combatant-a" },
@@ -249,6 +250,20 @@ describe("Actor portrait framing — additional interface surfaces", () => {
       { querySelectorAll: () => [row] },
       { contents: [combat] },
       { "actor-a": { zoom: 1.9, x: 5, y: 95 } },
+      new Map()
+    ), 0);
+    assert.equal(image.style.getPropertyValue("transform"), "");
+  });
+
+  it("skips matching Actor images when they are inside an Actor sheet", () => {
+    const image = createImage(actors.get("actor-a").img);
+    image.closest = (selector) => selector.includes(".actor-sheet") ? {} : null;
+    const message = { querySelectorAll: () => [image] };
+    const root = { querySelectorAll: () => [message] };
+    assert.equal(applyPortraitAdjustmentsToChat(
+      root,
+      game.actors,
+      { "actor-a": { zoom: 2, x: 5, y: 95 } },
       new Map()
     ), 0);
     assert.equal(image.style.getPropertyValue("transform"), "");
@@ -288,9 +303,35 @@ describe("Actor Sidebar Portrait Adjustment — v14 context menu and dialog", ()
     assert.equal(items.length, 1);
     assert.equal(items[0].action, "many-tweaks-adjust-actor-portrait");
     assert.equal(typeof items[0].onClick, "function");
+    assert.equal(hooks.has("renderChatMessageHTML"), true);
+    assert.equal(hooks.has("renderCombatTracker"), true);
     cleanup();
     assert.equal(hooks.has("getActorContextOptions"), false);
+    assert.equal(hooks.has("renderChatMessageHTML"), false);
+    assert.equal(hooks.has("renderCombatTracker"), false);
   });
+  it("applies saved framing from renderChatMessageHTML and cleans up its hook", () => {
+    const actor = actors.get("actor-a");
+    const image = createImage(actor.img);
+    const messageHtml = {
+      isConnected: false,
+      matches(selector) { return selector === ".chat-message"; },
+      querySelectorAll(selector) { return selector === "img" ? [image] : []; }
+    };
+    const previousGet = game.settings.get;
+    game.settings.get = (_moduleId, key) => key === "actor-sidebar-portrait-adjustments"
+      ? { "actor-a": { zoom: 1.75, x: 24, y: 66 } }
+      : {};
+    const cleanup = betterThumbnailsDisplay.enable();
+    assert.equal(typeof hooks.get("renderChatMessageHTML"), "function");
+    hooks.get("renderChatMessageHTML")({}, messageHtml);
+    assert.equal(image.style.getPropertyValue("transform"), "scale(1.75)");
+    assert.equal(image.style.getPropertyValue("object-position"), "24% 66%");
+    cleanup();
+    game.settings.get = previousGet;
+    assert.equal(image.style.getPropertyValue("transform"), "");
+  });
+
   it("uses DialogV2 and returns normalized values", async () => {
     let options;
     const result = await promptPortraitAdjustment({ name: "Hero", img: "hero.webp" }, {

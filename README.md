@@ -99,7 +99,7 @@ The feature measures the viewport belonging to the application's own document. T
 
 ### Better Thumbnails Display
 
-Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's thumbnail zoom and horizontal/vertical focal position. The adjustment is stored as a per-user client preference, affects only the Actor's Sidebar portrait, and leaves the source image, token art, and Foundry's native image-fit behavior unchanged. The preview updates live while editing; there are no filters or decorative overlays.
+Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It can also apply to a Combat Tracker thumbnail when that Combatant has an explicit custom image set to the Actor portrait. Scene-token and Prototype Token images are never treated as Actor portraits, and the Actor sheet's main image is excluded. The source image and all Actor/Token data remain unchanged; only rendered UI images receive inline presentation styles.
 
 ### Better Folder Structure
 
