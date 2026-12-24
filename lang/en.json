@@ -227,7 +227,11 @@
       "SortMode": "Order",
       "SortManual": "Manual",
       "SortAlphabetical": "Alphabetical",
-      "OpenFailed": "Could not open the Configuration Organizer. Check the console for details."
+      "OpenFailed": "Could not open the Configuration Organizer. Check the console for details.",
+      "FolderOrderMode": "Folder order",
+      "FolderOrderAlphabetical": "Alphabetical",
+      "FolderOrderManual": "Manual",
+      "FolderPosition": "Position"
     }
   }
 }
