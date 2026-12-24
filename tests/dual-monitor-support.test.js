@@ -326,6 +326,52 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
     cleanup();
   });
 
+  it("restores native centering when the side preference is changed to none on an expanded workspace", () => {
+    preferredSide = "right";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new SettingsConfig({ width: 780, viewportWidth: 3840 });
+    application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 3840 });
+
+    application.setPosition({});
+    assert.equal(application.position.left, 2490);
+
+    preferredSide = "none";
+    application.setPosition({ left: application.position.left });
+
+    assert.equal(application.position.left, 1530);
+    cleanup();
+  });
+
+  it("restores a cached SettingsConfig to native centering when Dual Monitor Support is disabled", () => {
+    preferredSide = "right";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new SettingsConfig({ width: 780, viewportWidth: 3840 });
+    application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 3840 });
+
+    application.setPosition({});
+    assert.equal(application.position.left, 2490);
+
+    cleanup();
+
+    assert.equal(application.position.left, 1530);
+    assert.equal(application.element.style.left, "1530px");
+  });
+
+  it("clears the cached SettingsConfig coordinate when disabled after its window has closed", () => {
+    preferredSide = "left";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new SettingsConfig({ width: 780, viewportWidth: 3840 });
+    application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 3840 });
+
+    application.setPosition({});
+    assert.equal(application.position.left, 570);
+
+    application.element = null;
+    cleanup();
+
+    assert.equal(application.position.left, undefined);
+  });
+
   it("restores native centering when the multi-screen workspace is no longer expanded", () => {
     preferredSide = "right";
     const cleanup = featureApi.dualMonitorSupport.enable();
