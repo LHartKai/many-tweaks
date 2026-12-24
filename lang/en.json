@@ -137,7 +137,8 @@
         "Name": "Custom Fonts",
         "Hint": "Lets the GM add local font files through Foundry's native font manager and expose fonts marked for the Text Editor to everyone in the world.",
         "ManageFonts": "Manage fonts…",
-        "FontManagerUnavailable": "The Foundry font manager is not available in this version."
+        "FontManagerUnavailable": "The Foundry font manager is not available in this version.",
+        "SettingsMenuHint": "Opens Foundry's native font manager. New or changed fonts are loaded into the current session without restarting Foundry."
       },
       "TextEditorLayout": {
         "Name": "Text Editor Layout",
@@ -172,7 +173,13 @@
         "Players": "Players",
         "SaveBlacklist": "Save exclusions",
         "AllJournals": "All Journals",
-        "SelectJournal": "Select a Journal"
+        "SelectJournal": "Select a Journal",
+        "MenuName": "One Journal Handout Settings",
+        "MenuLabel": "Configure page sharing",
+        "MenuHint": "Configure source and destination Journals, original-page handling, GM opening, and excluded players in one window.",
+        "SaveSettings": "Save settings",
+        "Saved": "One Journal Handout settings saved.",
+        "SaveFailed": "Could not save One Journal Handout settings."
       },
       "Messages": {
         "Shared": "Page shared with players.",
@@ -199,4 +206,4 @@
       }
     }
   }
-}
+}\n

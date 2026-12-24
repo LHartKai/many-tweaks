@@ -1,89 +1,111 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import {
-  addFontManagerEntry,
-  customFonts,
-  openNativeFontConfig
+  getNativeFontConfig,
+  loadChangedFontDefinitions,
+  registerCustomFontsRuntime,
+  registerCustomFontsSettingsMenu
 } from "../scripts/features/text-editor/custom-fonts.js";
 
-let hookCallbacks;
-let renderCount;
+let hooks;
+let definitions;
+let menuRegistration;
+let loadedFonts;
 
 before(() => {
-  hookCallbacks = new Map();
-  renderCount = 0;
+  hooks = new Map();
+  definitions = {};
+  menuRegistration = null;
+  loadedFonts = [];
+  class FontConfig {
+    static SETTING = "fonts";
+    static async loadFont(family, definition) {
+      loadedFonts.push([family, definition]);
+      return true;
+    }
+  }
+  globalThis.foundry = { applications: { settings: { menus: { FontConfig } } } };
   globalThis.game = {
-    user: { isGM: true },
-    i18n: { localize: (key) => key }
+    i18n: { localize: (key) => key },
+    settings: {
+      registerMenu(...args) { menuRegistration = args; },
+      get(namespace, key) {
+        assert.equal(namespace, "core");
+        assert.equal(key, "fonts");
+        return definitions;
+      }
+    }
   };
   globalThis.Hooks = {
-    on(name, callback) { hookCallbacks.set(name, callback); return name; },
-    off(name) { hookCallbacks.delete(name); }
-  };
-  globalThis.foundry = {
-    applications: {
-      settings: {
-        menus: {
-          FontConfig: class FontConfig {
-            render(options) {
-            assert.deepEqual(options, { force: true });
-            renderCount += 1;
-          }
-          }
-        }
-      }
+    on(name, callback) { hooks.set(name, callback); return callback; },
+    off(name, callback) {
+      if (hooks.get(name) === callback) hooks.delete(name);
     }
   };
 });
 
-describe("Custom Fonts — native font manager", () => {
-  it("adds a single GM-only action to the editor font dropdown", () => {
-    const config = { fonts: { title: "Font", cssClass: "fonts", entries: [] } };
-    assert.equal(addFontManagerEntry(config, { isGM: true }), true);
-    assert.equal(addFontManagerEntry(config, { isGM: true }), false);
-    assert.equal(config.fonts.entries.length, 1);
-    assert.equal(config.fonts.entries[0].action, "many-tweaks-manage-custom-fonts");
-    assert.equal(config.fonts.entries[0].group, 1);
-    config.fonts.entries[0].cmd();
-    assert.equal(renderCount, 1);
+describe("Custom Fonts — module settings menu", () => {
+  it("registers the native FontConfig as a GM-only submenu", () => {
+    assert.equal(registerCustomFontsSettingsMenu(), true);
+    assert.equal(menuRegistration[0], "many-tweaks");
+    assert.equal(menuRegistration[1], "custom-fonts");
+    assert.equal(menuRegistration[2].restricted, true);
+    assert.equal(menuRegistration[2].type, getNativeFontConfig());
+    assert.equal(menuRegistration[2].icon, "fa-solid fa-font");
   });
+});
 
-  it("does not add the management action for players or without the native font dropdown", () => {
-    const config = { fonts: { entries: [] } };
-    assert.equal(addFontManagerEntry(config, { isGM: false }), false);
-    assert.equal(config.fonts.entries.length, 0);
-    assert.equal(addFontManagerEntry({}, { isGM: true }), false);
-  });
-
-  it("opens the native Foundry font manager when available", () => {
-    assert.equal(openNativeFontConfig(), true);
-    assert.equal(renderCount, 2);
-  });
-
-  it("catches synchronous errors while constructing or rendering the native font window", () => {
-    const NativeFontConfig = globalThis.foundry.applications.settings.menus.FontConfig;
-    globalThis.foundry.applications.settings.menus.FontConfig = class {
-      render() { throw new Error("render failed"); }
+describe("Custom Fonts — dynamic world font loading", () => {
+  it("loads only new and changed font definitions", async () => {
+    const previous = {
+      "Auralis Display": { editor: true, fonts: [{ urls: ["fonts/auralis.woff2"] }] },
+      "Auralis Text": { editor: true, fonts: [{ urls: ["fonts/text.woff2"] }] }
     };
-    assert.equal(openNativeFontConfig(), false);
-    globalThis.foundry.applications.settings.menus.FontConfig = class {
-      constructor() { throw new Error("constructor failed"); }
+    const next = {
+      ...previous,
+      "Auralis Display": { editor: true, fonts: [{ urls: ["fonts/auralis-v2.woff2"] }] },
+      "New Font": { editor: true, fonts: [{ urls: ["fonts/new.woff2"] }] }
     };
-    assert.equal(openNativeFontConfig(), false);
-    globalThis.foundry.applications.settings.menus.FontConfig = NativeFontConfig;
+    const result = await loadChangedFontDefinitions(next, previous);
+    assert.deepEqual(result.loaded.sort(), ["Auralis Display", "New Font"]);
+    assert.deepEqual(result.failed, []);
+    assert.equal(loadedFonts.length, 2);
   });
 
-  it("does not fail when Foundry does not expose FontConfig", () => {
-    const native = globalThis.foundry.applications.settings.menus.FontConfig;
-    delete globalThis.foundry.applications.settings.menus.FontConfig;
-    assert.equal(openNativeFontConfig(), false);
-    globalThis.foundry.applications.settings.menus.FontConfig = native;
+  it("continues loading when one font definition fails", async () => {
+    class PartiallyFailingFontConfig {
+      static async loadFont(family) {
+        if (family === "Broken") throw new Error("invalid font URL");
+        return true;
+      }
+    }
+    const result = await loadChangedFontDefinitions({
+      Broken: { editor: true, fonts: [{ urls: ["broken.woff2"] }] },
+      Good: { editor: true, fonts: [{ urls: ["good.woff2"] }] },
+      Invalid: null
+    }, {}, PartiallyFailingFontConfig);
+    assert.deepEqual(result.loaded, ["Good"]);
+    assert.deepEqual(result.failed, ["Broken"]);
   });
 
-  it("registers and removes its ProseMirror dropdown hook", () => {
-    const cleanup = customFonts.enable();
-    assert.equal(hookCallbacks.has("getProseMirrorMenuDropDowns"), true);
+  it("loads newly-saved definitions when core.fonts is updated", async () => {
+    const cleanup = registerCustomFontsRuntime();
+    await hooks.get("ready")();
+    const before = loadedFonts.length;
+    definitions = { "Newly Added": { editor: true, fonts: [{ urls: ["fonts/added.woff2"] }] } };
+    await hooks.get("updateSetting")({ key: "core.fonts", id: "core.fonts" });
+    assert.equal(loadedFonts.length, before + 1);
+    assert.deepEqual(loadedFonts.at(-1), ["Newly Added", definitions["Newly Added"]]);
     cleanup();
-    assert.equal(hookCallbacks.has("getProseMirrorMenuDropDowns"), false);
+    assert.equal(hooks.has("ready"), false);
+    assert.equal(hooks.has("updateSetting"), false);
+  });
+
+  it("ignores unrelated setting updates", async () => {
+    const cleanup = registerCustomFontsRuntime();
+    const before = loadedFonts.length;
+    await hooks.get("updateSetting")({ key: "core.theme", id: "core.theme" });
+    assert.equal(loadedFonts.length, before);
+    cleanup();
   });
 });

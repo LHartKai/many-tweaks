@@ -1136,3 +1136,63 @@ menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format {
   margin-top: 0.25rem;
   padding-top: 0.25rem;
 }
+
+
+/* One Journal Handout — single grouped settings window. */
+.many-tweaks-one-journal-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.5rem;
+  color: var(--color-text-primary);
+}
+.many-tweaks-one-journal-settings-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+}
+.many-tweaks-one-journal-settings-form .form-group > label,
+.many-tweaks-one-journal-settings-form fieldset > legend {
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+.many-tweaks-one-journal-settings-form .hint,
+.many-tweaks-one-journal-settings-form .notes {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.many-tweaks-one-journal-settings-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 6px;
+}
+.many-tweaks-one-journal-users {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 0.25rem 0.75rem;
+  max-height: 190px;
+  overflow: auto;
+  padding: 0.25rem;
+}
+.many-tweaks-one-journal-users .checkbox,
+.many-tweaks-one-journal-settings-form .checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+}
+.many-tweaks-one-journal-users .checkbox span { overflow-wrap: anywhere; }
+.many-tweaks-one-journal-settings-form .form-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+}

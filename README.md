@@ -83,7 +83,7 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 
 When enabled, a **Share page with players** control appears in eligible Journal Entry sheet headers for GMs, even before a Players Journal destination has been selected. Clicking the control reports when the destination still needs configuration. Once configured, it copies the currently viewed page into that Journal, appending it after existing pages and recording a source flag to prevent duplicate copies. The source Journal can be restricted to one Journal or left open to all Journals.
 
-The GM configures the players Journal and chooses how the original page is handled: keep it in the source Journal, move it to an archive Journal, or delete it after the player copy has been created and shown. A separate user blacklist excludes selected players from automatic opening without changing their document permissions. The GM can also choose whether the shared page opens in their own Journal sheet.
+All One Journal Handout options are collected in one **Configure page sharing** button in the Foundry module settings. Its window includes the source and players Journals, the action for the original page (keep, archive, or delete), whether the page also opens for the GM, and the excluded-player list. Excluding a player only prevents automatic opening; it does not change document permissions.
 
 Player delivery uses Foundry v14's `Journal.show` API with the selected recipients. The players Journal still needs normal Foundry ownership permissions; this feature does not bypass access controls.
 
@@ -121,7 +121,7 @@ This is a presentation improvement, not an access-control mechanism: Foundry's d
 
 ### Custom Fonts
 
-The **Manage fonts…** button is available directly on the Custom Fonts feature card in Many Tweaks' Configure Features window (and as a shortcut in the Text Editor's Font dropdown when available). It opens Foundry v14's native Font Configuration window, where local font files can be selected through the Foundry File Picker and saved as world fonts. Mark a font as available to the Text Editor in the native font configuration; Foundry then makes that world font available to connected users. Font files must be stored somewhere the Foundry server can serve to every player. This feature does not upload files from a GM's desktop directly to other clients.
+A dedicated **Manage fonts…** button appears in the Foundry module settings alongside **Configure Features**. It opens Foundry v14's native Font Configuration window. Mark fonts as available to the Text Editor and store their files at URLs the Foundry server can serve to every player. When the core `fonts` setting is updated, Many Tweaks calls Foundry's `FontConfig.loadFont` for newly-added or changed font definitions on connected clients. A Foundry restart is not required; an editor that was already open may need to be reopened to rebuild its font dropdown.
 
 ### Text Editor Layout
 

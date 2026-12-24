@@ -137,7 +137,8 @@
         "Name": "Fontes Personalizadas",
         "Hint": "Permite ao Mestre adicionar arquivos de fontes pelo gerenciador nativo do Foundry e disponibilizar para todos no mundo as fontes marcadas para uso no Editor de Texto.",
         "ManageFonts": "Gerenciar fontes…",
-        "FontManagerUnavailable": "O gerenciador de fontes do Foundry não está disponível nesta versão."
+        "FontManagerUnavailable": "O gerenciador de fontes do Foundry não está disponível nesta versão.",
+        "SettingsMenuHint": "Abre o gerenciador nativo de fontes do Foundry. Fontes novas ou alteradas são carregadas na sessão sem reiniciar o servidor ou o Foundry."
       },
       "TextEditorLayout": {
         "Name": "Melhorias de Layout do Editor",
@@ -172,7 +173,13 @@
         "Players": "Jogadores",
         "SaveBlacklist": "Salvar exclusões",
         "AllJournals": "Todos os Journals",
-        "SelectJournal": "Selecione um Journal"
+        "SelectJournal": "Selecione um Journal",
+        "MenuName": "Configurações do One Journal Handout",
+        "MenuLabel": "Configurar compartilhamento de páginas",
+        "MenuHint": "Reúna em uma janela as opções de Journal de origem e destino, o tratamento da página original, a abertura para o Mestre e os jogadores excluídos.",
+        "SaveSettings": "Salvar configurações",
+        "Saved": "Configurações do One Journal Handout salvas.",
+        "SaveFailed": "Não foi possível salvar as configurações do One Journal Handout."
       },
       "Messages": {
         "Shared": "Página compartilhada com os jogadores.",
@@ -199,4 +206,4 @@
       }
     }
   }
-}
+}\n

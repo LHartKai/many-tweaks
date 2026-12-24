@@ -28,6 +28,38 @@ before(async () => {
   featureApi = await import("../scripts/features/tweaks/one-journal-handout.js");
 });
 
+describe("One Journal Handout — consolidated settings menu", () => {
+  it("registers one GM-only menu and hides the individual options", () => {
+    const previousGame = globalThis.game;
+    const registered = new Map();
+    const menus = new Map();
+    globalThis.game = {
+      i18n: { localize: (key) => key },
+      journal: { contents: [] },
+      settings: {
+        register(_moduleId, key, data) { registered.set(key, data); },
+        registerMenu(_moduleId, key, data) { menus.set(key, data); }
+      }
+    };
+
+    featureApi.registerOneJournalHandoutSettings();
+
+    for (const key of [
+      "one-journal-source-journal",
+      "one-journal-players-journal",
+      "one-journal-sharing-mode",
+      "one-journal-archive-journal",
+      "one-journal-open-for-gm",
+      "one-journal-excluded-users"
+    ]) assert.equal(registered.get(key).config, false);
+
+    assert.deepEqual([...menus.keys()], ["one-journal-handout"]);
+    assert.equal(menus.get("one-journal-handout").restricted, true);
+    assert.equal(menus.get("one-journal-handout").type.name, "OneJournalHandoutSettingsApp");
+    globalThis.game = previousGame;
+  });
+});
+
 describe("One Journal Handout — header lifecycle", () => {
   it("adds the share icon directly to the JournalEntrySheet frame and restores the method", () => {
     const originalGame = globalThis.game;
