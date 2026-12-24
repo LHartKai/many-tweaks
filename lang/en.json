@@ -76,7 +76,9 @@
         "TokenCreationError": "An error occurred while creating the selected tokens on the canvas.",
         "ItemsAdded": "Added {{count}} item(s) to the character sheet.",
         "ItemsAddFailed": "Could not add {{count}} item(s). Check the sheet permissions.",
-        "ItemsAddError": "An error occurred while adding the items to the sheet."
+        "ItemsAddError": "An error occurred while adding the items to the sheet.",
+        "DeleteBatchUnavailable": "Could not resolve every selected document. Nothing was deleted.",
+        "DeleteBatchPartial": "Deleted {{deleted}} item(s); {{failed}} could not be deleted."
       },
       "OneJournalHandout": {
         "Name": "One Journal Handout",

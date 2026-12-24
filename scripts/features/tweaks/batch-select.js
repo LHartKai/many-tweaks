@@ -437,65 +437,96 @@ export function isDeleteContextMenuOption(option) {
   );
 }
 
-function getDeleteConfirmationAPIs() {
-  const apis = [
-    globalThis.foundry?.applications?.api?.DialogV2,
-    globalThis.Dialog
-  ];
-  return [...new Set(apis.filter((api) => typeof api?.confirm === "function"))];
+export async function getSelectedContextMenuDocuments(clickedTarget, selectedRows, contexts, application = null) {
+  const clickedRow = getContextMenuDirectoryRow(clickedTarget);
+  if (!clickedRow) return [];
+
+  const context = getDirectoryContext(contexts, clickedRow)
+    ?? getDirectoryContextForApplication(contexts, application);
+  if (!context?.application) return [];
+
+  const rows = [clickedRow, ...(selectedRows ?? []).filter((row) => row !== clickedRow)];
+  const documents = [];
+  const seenIds = new Set();
+
+  for (const row of rows) {
+    const identity = getDirectoryItemIdentity(row, { application: context.application });
+    if (!identity || seenIds.has(identity.key)) continue;
+    seenIds.add(identity.key);
+
+    const collection = identity.type === "folder"
+      ? globalThis.game?.folders
+      : context.application.collection;
+
+    let document = collection?.get?.(identity.id) ?? null;
+    if (!document && identity.type === "compendium-entry") {
+      document = await collection?.getDocument?.(identity.id) ?? null;
+    }
+    if (!document) return [];
+    documents.push(document);
+  }
+
+  return documents;
 }
 
-export async function withSharedDeleteConfirmation(callback, confirmationAPIs = getDeleteConfirmationAPIs()) {
-  if (typeof callback !== "function") return undefined;
-  const apis = [...new Set((confirmationAPIs ?? []).filter((api) => typeof api?.confirm === "function"))];
-  if (!apis.length) return callback();
+export async function deleteSelectedDocumentsWithOneConfirmation(documents) {
+  const uniqueDocuments = [];
+  const seenIds = new Set();
 
-  let confirmationPromise = null;
-  const restore = [];
+  for (const document of documents ?? []) {
+    if (!document?.id || seenIds.has(document.id)) continue;
+    if (typeof document.delete !== "function") {
+      return { confirmed: false, deleted: 0, failed: uniqueDocuments.length + 1 };
+    }
+    seenIds.add(document.id);
+    uniqueDocuments.push(document);
+  }
 
-  for (const api of apis) {
-    const originalConfirm = api.confirm;
-    const ownDescriptor = Object.getOwnPropertyDescriptor(api, "confirm");
-    const sharedConfirm = function (...args) {
-      if (!confirmationPromise) {
-        try {
-          confirmationPromise = Promise.resolve(originalConfirm.apply(api, args));
-        } catch (error) {
-          confirmationPromise = Promise.reject(error);
-        }
-      }
-      return confirmationPromise;
-    };
+  if (uniqueDocuments.length < 2) {
+    return { confirmed: false, deleted: 0, failed: uniqueDocuments.length };
+  }
 
+  const [confirmationDocument, ...remainingDocuments] = uniqueDocuments;
+  if (typeof confirmationDocument.deleteDialog !== "function") {
+    return { confirmed: false, deleted: 0, failed: uniqueDocuments.length };
+  }
+
+  // The native confirmation is shown once and deletes the first selected document.
+  // The remaining documents are deleted directly, without additional dialogs.
+  const confirmedDocument = await confirmationDocument.deleteDialog();
+  if (!confirmedDocument) return { confirmed: false, deleted: 0, failed: 0 };
+
+  let deleted = 1;
+  let failed = 0;
+  for (const document of remainingDocuments) {
     try {
-      Object.defineProperty(api, "confirm", {
-        configurable: true,
-        enumerable: ownDescriptor?.enumerable ?? false,
-        writable: true,
-        value: sharedConfirm
-      });
-      restore.push({ api, ownDescriptor, sharedConfirm });
+      const result = await document.delete();
+      if (result) deleted += 1;
+      else failed += 1;
     } catch (error) {
-      globalThis.console?.warn?.("[Many Tweaks] Could not share the Delete confirmation dialog.", error);
+      failed += 1;
+      globalThis.console?.error?.("[Many Tweaks] Could not delete a selected document during Batch Select.", error);
     }
   }
 
-  try {
-    return await callback();
-  } finally {
-    for (const { api, ownDescriptor, sharedConfirm } of restore.reverse()) {
-      if (api.confirm !== sharedConfirm) continue;
-      try {
-        if (ownDescriptor) Object.defineProperty(api, "confirm", ownDescriptor);
-        else delete api.confirm;
-      } catch (error) {
-        globalThis.console?.warn?.("[Many Tweaks] Could not restore the native confirmation dialog.", error);
-      }
-    }
-  }
+  return { confirmed: true, deleted, failed };
 }
 
-export function wrapBatchContextMenuOptions(menuItems, resolveTargets, wrappedEntries = new WeakSet()) {
+function notifyBatchDeleteUnavailable() {
+  const message = globalThis.game?.i18n?.localize?.(
+    "MANY_TWEAKS.Features.BatchSelect.DeleteBatchUnavailable"
+  );
+  globalThis.ui?.notifications?.warn?.(message && message !== "MANY_TWEAKS.Features.BatchSelect.DeleteBatchUnavailable"
+    ? message
+    : "Could not resolve every selected document. Nothing was deleted.");
+}
+
+export function wrapBatchContextMenuOptions(
+  menuItems,
+  resolveTargets,
+  wrappedEntries = new WeakSet(),
+  resolveDeleteDocuments = null
+) {
   if (!Array.isArray(menuItems) || typeof resolveTargets !== "function") return 0;
   let wrapped = 0;
 
@@ -520,19 +551,42 @@ export function wrapBatchContextMenuOptions(menuItems, resolveTargets, wrappedEn
       const eligibleTargets = targets.filter((target) => isContextMenuOptionVisible(option, target));
       if (!eligibleTargets.length) return undefined;
 
-      // Keep the native callback and its original receiver. Running sequentially
-      // avoids overlapping dialogs and preserves the action order across selection.
-      const executeForEveryTarget = () => eligibleTargets.reduce((pending, target) => pending.then(() => (
+      if (isDeleteContextMenuOption(option)) {
+        return (async () => {
+          if (typeof resolveDeleteDocuments !== "function") {
+            notifyBatchDeleteUnavailable();
+            return undefined;
+          }
+
+          const documents = await resolveDeleteDocuments(clickedTarget, eligibleTargets);
+          if (!Array.isArray(documents) || documents.length !== eligibleTargets.length) {
+            notifyBatchDeleteUnavailable();
+            return undefined;
+          }
+
+          const result = await deleteSelectedDocumentsWithOneConfirmation(documents);
+          if (result.failed > 0) {
+            const message = globalThis.game?.i18n?.format?.(
+              "MANY_TWEAKS.Features.BatchSelect.DeleteBatchPartial",
+              { deleted: result.deleted, failed: result.failed }
+            );
+            globalThis.ui?.notifications?.warn?.(
+              message && message !== "MANY_TWEAKS.Features.BatchSelect.DeleteBatchPartial"
+                ? message
+                : `Deleted ${result.deleted} item(s); ${result.failed} could not be deleted.`
+            );
+          }
+          return result;
+        })();
+      }
+
+      // Other context actions continue to invoke their native callbacks individually.
+      // This preserves callbacks that close over the document used to build the menu.
+      return eligibleTargets.reduce((pending, target) => pending.then(() => (
         callbackKey === "onClick"
           ? originalCallback.call(this, event, target)
           : originalCallback.call(this, target)
       )), Promise.resolve());
-
-      // Only the Delete context-menu option shares Foundry's confirmation prompt.
-      // The first native DialogV2.confirm answer is reused for every selected item.
-      return isDeleteContextMenuOption(option)
-        ? withSharedDeleteConfirmation(executeForEveryTarget)
-        : executeForEveryTarget();
     };
 
     wrappedEntries.add(option);
@@ -1256,7 +1310,10 @@ export const batchSelect = Object.freeze({
       wrapBatchContextMenuOptions(
         menuItems,
         (target) => getSelectedContextMenuTargets(target, directoryContexts, selection, application),
-        wrappedContextEntries
+        wrappedContextEntries,
+        (target, rows) => getSelectedContextMenuDocuments(
+          target, rows, directoryContexts, application
+        )
       );
     };
     const handleSidebarContextOptions = (html, menuItems) => {
@@ -1266,7 +1323,10 @@ export const batchSelect = Object.freeze({
       wrapBatchContextMenuOptions(
         menuItems,
         (target) => getSelectedContextMenuTargets(target, directoryContexts, selection, context.application),
-        wrappedContextEntries
+        wrappedContextEntries,
+        (target, rows) => getSelectedContextMenuDocuments(
+          target, rows, directoryContexts, context.application
+        )
       );
     };
     const handleGenericContextOptions = (applicationOrRoot, menuItems) => {

@@ -9,8 +9,9 @@ import {
   getDirectoryDropTarget,
   getSelectedContextMenuTargets,
   wrapBatchContextMenuOptions,
+  getSelectedContextMenuDocuments,
+  deleteSelectedDocumentsWithOneConfirmation,
   isDeleteContextMenuOption,
-  withSharedDeleteConfirmation,
   handleBatchDragStart,
   handleBatchSelectionClick,
   isBatchContextMenuInteraction,
@@ -210,7 +211,7 @@ describe("Batch Select — click handling", () => {
   });
 });
 
-describe("Batch Select — shared Delete confirmation", () => {
+describe("Batch Select — batch Delete", () => {
   it("recognizes only Delete-labelled context actions", () => {
     assert.equal(isDeleteContextMenuOption({ name: "DOCUMENT.Delete" }), true);
     assert.equal(isDeleteContextMenuOption({ label: "Delete" }), true);
@@ -219,23 +220,116 @@ describe("Batch Select — shared Delete confirmation", () => {
     assert.equal(isDeleteContextMenuOption({ label: "Toggle hidden" }), false);
   });
 
-  it("calls the native confirmation once and reuses its answer within one operation", async () => {
-    let count = 0;
-    const dialogV2 = {
-      async confirm() {
-        count += 1;
-        return true;
-      }
+  it("resolves all selected documents with the clicked document first", async () => {
+    const documents = new Map();
+    for (const id of ["actor-a", "actor-b"]) {
+      documents.set(id, { id, async deleteDialog() { return this; }, async delete() { return this; } });
+    }
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => documents.get(id) },
+      tabName: "actors"
     };
-    const result = await withSharedDeleteConfirmation(async () => {
-      const first = await dialogV2.confirm();
-      const second = await dialogV2.confirm();
-      return [first, second];
-    }, [dialogV2]);
+    const { contexts } = makeDirectoryContext([first, second], application);
+    const resolved = await getSelectedContextMenuDocuments(first, [second, first], contexts, application);
+    assert.deepEqual(resolved.map((document) => document.id), ["actor-a", "actor-b"]);
+  });
 
-    assert.deepEqual(result, [true, true]);
-    assert.equal(count, 1);
-    assert.notEqual(dialogV2.confirm.name, "sharedConfirm");
+  it("confirms once, then deletes every selected document rather than reusing the clicked callback closure", async () => {
+    const calls = [];
+    const documents = new Map();
+    for (const id of ["actor-a", "actor-b", "actor-c"]) {
+      documents.set(id, {
+        id,
+        async deleteDialog() { calls.push(`confirm:${id}`); return this; },
+        async delete() { calls.push(`delete:${id}`); return this; }
+      });
+    }
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const third = makeRow({ entryId: "actor-c" });
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => documents.get(id) },
+      tabName: "actors"
+    };
+    const { contexts } = makeDirectoryContext([first, second, third], application);
+    const selection = new BatchSelectionState();
+    for (const id of ["actor-a", "actor-b", "actor-c"]) selection.toggle("actors", `document:${id}`);
+
+    let nativeCallbackCount = 0;
+    const option = { label: "Delete", onClick: () => { nativeCallbackCount += 1; } };
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application),
+      new WeakSet(),
+      (target, rows) => getSelectedContextMenuDocuments(target, rows, contexts, application)
+    );
+
+    const result = await option.onClick({}, first);
+    assert.deepEqual(calls, ["confirm:actor-a", "delete:actor-b", "delete:actor-c"]);
+    assert.equal(nativeCallbackCount, 0);
+    assert.deepEqual(result, { confirmed: true, deleted: 3, failed: 0 });
+  });
+
+  it("does not delete any remaining documents when the single confirmation is cancelled", async () => {
+    const calls = [];
+    const documents = new Map([
+      ["actor-a", {
+        id: "actor-a",
+        async deleteDialog() { calls.push("confirm"); return undefined; },
+        async delete() { calls.push("delete:actor-a"); return this; }
+      }],
+      ["actor-b", {
+        id: "actor-b",
+        async delete() { calls.push("delete:actor-b"); return this; }
+      }]
+    ]);
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => documents.get(id) },
+      tabName: "actors"
+    };
+    const { contexts } = makeDirectoryContext([first, second], application);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const option = { label: "Delete", onClick: () => assert.fail("Native single-item callback must not run.") };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application),
+      new WeakSet(),
+      (target, rows) => getSelectedContextMenuDocuments(target, rows, contexts, application)
+    );
+    const result = await option.onClick({}, first);
+    assert.deepEqual(calls, ["confirm"]);
+    assert.deepEqual(result, { confirmed: false, deleted: 0, failed: 0 });
+  });
+
+  it("continues to invoke non-Delete actions individually", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const calls = [];
+    const option = {
+      name: "DOCUMENT.Export",
+      onClick(_event, target) { calls.push(target.dataset.entryId); }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.onClick({}, first);
+    assert.deepEqual(calls, ["actor-a", "actor-b"]);
   });
 });
 

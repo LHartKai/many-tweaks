@@ -76,7 +76,9 @@
         "TokenCreationError": "Ocorreu um erro ao criar os tokens selecionados no canvas.",
         "ItemsAdded": "{{count}} item(ns) adicionado(s) à ficha.",
         "ItemsAddFailed": "Não foi possível adicionar {{count}} item(ns). Verifique as permissões da ficha.",
-        "ItemsAddError": "Ocorreu um erro ao adicionar os itens à ficha."
+        "ItemsAddError": "Ocorreu um erro ao adicionar os itens à ficha.",
+        "DeleteBatchUnavailable": "Não foi possível identificar todos os documentos selecionados. Nenhum item foi excluído.",
+        "DeleteBatchPartial": "{{deleted}} item(ns) excluído(s); {{failed}} não puderam ser excluídos."
       },
       "OneJournalHandout": {
         "Name": "One Journal Handout",
