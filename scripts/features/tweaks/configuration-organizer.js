@@ -23,7 +23,7 @@ function localize(key, fallback) {
 }
 
 function getFixedCategoryIds() {
-  const ids = ["core"];
+  const ids = ["core", "system"];
   const systemId = game.system?.id;
   if (typeof systemId === "string" && systemId) ids.push(systemId);
   return ids;
@@ -132,7 +132,8 @@ function createFolderHeader(nav, folder, collapsed) {
 
 function applyNavigationGrouping(application, renderedElement = null) {
   if (!activeFeature || !isSettingsConfigApplication(application)) return false;
-  const nav = getSettingsNavigation(getRoot(application, renderedElement));
+  const root = getRoot(application, renderedElement);
+  const nav = getSettingsNavigation(root);
   if (!nav) return false;
 
   for (const record of trackedNavigationStates) {
@@ -144,12 +145,36 @@ function applyNavigationGrouping(application, renderedElement = null) {
 
   let state = navigationStates.get(nav);
   if (!state) {
-    state = { originalChildren: [...nav.children], onClick: null };
+    state = { originalChildren: [...nav.children], onClick: null, onSearchInput: null, searchRoot: null, application };
     navigationStates.set(nav, state);
     trackedNavigationStates.add({ nav, state });
   }
 
   restoreNavigation(nav, state);
+  state.application = application;
+  if (state.searchRoot !== root) {
+    state.searchRoot?.removeEventListener("input", state.onSearchInput);
+    state.searchRoot = root;
+    state.onSearchInput = () => {
+      const searchInput = root?.querySelector?.('input[type="search"]');
+      const searching = Boolean(String(searchInput?.value ?? "").trim());
+      if (searching) {
+        nav.querySelectorAll("." + COLLAPSED_CLASS).forEach((entry) => {
+          entry.classList.remove(COLLAPSED_CLASS);
+        });
+        nav.querySelectorAll("[" + HEADER_ATTRIBUTE + "]").forEach((header) => {
+          header.setAttribute("aria-expanded", "true");
+          const chevron = header.querySelector("i:first-child");
+          const folderIcon = header.querySelector("i:nth-child(2)");
+          if (chevron) chevron.className = "fa-solid fa-chevron-down";
+          if (folderIcon) folderIcon.className = "fa-solid fa-folder-open";
+        });
+      } else {
+        applyNavigationGrouping(application, root);
+      }
+    };
+    root?.addEventListener("input", state.onSearchInput);
+  }
   const entries = getModuleNavigationEntries(nav);
   if (entries.size === 0) return true;
 
@@ -197,6 +222,8 @@ function applyNavigationGrouping(application, renderedElement = null) {
       const folder = currentLayout.folders.find((candidate) => candidate.id === folderId);
       if (!folder) return;
 
+      const searchInput = root?.querySelector?.('input[type="search"]');
+      if (String(searchInput?.value ?? "").trim()) return;
       const activeIds = [...nav.querySelectorAll("[data-tab]")]
         .filter((tab) => hasActiveTab(getDirectNavigationEntry(nav, tab)))
         .map(getTabId);
@@ -501,6 +528,7 @@ export const configurationOrganizer = Object.freeze({
       for (const record of trackedNavigationStates) {
         const { nav, state } = record;
         nav.removeEventListener("click", state.onClick);
+        state.searchRoot?.removeEventListener("input", state.onSearchInput);
         restoreNavigation(nav, state);
       }
       trackedNavigationStates.clear();
