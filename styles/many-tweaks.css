@@ -1589,6 +1589,59 @@ menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
   align-items: center;
   gap: 0.55rem;
 }
+
+/* Keep the folder title and management controls inside one expanding header.
+   The controls occupy their own row instead of overflowing the folder card. */
+.many-tweaks-organizer-folder-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  height: auto;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-folder-title {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-folder-title input {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-folder-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-folder-controls > label,
+.many-tweaks-organizer-folder-controls > button {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.many-tweaks-organizer-sort select {
+  max-width: min(9.5rem, 100%);
+  min-width: min(7.2rem, 100%);
+  box-sizing: border-box;
+}
+
+
 .many-tweaks-organizer-position {
   display: inline-flex;
   align-items: center;
