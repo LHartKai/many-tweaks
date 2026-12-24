@@ -496,6 +496,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     event.dataTransfer.dropEffect = "move";
 
     const draggedId = this.#root.dataset.draggingModuleId;
+    if (moduleTarget?.dataset.moduleId === draggedId) return;
     if (moduleTarget && moduleTarget.dataset.moduleId !== draggedId) {
       const containingFolder = moduleTarget.closest("[data-drop-folder-id]");
       const folderSortMode = containingFolder?.dataset.folderSort;
