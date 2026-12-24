@@ -4,6 +4,8 @@ import {
   applyPortraitAdjustmentToImage,
   applyPortraitAdjustmentToActor,
   applyPortraitAdjustmentsToDirectory,
+  applyPortraitAdjustmentsToChat,
+  applyPortraitAdjustmentsToCombatTracker,
   betterThumbnailsDisplay,
   buildPortraitEditorContent,
   getActorIdFromContextTarget,
@@ -32,21 +34,36 @@ function createClassList(initial = []) {
     contains(name) { return values.has(name); }
   };
 }
-function createImage() { return { style: createStyle(), classList: createClassList(), isConnected: true }; }
-function createRow(actorId, image = createImage()) {
+function createImage(src = "portraits/default.webp") {
+  return {
+    style: createStyle(),
+    classList: createClassList(),
+    isConnected: true,
+    src,
+    currentSrc: src,
+    getAttribute(name) { return name === "src" ? src : null; },
+    closest() { return null; }
+  };
+}
+function createRow(actorId, image = createImage(`portraits/${actorId}.webp`)) {
   return {
     dataset: { entryId: actorId },
     getAttribute(name) { return name === "data-entry-id" ? actorId : null; },
     querySelector() { return image; },
+    querySelectorAll(selector) { return selector === "img" ? [image] : []; },
     image
   };
 }
 before(() => {
   hooks = new Map();
-  actors = new Map();
+  actors = new Map([
+    ["actor-a", { id: "actor-a", name: "Actor A", img: "portraits/actor-a.webp", documentName: "Actor" }],
+    ["actor-b", { id: "actor-b", name: "Actor B", img: "portraits/actor-b.webp", documentName: "Actor" }]
+  ]);
   globalThis.game = {
     i18n: { localize: (key) => key },
-    actors: { get: (id) => actors.get(id) },
+    actors: { get: (id) => actors.get(id), values: () => actors.values(), contents: [...actors.values()] },
+    combats: { contents: [] },
     settings: { get: () => ({}), async set() {} }
   };
   globalThis.ui = { notifications: { warn() {}, error() {} } };
@@ -135,7 +152,6 @@ describe("Actor Sidebar Portrait Adjustment — image framing", () => {
   });
 
   it("applies per-Actor settings only to matching directory rows", () => {
-    actors.set("actor-a", { id: "actor-a", documentName: "Actor" });
     const rowA = createRow("actor-a");
     const rowB = createRow("actor-b");
     assert.equal(applyPortraitAdjustmentsToDirectory(
@@ -146,6 +162,117 @@ describe("Actor Sidebar Portrait Adjustment — image framing", () => {
     ), 1);
     assert.equal(rowA.image.style.getPropertyValue("transform"), "scale(1.5)");
     assert.equal(rowB.image.style.getPropertyValue("transform"), "");
+  });
+});
+
+describe("Actor portrait framing — additional interface surfaces", () => {
+  it("applies the saved adjustment to Actor portraits inside chat messages", () => {
+    const actor = actors.get("actor-a");
+    const image = createImage(actor.img);
+    const message = {
+      querySelectorAll(selector) { return selector === "img" ? [image] : []; }
+    };
+    const root = {
+      querySelectorAll(selector) { return selector === ".chat-message" ? [message] : []; }
+    };
+    const applied = applyPortraitAdjustmentsToChat(
+      root,
+      game.actors,
+      { "actor-a": { zoom: 1.7, x: 22, y: 68 } },
+      new Map()
+    );
+    assert.equal(applied, 1);
+    assert.equal(image.style.getPropertyValue("transform"), "scale(1.7)");
+    assert.equal(image.style.getPropertyValue("object-position"), "22% 68%");
+  });
+
+  it("does not apply the Actor crop to a chat image that is not actor.img", () => {
+    const actor = actors.get("actor-a");
+    const tokenImage = createImage("tokens/actor-a-token.webp");
+    const message = { querySelectorAll: () => [tokenImage] };
+    const root = { querySelectorAll: () => [message] };
+    assert.equal(applyPortraitAdjustmentsToChat(
+      root,
+      game.actors,
+      { "actor-a": { zoom: 1.8, x: 10, y: 90 } },
+      new Map()
+    ), 0);
+    assert.equal(tokenImage.style.getPropertyValue("transform"), "");
+  });
+
+  it("applies framing to a Combat Tracker custom thumbnail only when it explicitly uses actor.img", () => {
+    const actor = {
+      ...actors.get("actor-a"),
+      prototypeToken: { texture: { src: "tokens/prototype.webp" } }
+    };
+    const image = createImage(actor.img);
+    const combatant = {
+      id: "combatant-a",
+      actor,
+      _source: { img: actor.img },
+      token: { texture: { src: "tokens/scene-token.webp" } }
+    };
+    const row = {
+      dataset: { combatantId: "combatant-a" },
+      getAttribute(name) { return name === "data-combatant-id" ? "combatant-a" : null; },
+      querySelectorAll(selector) { return selector === "img" ? [image] : []; }
+    };
+    const combat = { combatants: new Map([["combatant-a", combatant]]) };
+    assert.equal(applyPortraitAdjustmentsToCombatTracker(
+      { querySelectorAll: () => [row] },
+      { contents: [combat] },
+      { "actor-a": { zoom: 1.6, x: 35, y: 72 } },
+      new Map()
+    ), 1);
+    assert.equal(image.style.getPropertyValue("transform"), "scale(1.6)");
+  });
+
+  it("never applies framing to a combat thumbnail that uses the prototype-token image", () => {
+    const actor = {
+      ...actors.get("actor-a"),
+      prototypeToken: { texture: { src: "tokens/prototype.webp" } }
+    };
+    const image = createImage("tokens/prototype.webp");
+    const combatant = {
+      id: "combatant-a",
+      actor,
+      _source: { img: "tokens/prototype.webp" },
+      token: { texture: { src: "tokens/prototype.webp" } }
+    };
+    const row = {
+      dataset: { combatantId: "combatant-a" },
+      getAttribute(name) { return name === "data-combatant-id" ? "combatant-a" : null; },
+      querySelectorAll(selector) { return selector === "img" ? [image] : []; }
+    };
+    const combat = { combatants: new Map([["combatant-a", combatant]]) };
+    assert.equal(applyPortraitAdjustmentsToCombatTracker(
+      { querySelectorAll: () => [row] },
+      { contents: [combat] },
+      { "actor-a": { zoom: 1.9, x: 5, y: 95 } },
+      new Map()
+    ), 0);
+    assert.equal(image.style.getPropertyValue("transform"), "");
+  });
+
+  it("does not target Actor sheet contents or Prototype Token configuration", () => {
+    const actorImage = createImage(actors.get("actor-a").img);
+    const actorSheet = {
+      matches: () => false,
+      querySelectorAll: () => []
+    };
+    const tokenConfigImage = createImage("tokens/prototype.webp");
+    const tokenConfig = {
+      matches: () => false,
+      querySelectorAll: () => []
+    };
+    assert.equal(applyPortraitAdjustmentsToChat(actorSheet, game.actors, {
+      "actor-a": { zoom: 2, x: 50, y: 50 }
+    }), 0);
+    assert.equal(applyPortraitAdjustmentsToCombatTracker(tokenConfig, game.combats, {
+      "actor-a": { zoom: 2, x: 50, y: 50 }
+    }), 0);
+    assert.equal(actorImage.style.getPropertyValue("transform"), "");
+    assert.equal(tokenConfigImage.style.getPropertyValue("transform"), "");
   });
 });
 

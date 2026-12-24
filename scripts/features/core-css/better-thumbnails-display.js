@@ -103,7 +103,7 @@ export function applyPortraitAdjustmentsToDirectory(root, actors, settings, snap
     const actor = actorId ? actors?.get?.(actorId) : null;
     if (!actor || actor.documentName !== "Actor") continue;
     const image = findPortraitImage(row);
-    if (!image) continue;
+    if (!image || !imageMatchesActorPortrait(image, actor)) continue;
     const adjustment = getPortraitAdjustment(settings, actor.id);
     applyPortraitAdjustmentToImage(image, adjustment, snapshots);
     if (adjustment.zoom !== 1 || adjustment.x !== 50 || adjustment.y !== 50) applied += 1;
@@ -118,9 +118,166 @@ export function applyPortraitAdjustmentToActor(root, actorId, adjustment, snapsh
       ?? row.getAttribute?.("data-entry-id") ?? row.getAttribute?.("data-document-id");
     if (rowActorId !== actorId) continue;
     const image = findPortraitImage(row);
-    if (!image) continue;
+    const actor = game.actors?.get?.(actorId);
+    if (!image || (actor && !imageMatchesActorPortrait(image, actor))) continue;
     applyPortraitAdjustmentToImage(image, adjustment, snapshots);
     applied += 1;
+  }
+  return applied;
+}
+
+function getImageSourceValues(image) {
+  return [
+    image?.getAttribute?.("src"),
+    image?.dataset?.src,
+    image?.currentSrc,
+    image?.src
+  ].filter((value) => typeof value === "string" && value.trim().length);
+}
+
+function normalizeImageSource(source) {
+  if (typeof source !== "string" || !source.trim()) return null;
+  const base = globalThis.document?.baseURI ?? "http://localhost/";
+  try {
+    return new URL(source, base).href;
+  } catch {
+    return source.trim();
+  }
+}
+
+export function imageMatchesActorPortrait(image, actor) {
+  if (!image || !actor?.img) return false;
+  const actorSource = normalizeImageSource(actor.img);
+  return getImageSourceValues(image).some((source) => normalizeImageSource(source) === actorSource);
+}
+
+function getActorCollection(actorCollection) {
+  if (Array.isArray(actorCollection?.contents)) return actorCollection.contents;
+  if (typeof actorCollection?.values === "function") return [...actorCollection.values()];
+  if (Array.isArray(actorCollection)) return actorCollection;
+  return [];
+}
+
+function getElementsIncludingRoot(root, selector) {
+  if (!root) return [];
+  const elements = [...(root.querySelectorAll?.(selector) ?? [])];
+  if (root.matches?.(selector)) elements.unshift(root);
+  return elements;
+}
+
+function isExcludedPortraitSurface(image) {
+  return Boolean(image?.closest?.([
+    ".actor-sheet",
+    ".application.actor",
+    ".sheet.actor",
+    "[data-application-class*='ActorSheet']",
+    "#token-config",
+    ".token-config",
+    ".prototype-token",
+    ".many-tweaks-portrait-editor",
+    "#board",
+    "#canvas",
+    ".canvas"
+  ].join(",")));
+}
+
+function getActorForChatPortrait(image, actors) {
+  if (!imageMatchesAnyActor(image, actors)) return null;
+
+  const matches = getActorCollection(actors).filter((actor) => imageMatchesActorPortrait(image, actor));
+  if (matches.length <= 1) return matches[0] ?? null;
+
+  const caption = image.closest?.("figure")?.querySelector?.("figcaption")?.textContent?.trim();
+  const label = caption || image.getAttribute?.("alt")?.trim() || image.getAttribute?.("title")?.trim();
+  if (label) {
+    const named = matches.find((actor) => actor.name === label);
+    if (named) return named;
+  }
+  return matches[0];
+}
+
+function imageMatchesAnyActor(image, actors) {
+  return getActorCollection(actors).some((actor) => imageMatchesActorPortrait(image, actor));
+}
+
+export function applyPortraitAdjustmentsToChat(root, actors, settings, snapshots = new Map()) {
+  if (!root?.querySelectorAll) return 0;
+  let applied = 0;
+
+  for (const message of getElementsIncludingRoot(root, ".chat-message")) {
+    for (const image of message.querySelectorAll?.("img") ?? []) {
+      if (isExcludedPortraitSurface(image)) continue;
+      const actor = getActorForChatPortrait(image, actors);
+      if (!actor) continue;
+
+      const adjustment = getPortraitAdjustment(settings, actor.id);
+      applyPortraitAdjustmentToImage(image, adjustment, snapshots);
+      if (adjustment.zoom !== 1 || adjustment.x !== 50 || adjustment.y !== 50) applied += 1;
+    }
+  }
+  return applied;
+}
+
+function findCombatant(combats, combatantId) {
+  const collections = [
+    globalThis.game?.combat,
+    ...(combats?.contents ?? (typeof combats?.values === "function" ? [...combats.values()] : []))
+  ];
+  for (const combat of collections) {
+    const combatant = combat?.combatants?.get?.(combatantId);
+    if (combatant) return combatant;
+  }
+  return null;
+}
+
+function getExplicitCombatantImage(combatant) {
+  if (combatant?._source && Object.hasOwn(combatant._source, "img")) {
+    return combatant._source.img || null;
+  }
+  const source = combatant?.toObject?.();
+  if (source && Object.hasOwn(source, "img")) return source.img || null;
+  // Do not use combatant.img as a fallback: in Foundry it may resolve to the
+  // scene token thumbnail when no custom Combatant image has been configured.
+  return null;
+}
+
+function getTokenImageSources(combatant, actor) {
+  return [
+    combatant?.token?.texture?.src,
+    combatant?.token?.document?.texture?.src,
+    combatant?.token?.document?._source?.texture?.src,
+    actor?.prototypeToken?.texture?.src,
+    actor?.prototypeToken?._source?.texture?.src
+  ].filter((value) => typeof value === "string" && value.trim().length);
+}
+
+export function applyPortraitAdjustmentsToCombatTracker(root, combats, settings, snapshots = new Map()) {
+  if (!root?.querySelectorAll) return 0;
+  let applied = 0;
+
+  for (const row of getElementsIncludingRoot(root, ".combatant[data-combatant-id]")) {
+    const combatantId = row.dataset?.combatantId ?? row.getAttribute?.("data-combatant-id");
+    const combatant = combatantId ? findCombatant(combats, combatantId) : null;
+    const actor = combatant?.actor;
+    if (!actor?.id) continue;
+
+    // The Combat Tracker normally displays the placed Token's thumbnail. Only an
+    // explicitly configured Combatant image which is the Actor portrait inherits
+    // this framing; the placed Token and Prototype Token images remain untouched.
+    const explicitImage = getExplicitCombatantImage(combatant);
+    if (!explicitImage || normalizeImageSource(explicitImage) !== normalizeImageSource(actor.img)) continue;
+
+    const tokenSources = getTokenImageSources(combatant, actor);
+    const images = [...(row.querySelectorAll?.("img") ?? [])];
+    for (const image of images) {
+      if (isExcludedPortraitSurface(image) || !imageMatchesActorPortrait(image, actor)) continue;
+      if (tokenSources.some((source) => getImageSourceValues(image)
+        .some((imageSource) => normalizeImageSource(imageSource) === normalizeImageSource(source)))) continue;
+
+      const adjustment = getPortraitAdjustment(settings, actor.id);
+      applyPortraitAdjustmentToImage(image, adjustment, snapshots);
+      if (adjustment.zoom !== 1 || adjustment.x !== 50 || adjustment.y !== 50) applied += 1;
+    }
   }
   return applied;
 }
@@ -271,13 +428,17 @@ export const betterThumbnailsDisplay = Object.freeze({
       try {
         const settings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
         applyPortraitAdjustmentsToDirectory(root, game.actors, settings, snapshots);
+        applyPortraitAdjustmentsToChat(root, game.actors, settings, snapshots);
+        applyPortraitAdjustmentsToCombatTracker(root, game.combats, settings, snapshots);
       } catch (error) {
         logger?.warn?.("Could not apply Actor Sidebar portrait framing.", error);
       }
     };
     const applyToApplication = (application, element) => {
-      if (!isActorDirectoryApplication(application)) return;
       const root = element?.querySelectorAll ? element : getApplicationElement(application);
+      if (!root) return;
+      // The same saved Actor portrait adjustment is reused by supported UI
+      // surfaces, without touching Actor sheets, token configuration, or canvas tokens.
       applyToRoot(root);
     };
     const handleContextOptions = (_application, menuItems) => {
@@ -305,10 +466,8 @@ export const betterThumbnailsDisplay = Object.freeze({
     };
     const getDirectoryRoots = () => {
       const roots = new Set();
-      const sidebarActors = globalThis.document?.querySelector?.("#actors");
-      if (sidebarActors) roots.add(sidebarActors);
+      if (globalThis.document?.querySelectorAll) roots.add(globalThis.document);
       for (const application of getOpenApplications()) {
-        if (!isActorDirectoryApplication(application)) continue;
         const root = getApplicationElement(application);
         if (root) roots.add(root);
       }
@@ -322,6 +481,8 @@ export const betterThumbnailsDisplay = Object.freeze({
       const value = adjustment ?? getPortraitAdjustment(saved, actorId);
       for (const root of getDirectoryRoots()) {
         applyPortraitAdjustmentToActor(root, actorId, value, snapshots);
+        applyPortraitAdjustmentsToChat(root, game.actors, { ...saved, [actorId]: value }, snapshots);
+        applyPortraitAdjustmentsToCombatTracker(root, game.combats, { ...saved, [actorId]: value }, snapshots);
       }
     };
     const cleanup = () => {
@@ -337,6 +498,11 @@ export const betterThumbnailsDisplay = Object.freeze({
     hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", applyToApplication)]);
     hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", applyToApplication)]);
     hookIds.push(["renderActorDirectory", Hooks.on("renderActorDirectory", applyToApplication)]);
+    hookIds.push(["renderChatMessageHTML", Hooks.on("renderChatMessageHTML", (_message, html) => {
+      const root = html?.querySelectorAll ? html : html?.[0];
+      if (root) applyToRoot(root);
+    })]);
+    hookIds.push(["renderCombatTracker", Hooks.on("renderCombatTracker", applyToApplication)]);
     refresh();
     return cleanup;
   }
