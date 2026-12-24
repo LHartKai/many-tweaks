@@ -193,7 +193,8 @@ function getActorForChatPortrait(image, actors) {
   // a matching caption/alt/title there is no reliable way to pick their
   // individual framing, so leave the image untouched rather than guessing.
   if (!label) return null;
-  return matches.find((actor) => actor.name === label) ?? null;
+  const labeledMatches = matches.filter((actor) => actor.name === label);
+  return labeledMatches.length === 1 ? labeledMatches[0] : null;
 }
 
 function imageMatchesAnyActor(image, actors) {
