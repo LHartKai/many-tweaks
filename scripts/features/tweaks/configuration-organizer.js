@@ -468,7 +468,11 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
   #handleDragStart = (event) => {
     const moduleEntry = event.target?.closest?.("[data-module-id]");
-    if (!moduleEntry || !event.dataTransfer) return;
+    const dragHandle = event.target?.closest?.(".many-tweaks-organizer-drag-handle");
+    if (!moduleEntry || !dragHandle || !event.dataTransfer) {
+      event.preventDefault();
+      return;
+    }
     const moduleId = moduleEntry.dataset.moduleId;
     if (!moduleId || this.#fixedCategoryIds.includes(moduleId) || moduleId === "core") {
       event.preventDefault();
