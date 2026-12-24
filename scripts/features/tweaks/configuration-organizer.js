@@ -5,7 +5,9 @@ import {
   moveConfigurationModule,
   normalizeConfigurationOrganizerLayout,
   setConfigurationFolderCollapsed,
-  setConfigurationFolderSortMode
+  setConfigurationFolderSortMode,
+  setConfigurationFolderOrderMode,
+  reorderConfigurationFolder
 } from "./configuration-organizer-state.js";
 
 const LAYOUT_SETTING = "configuration-organizer-layout";
@@ -492,12 +494,19 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       sortModeLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortMode", "Order"),
       sortManualLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortManual", "Manual"),
       sortAlphabeticalLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortAlphabetical", "Alphabetical"),
+      folderOrderModeLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderOrderMode", "Folder order"),
+      folderPositionLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderPosition", "Position"),
+      foldersOrderAlphabeticalLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderOrderAlphabetical", "Alphabetical"),
+      foldersOrderManualLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderOrderManual", "Manual"),
       folders: groups.folders.map((folder) => ({
         ...folder,
         isManual: folder.sortMode === "manual",
         isAlphabetical: folder.sortMode === "alphabetical",
         modules: folder.modules.map((module) => ({ ...module, folderId: folder.id }))
       })),
+      folderOrderMode: groups.folderOrderMode,
+      isFolderOrderAlphabetical: groups.folderOrderMode === "alphabetical",
+      isFolderOrderManual: groups.folderOrderMode === "manual",
       unorganized: groups.unorganized,
       hasModules: this.#modules.length > 0 || groups.folders.length > 0
     };
@@ -536,7 +545,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
         id: "folder-" + randomId,
         name,
         modules: [],
-        collapsed: false
+        collapsed: false,
+        sortMode: "alphabetical"
       });
       if (input) input.value = "";
       await this.#persist();
@@ -555,6 +565,34 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleChange = async (event) => {
+    const folderOrderSelect = event.target?.closest?.("[data-folder-order-mode]");
+    if (folderOrderSelect) {
+      this.#layout = setConfigurationFolderOrderMode(
+        this.#layout,
+        folderOrderSelect.value,
+        game.i18n?.lang
+      );
+      await this.#persist();
+      return;
+    }
+
+    const folderPositionInput = event.target?.closest?.("[data-folder-position]");
+    if (folderPositionInput) {
+      const position = Number(folderPositionInput.value);
+      if (!Number.isFinite(position)) {
+        await this.render({ force: true });
+        return;
+      }
+      this.#layout = reorderConfigurationFolder(
+        this.#layout,
+        folderPositionInput.dataset.folderPosition,
+        position,
+        game.i18n?.lang
+      );
+      await this.#persist();
+      return;
+    }
+
     const sortSelect = event.target?.closest?.("[data-folder-sort]");
     if (sortSelect) {
       const folder = this.#layout.folders.find(
