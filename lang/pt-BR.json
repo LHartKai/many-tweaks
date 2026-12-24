@@ -222,7 +222,7 @@
       "EmptyFolder": "Arraste módulos para cá",
       "NoModules": "Nenhuma categoria de módulo ativo foi encontrada.",
       "DeleteFolder": "Excluir pasta",
-      "DragHint": "Arraste pelos ícones de alça. Em pastas manuais, solte sobre um módulo para inserir antes dele; solte sobre a pasta para adicionar ao final.",
+      "DragHint": "Use a alça para arrastar. Em pastas manuais, solte sobre um módulo para inserir antes dele; solte sobre a pasta para adicionar ao final. Pastas alfabéticas se organizam automaticamente.",
       "SaveFailed": "Não foi possível salvar a organização das pastas.",
       "SortMode": "Ordem",
       "SortManual": "Manual",
