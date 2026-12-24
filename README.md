@@ -18,12 +18,11 @@ Many Tweaks is designed as one package with independently managed features. User
 
 - Foundry v14 module manifest and ES module entry point.
 - Feature registry and lifecycle manager with isolated activation and cleanup.
-- Custom ApplicationV2 settings window with category tabs, live search, enabled-feature counts, and independent toggles. The tabbed navigation follows the Paranormal Tweaks settings pattern while retaining Many Tweaks' existing colors.
-- Independent Boolean settings for each registered feature.
+- Native Foundry module settings for enabling or disabling each feature with independent Boolean options.
 - Portuguese (Brazilian) and English localizations, checked for missing keys.
 - GitHub Actions validation and automated lifecycle tests.
 
-All registered features are disabled by default. Open **Configure Features** in the Many Tweaks module settings to enable them.
+All registered features are disabled by default. Open Foundry's standard **Settings → Configure Settings → Module Settings → Many Tweaks** section and enable each feature with its native checkbox. Changes are saved through Foundry's normal settings flow.
 
 ## Feature lifecycle contract
 
