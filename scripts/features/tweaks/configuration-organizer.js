@@ -135,6 +135,13 @@ function applyNavigationGrouping(application, renderedElement = null) {
   const nav = getSettingsNavigation(getRoot(application, renderedElement));
   if (!nav) return false;
 
+  for (const record of trackedNavigationStates) {
+    if (!record.nav.isConnected) {
+      record.nav.removeEventListener("click", record.state.onClick);
+      trackedNavigationStates.delete(record);
+    }
+  }
+
   let state = navigationStates.get(nav);
   if (!state) {
     state = { originalChildren: [...nav.children], onClick: null };
@@ -159,6 +166,7 @@ function applyNavigationGrouping(application, renderedElement = null) {
   for (const child of fixedChildren) fragment.appendChild(child);
 
   for (const folder of groups.folders) {
+    if (folder.modules.length === 0) continue;
     const folderEntries = folder.modules
       .map((module) => entries.get(module.id))
       .filter(Boolean);
@@ -189,7 +197,9 @@ function applyNavigationGrouping(application, renderedElement = null) {
       const folder = currentLayout.folders.find((candidate) => candidate.id === folderId);
       if (!folder) return;
 
-      const activeIds = [...nav.querySelectorAll("[data-tab]")].filter(hasActiveTab).map(getTabId);
+      const activeIds = [...nav.querySelectorAll("[data-tab]")]
+        .filter((tab) => hasActiveTab(getDirectNavigationEntry(nav, tab)))
+        .map(getTabId);
       if (folder.modules.some((id) => activeIds.includes(id))) return;
       folder.collapsed = !folder.collapsed;
       await saveLayout(currentLayout);
@@ -303,7 +313,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
         modules: folder.modules.map((module) => ({ ...module, folderId: folder.id }))
       })),
       unorganized: groups.unorganized,
-      hasModules: this.#modules.length > 0
+      hasModules: this.#modules.length > 0 || groups.folders.length > 0
     };
   }
 
@@ -364,7 +374,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     const folder = this.#layout.folders.find((candidate) => candidate.id === input.dataset.folderName);
     const name = String(input.value ?? "").trim().slice(0, 48);
     if (!folder || !name) {
-      await this.render();
+      await this.render({ force: true });
       return;
     }
     folder.name = name;
@@ -428,10 +438,9 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   async #persist() {
-    if (await saveLayout(this.#layout)) {
-      this.#layout = getSettingsLayout();
-      await this.render();
-    }
+    await saveLayout(this.#layout);
+    this.#layout = getSettingsLayout();
+    if (this.rendered) await this.render({ force: true });
   }
 
   #removeListeners() {
