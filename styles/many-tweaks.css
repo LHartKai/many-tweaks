@@ -1465,16 +1465,19 @@ html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monito
   border: 1px solid var(--color-border-light-primary);
   border-radius: 6px;
   background: color-mix(in srgb, var(--color-text-primary) 2%, var(--background));
-  cursor: grab;
+  cursor: default;
   user-select: none;
 }
 .many-tweaks-organizer-module:hover {
   border-color: var(--color-border-highlight);
   background: color-mix(in srgb, var(--color-level-info, #4c91d2) 6%, var(--background));
 }
-.many-tweaks-organizer-module > i:first-child {
+.many-tweaks-organizer-module > .many-tweaks-organizer-drag-handle {
   color: var(--color-text-secondary);
   cursor: grab;
+}
+.many-tweaks-organizer-module > .many-tweaks-organizer-drag-handle:hover {
+  color: var(--color-text-primary);
 }
 .many-tweaks-organizer-module > i:nth-child(2) {
   color: var(--color-text-secondary);
