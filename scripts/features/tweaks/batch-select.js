@@ -28,11 +28,29 @@ export function isBatchSelectionGesture(event) {
   return event.ctrlKey === true || event.metaKey === true;
 }
 
-export function getDirectoryItemIdentity(row) {
+function isCompendiumDirectoryApplication(application) {
+  const Compendium = globalThis.foundry?.applications?.sidebar?.apps?.Compendium;
+  if (typeof Compendium === "function" && application instanceof Compendium) return true;
+  return application?.constructor?.name === "Compendium";
+}
+
+export function getDirectoryItemIdentity(row, { application = null } = {}) {
   const data = row?.dataset;
   if (!data) return null;
 
   const entryId = data.entryId || data.documentId;
+  if (entryId && isCompendiumDirectoryApplication(application)) {
+    const packId = application?.collection?.collection
+      ?? application?.options?.pack
+      ?? application?.id
+      ?? "unknown-pack";
+    return {
+      type: "compendium-entry",
+      id: entryId,
+      packId,
+      key: `compendium-entry:${packId}:${entryId}`
+    };
+  }
   if (entryId) {
     return { type: "document", id: entryId, key: `document:${entryId}` };
   }
@@ -95,7 +113,7 @@ function setRowSelected(row, selected) {
   else row.removeAttribute?.(SELECTED_ATTRIBUTE);
 }
 
-export function applyBatchSelectionToDirectory(root, tabId, selection) {
+export function applyBatchSelectionToDirectory(root, tabId, selection, application = null) {
   if (!root || !tabId || !selection) return 0;
 
   const rows = [...(root.querySelectorAll?.(DIRECTORY_ITEM_SELECTOR) ?? [])];
@@ -103,7 +121,7 @@ export function applyBatchSelectionToDirectory(root, tabId, selection) {
 
   let selectedCount = 0;
   for (const row of rows) {
-    const identity = getDirectoryItemIdentity(row);
+    const identity = getDirectoryItemIdentity(row, { application });
     const selected = Boolean(identity && selection.has(tabId, identity.key));
     setRowSelected(row, selected);
     if (selected) selectedCount += 1;
@@ -132,9 +150,9 @@ function clearRenderedSelection(root = globalThis.document) {
   clearRenderedDropTargets(root);
 }
 
-function getSidebarDirectoryTarget(eventTarget) {
+function getSidebarDirectoryTarget(eventTarget, contexts = null) {
   const target = getElement(eventTarget);
-  if (!target || !target.closest?.("#sidebar")) return null;
+  if (!target) return null;
 
   const row = target.closest?.(DIRECTORY_ITEM_SELECTOR);
   const folderContainer = target.closest?.(".folder[data-folder-id]")
@@ -142,17 +160,26 @@ function getSidebarDirectoryTarget(eventTarget) {
   const selectionRow = row ?? folderContainer;
   if (!selectionRow) return null;
 
-  const tabId = getSidebarTabId(selectionRow);
-  const identity = getDirectoryItemIdentity(selectionRow);
+  const context = contexts
+    ? getDirectoryContext(contexts, selectionRow)
+    : null;
+  // Sidebar rows are supported without a registered application for backwards
+  // compatibility; detached directory windows are accepted only when registered.
+  if (!target.closest?.("#sidebar") && !context) return null;
+
+  const tabId = context?.tabId ?? getSidebarTabId(selectionRow);
+  const identity = getDirectoryItemIdentity(selectionRow, {
+    application: context?.application ?? null
+  });
   if (!tabId || !identity) return null;
 
-  return { row: selectionRow, tabId, identity };
+  return { row: selectionRow, tabId, identity, context };
 }
 
-export function handleBatchSelectionClick(event, selection) {
+export function handleBatchSelectionClick(event, selection, contexts = null) {
   if (!isBatchSelectionGesture(event)) return false;
 
-  const target = getSidebarDirectoryTarget(event.target);
+  const target = getSidebarDirectoryTarget(event.target, contexts);
   if (!target) return false;
 
   event.preventDefault();
@@ -539,7 +566,7 @@ function getBatchDropTarget(eventTarget, contexts, sheetContexts, payload) {
 }
 
 export function handleBatchDragStart(event, contexts, selection) {
-  const target = getSidebarDirectoryTarget(event.target);
+  const target = getSidebarDirectoryTarget(event.target, contexts);
   if (!target || target.identity.type !== "document") return null;
 
   const context = getDirectoryContext(contexts, target.row)
@@ -836,9 +863,22 @@ export const batchSelect = Object.freeze({
     const actorSheetContexts = new Map();
     let activeDragPayload = null;
 
+    const documentListeners = new Map();
+    const clearAllRenderedSelection = () => {
+      for (const targetDocument of documentListeners.keys()) clearRenderedSelection(targetDocument);
+    };
+    const attachDocument = (targetDocument) => {
+      if (!targetDocument?.addEventListener || documentListeners.has(targetDocument)) return;
+      targetDocument.addEventListener("click", handleClick, true);
+      targetDocument.addEventListener("dragstart", handleDragStart, true);
+      targetDocument.addEventListener("dragover", handleDragOver, true);
+      targetDocument.addEventListener("drop", handleDrop, true);
+      targetDocument.addEventListener("dragend", handleDragEnd, true);
+      documentListeners.set(targetDocument, true);
+    };
     const handleClick = (event) => {
-      if (handleBatchSelectionClick(event, selection)) return;
-      if (clearBatchSelectionOnOtherClick(event, selection)) clearRenderedSelection();
+      if (handleBatchSelectionClick(event, selection, directoryContexts)) return;
+      if (clearBatchSelectionOnOtherClick(event, selection)) clearAllRenderedSelection();
     };
 
     const handleDragStart = (event) => {
@@ -847,7 +887,7 @@ export const batchSelect = Object.freeze({
 
     const handleDragOver = (event) => {
       if (handleBatchDragOver(event, directoryContexts, activeDragPayload, actorSheetContexts)) return;
-      clearRenderedDropTargets();
+      for (const targetDocument of documentListeners.keys()) clearRenderedDropTargets(targetDocument);
     };
 
     const handleDrop = (event) => {
@@ -856,7 +896,7 @@ export const batchSelect = Object.freeze({
 
     const handleDragEnd = () => {
       activeDragPayload = null;
-      clearRenderedDropTargets();
+      for (const targetDocument of documentListeners.keys()) clearRenderedDropTargets(targetDocument);
     };
 
     const handleDirectoryRender = (application, element) => {
@@ -866,6 +906,7 @@ export const batchSelect = Object.freeze({
       const root = getRenderedRoot(application?.element) ?? getRenderedRoot(element);
       const tabId = getApplicationTabId(application);
       if (!root || !tabId) return;
+      attachDocument(root.ownerDocument);
 
       for (const [existingRoot, context] of directoryContexts) {
         if (context.application === application && existingRoot !== root) {
@@ -874,7 +915,7 @@ export const batchSelect = Object.freeze({
       }
 
       directoryContexts.set(root, { application, tabId });
-      applyBatchSelectionToDirectory(root, tabId, selection);
+      applyBatchSelectionToDirectory(root, tabId, selection, application);
     };
 
     const handleActorSheetRender = (application, element) => {
@@ -883,6 +924,7 @@ export const batchSelect = Object.freeze({
 
       const root = getRenderedRoot(application?.element) ?? getRenderedRoot(element);
       if (!root) return;
+      attachDocument(root.ownerDocument);
 
       for (const [existingRoot, context] of actorSheetContexts) {
         if (context.application === application && existingRoot !== root) {
@@ -895,35 +937,58 @@ export const batchSelect = Object.freeze({
     const handleSidebarTabChange = () => {
       selection.clear();
       activeDragPayload = null;
-      clearRenderedSelection();
+      clearAllRenderedSelection();
+    };
+
+    const unregisterApplication = (application) => {
+      for (const [root, context] of directoryContexts) {
+        if (context.application === application) directoryContexts.delete(root);
+      }
+      for (const [root, context] of actorSheetContexts) {
+        if (context.application === application) actorSheetContexts.delete(root);
+      }
     };
 
     const hookIds = [];
     const cleanup = () => {
-      document.removeEventListener("click", handleClick, true);
-      document.removeEventListener("dragstart", handleDragStart, true);
-      document.removeEventListener("dragover", handleDragOver, true);
-      document.removeEventListener("drop", handleDrop, true);
-      document.removeEventListener("dragend", handleDragEnd, true);
+      for (const targetDocument of documentListeners.keys()) {
+        targetDocument.removeEventListener("click", handleClick, true);
+        targetDocument.removeEventListener("dragstart", handleDragStart, true);
+        targetDocument.removeEventListener("dragover", handleDragOver, true);
+        targetDocument.removeEventListener("drop", handleDrop, true);
+        targetDocument.removeEventListener("dragend", handleDragEnd, true);
+      }
+      for (const targetDocument of documentListeners.keys()) clearRenderedSelection(targetDocument);
+      documentListeners.clear();
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
       hookIds.length = 0;
       selection.clear();
       activeDragPayload = null;
       directoryContexts.clear();
       actorSheetContexts.clear();
-      clearRenderedSelection();
     };
     addCleanup?.(cleanup);
 
-    document.addEventListener("click", handleClick, true);
-    document.addEventListener("dragstart", handleDragStart, true);
-    document.addEventListener("dragover", handleDragOver, true);
-    document.addEventListener("drop", handleDrop, true);
-    document.addEventListener("dragend", handleDragEnd, true);
+    attachDocument(globalThis.document);
 
     hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", handleDirectoryRender)]);
     hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", handleDirectoryRender)]);
+    hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", unregisterApplication)]);
+    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", unregisterApplication)]);
     hookIds.push(["changeSidebarTab", Hooks.on("changeSidebarTab", handleSidebarTabChange)]);
+
+    // Enabling the feature while directories or sheets are already open must
+    // register their DOM roots and attach the corresponding ownerDocument listeners.
+    const ApplicationV2 = globalThis.foundry?.applications?.api?.ApplicationV2;
+    const existingV2 = typeof ApplicationV2?.instances === "function"
+      ? [...ApplicationV2.instances()]
+      : [];
+    const existingV1 = Object.values(globalThis.ui?.windows ?? {});
+    for (const application of [...existingV2, ...existingV1]) {
+      const root = getRenderedRoot(application?.element);
+      if (!root) continue;
+      handleDirectoryRender(application, root);
+    }
 
     return cleanup;
   }

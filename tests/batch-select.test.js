@@ -75,6 +75,27 @@ describe("Batch Select — modifier gesture", () => {
 });
 
 describe("Batch Select — directory identity", () => {
+  it("treats entries opened from a Compendium pack as visual-only selection identities", () => {
+    class Compendium {}
+    const row = makeRow({ entryId: "entry-1" }, "compendium-pack");
+    const root = { contains: (element) => element === row };
+    const application = new Compendium();
+    application.documentName = "Actor";
+    application.collection = { collection: "world.monsters", documentName: "Actor" };
+    application.tabName = "compendium-pack";
+    const contexts = new Map([[root, { application, tabId: "compendium-pack" }]]);
+    const selection = new BatchSelectionState();
+
+    assert.equal(handleBatchSelectionClick(makeClick(row), selection, contexts), true);
+    assert.deepEqual(selection.keys, ["compendium-entry:world.monsters:entry-1"]);
+    assert.equal(createBatchDragPayload({
+      tabId: "compendium-pack",
+      documentName: "Actor",
+      sourceIdentity: { type: "compendium-entry", id: "entry-1" },
+      selectedKeys: selection.keys
+    }), null);
+  });
+
   it("recognizes folders", () => {
     assert.deepEqual(getDirectoryItemIdentity(makeRow({ folderId: "folder-1" })), {
       type: "folder", id: "folder-1", key: "folder:folder-1"
@@ -360,6 +381,64 @@ describe("Batch Select — rendering and lifecycle", () => {
     cleanup();
     assert.equal(listeners.size, 0);
     assert.equal(hooks.size, 0);
+  });
+
+  it("registers already-open detached directories and listens in their ownerDocument", () => {
+    const hooks = new Map();
+    let nextId = 0;
+    const makeDocument = () => {
+      const listeners = new Map();
+      return {
+        listeners,
+        addEventListener(name, callback, capture) { listeners.set(`${name}:${capture}`, callback); },
+        removeEventListener(name, callback, capture) {
+          const key = `${name}:${capture}`;
+          if (listeners.get(key) === callback) listeners.delete(key);
+        },
+        querySelectorAll: () => []
+      };
+    };
+    const mainDocument = makeDocument();
+    const detachedDocument = makeDocument();
+    const row = makeRow({ entryId: "actor-popout" }, "actors");
+    const root = {
+      ownerDocument: detachedDocument,
+      querySelectorAll: () => [row],
+      contains: (element) => element === row
+    };
+    const application = {
+      documentName: "Actor",
+      collection: {},
+      tabName: "actors",
+      element: root
+    };
+    globalThis.document = mainDocument;
+    globalThis.ui = { windows: {} };
+    globalThis.foundry = {
+      applications: {
+        api: {
+          ApplicationV2: {
+            *instances() { yield application; }
+          }
+        }
+      }
+    };
+    globalThis.Hooks = {
+      on(name, callback) { hooks.set(++nextId, { name, callback }); return nextId; },
+      off(name, id) { hooks.delete(id); }
+    };
+
+    const cleanup = batchSelect.enable();
+    assert.equal(typeof mainDocument.listeners.get("click:true"), "function");
+    assert.equal(typeof detachedDocument.listeners.get("click:true"), "function");
+
+    const click = makeClick(row);
+    detachedDocument.listeners.get("click:true")(click);
+    assert.equal(row.classList.contains("many-tweaks-batch-selected"), true);
+
+    cleanup();
+    assert.equal(mainDocument.listeners.size, 0);
+    assert.equal(detachedDocument.listeners.size, 0);
   });
 
   it("clears selected rows when the Sidebar changes tabs", () => {
