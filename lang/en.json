@@ -222,7 +222,7 @@
       "EmptyFolder": "Drop modules here",
       "NoModules": "No active module categories were found.",
       "DeleteFolder": "Delete folder",
-      "DragHint": "Drag modules by the grip handle. In manual folders, drop on a module to insert before it; drop on the folder to add to the end.",
+      "DragHint": "Use the grip handle to drag. In manual folders, drop on a module to insert before it; drop on the folder to add to the end. Alphabetical folders sort automatically.",
       "SaveFailed": "Could not save the folder organization.",
       "SortMode": "Order",
       "SortManual": "Manual",
