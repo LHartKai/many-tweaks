@@ -4,7 +4,8 @@ import {
   addedModuleInformation,
   analyzeModuleRelationships,
   enhanceModuleManagement,
-  getDependencyStatus
+  getDependencyStatus,
+  revealModuleRow
 } from "../scripts/features/tweaks/added-module-information.js";
 
 class FakeClassList {
@@ -200,6 +201,16 @@ describe("Added Module Information — dependency analysis", () => {
     assert.deepEqual(result.requiredByModule.get("alpha"), ["beta"]);
   });
 
+  it("reads dependency relationship collections as iterables", () => {
+    const result = analyzeModuleRelationships([
+      { id: "alpha", relationships: { requires: new Set([{ id: "beta" }, { id: "gamma" }]) } },
+      { id: "beta", relationships: { requires: new Map([["gamma", { id: "gamma" }]]) } },
+      { id: "gamma", relationships: { requires: [] } }
+    ]);
+    assert.deepEqual(result.requiredByModule.get("alpha"), ["beta", "gamma"]);
+    assert.deepEqual(result.requiredByModule.get("beta"), ["gamma"]);
+  });
+
   it("distinguishes active, installed inactive, and missing dependencies", () => {
     const result = analyzeModuleRelationships(modules);
     assert.equal(getDependencyStatus("beta", result.modulesById), "active");
@@ -246,6 +257,44 @@ describe("Added Module Information — rendered module manager", () => {
     assert.equal(nativeTag.hasAttribute("data-many-tweaks-module-target"), false);
     assert.equal(dependency.metadata.children.includes(supportsLine), false);
     assert.equal(root.listeners.get("click").size, 0);
+  });
+
+  it("clears search, resets the module filter, and reveals a hidden destination", () => {
+    const searchEvents = [];
+    const searchInput = {
+      value: "beta",
+      ownerDocument: { defaultView: { Event: class { constructor(type, options) { this.type = type; this.options = options; } } } },
+      dispatchEvent(event) { searchEvents.push(event); }
+    };
+    let allClicks = 0;
+    const allFilter = { click() { allClicks += 1; } };
+    const root = {
+      querySelectorAll(selector) {
+        return selector.includes("input[type") ? [searchInput] : [];
+      },
+      querySelector(selector) {
+        return selector.includes('data-filter="all"') ? allFilter : null;
+      }
+    };
+    const classes = new Set(["hidden"]);
+    const row = {
+      hidden: true,
+      classList: {
+        contains: (name) => classes.has(name),
+        remove: (name) => classes.delete(name)
+      },
+      hasAttribute: (name) => name === "hidden",
+      removeAttribute(name) { if (name === "hidden") this.hidden = false; },
+      getAttribute: () => "true",
+      scrollIntoView() {}
+    };
+
+    assert.equal(revealModuleRow(root, row), true);
+    assert.equal(searchInput.value, "");
+    assert.equal(searchEvents[0].type, "input");
+    assert.equal(allClicks, 1);
+    assert.equal(row.hidden, false);
+    assert.equal(classes.has("hidden"), false);
   });
 
   it("accepts the package identifier alias used by alternate ModuleManagement markup", () => {

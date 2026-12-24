@@ -1399,6 +1399,55 @@ describe("Batch Select — end-to-end bulk drop interception", () => {
     assert.ok(updates.every(({ data }) => data.folder === "destination-folder"));
   });
 
+  it("clears selected source rows after a partial Item creation to prevent duplicate retries", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const items = ["item-a", "item-b", "item-c"].map((id) => ({
+      id,
+      toObject() { return { _id: id, name: id, type: "loot" }; }
+    }));
+    const sourceApplication = {
+      documentName: "Item",
+      collection: { get: (id) => items.find((item) => item.id === id) },
+      tabName: "items"
+    };
+    const sourceRoot = { contains: () => false };
+    const sourceContexts = new Map([[sourceRoot, { application: sourceApplication, tabId: "items" }]]);
+    const target = { nodeType: 1 };
+    const actor = {
+      documentName: "Actor",
+      canUserModify: () => true,
+      async createEmbeddedDocuments(type, data) {
+        assert.equal(type, "Item");
+        return data.slice(0, 1).map((entry) => ({ id: "created-item", ...entry }));
+      }
+    };
+    const sheetRoot = { contains: (element) => element === target };
+    const sheetContexts = new Map([[sheetRoot, { application: { actor }, actor }]]);
+    const selection = new BatchSelectionState();
+    selection.toggle("items", "document:item-a");
+    selection.toggle("items", "document:item-b");
+    selection.toggle("items", "document:item-c");
+    let cleared = false;
+    globalThis.game = {
+      user: { id: "gm" },
+      i18n: { format: (key) => key, localize: (key) => key }
+    };
+    globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+
+    assert.equal(handleBatchDrop({
+      target,
+      preventDefault() {},
+      stopPropagation() {},
+      stopImmediatePropagation() {}
+    }, sourceContexts, selection, {
+      version: 1, tabId: "items", documentName: "Item", ids: ["item-a", "item-b", "item-c"]
+    }, sheetContexts, () => { cleared = true; }), true);
+
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(selection.size, 0);
+    assert.equal(cleared, true);
+  });
+
   it("routes all selected Items into an ActorSheet from the document-level drop handler", async () => {
     const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
     const items = ["item-a", "item-b", "item-c"].map((id) => ({

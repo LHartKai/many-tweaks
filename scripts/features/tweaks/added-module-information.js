@@ -23,6 +23,15 @@ function getModuleList(source) {
   return Object.values(source);
 }
 
+function getRelationshipList(source) {
+  if (!source) return [];
+  if (Array.isArray(source)) return source;
+  if (typeof source.values === "function") return [...source.values()];
+  if (typeof source[Symbol.iterator] === "function") return [...source];
+  if (typeof source === "object") return Object.values(source);
+  return [];
+}
+
 function getRelationshipId(relationship) {
   // Foundry treats an omitted relationship type as "module".
   // Ignore explicit system/world requirements: they are not rows in this manager.
@@ -46,7 +55,7 @@ export function analyzeModuleRelationships(source) {
     const manifestRequires = module.relationships?.requires
       ?? module.manifest?.relationships?.requires
       ?? module.metadata?.relationships?.requires;
-    const relationships = Array.isArray(manifestRequires) ? manifestRequires : [];
+    const relationships = getRelationshipList(manifestRequires);
     const dependencyIds = [...new Set(relationships.map(getRelationshipId).filter(Boolean))];
     requiredByModule.set(module.id, dependencyIds);
 
@@ -193,6 +202,54 @@ function restoreExistingTags(tagSnapshots) {
 }
 
 /**
+ * Reveal a destination module before attempting to scroll to it. Module rows
+ * may be hidden by the window's search field or active/inactive filter.
+ */
+export function revealModuleRow(root, row) {
+  if (!root?.querySelectorAll || !row) return false;
+  let changed = false;
+
+  const searchFields = root.querySelectorAll(
+    'input[type="search"], input[name="search"], input[data-module-search]'
+  );
+  for (const field of searchFields) {
+    if (!String(field.value ?? "").trim()) continue;
+    field.value = "";
+    const EventConstructor = field.ownerDocument?.defaultView?.Event ?? globalThis.Event;
+    if (typeof field.dispatchEvent === "function" && typeof EventConstructor === "function") {
+      field.dispatchEvent(new EventConstructor("input", { bubbles: true }));
+    }
+    changed = true;
+  }
+
+  // The v14 ModuleManagement UI can expose its All/Active/Inactive views as
+  // data-filter controls. Selecting All is safe even when All is already active.
+  const allFilter = root.querySelector?.('[data-filter="all"], [data-filter="All"]');
+  if (typeof allFilter?.click === "function") {
+    allFilter.click();
+    changed = true;
+  }
+
+  if (row.hidden === true) {
+    row.hidden = false;
+    changed = true;
+  }
+  if (row.hasAttribute?.("hidden")) {
+    row.removeAttribute("hidden");
+    changed = true;
+  }
+  if (row.classList?.contains?.("hidden")) {
+    row.classList.remove("hidden");
+    changed = true;
+  }
+  if (row.getAttribute?.("aria-hidden") === "true") {
+    row.removeAttribute("aria-hidden");
+    changed = true;
+  }
+  return changed;
+}
+
+/**
  * Enhance a rendered ModuleManagement element and return its DOM cleanup.
  * This helper is exported to keep the DOM behavior independently testable.
  */
@@ -311,6 +368,7 @@ export function enhanceModuleManagement(root, sourceModules) {
 
     event.preventDefault?.();
     event.stopPropagation?.();
+    revealModuleRow(root, target);
     target.scrollIntoView?.({ behavior: "smooth", block: "center" });
   };
 

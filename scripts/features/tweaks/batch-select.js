@@ -738,7 +738,14 @@ function notifyMoveResult({ moved, failed, skipped }) {
   }
 }
 
-export function handleBatchDrop(event, contexts, selection, activePayload, sheetContexts = new Map()) {
+export function handleBatchDrop(
+  event,
+  contexts,
+  selection,
+  activePayload,
+  sheetContexts = new Map(),
+  clearSelectionUI = clearRenderedSelection
+) {
   let transferPayload = null;
   try {
     transferPayload = parseBatchDragPayload(event.dataTransfer?.getData(BATCH_DRAG_MIME));
@@ -767,9 +774,11 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
       event,
       user: globalThis.game?.user
     }).then(({ created, failed }) => {
-      if (created > 0 && failed === 0) {
+      if (created > 0) {
+        // Clear the complete batch after any confirmed creation. Retaining the
+        // entire selection after a partial result could duplicate successful copies.
         selection.clear();
-        clearRenderedSelection();
+        clearSelectionUI();
         globalThis.ui?.notifications?.info?.(
           localize("MANY_TWEAKS.Features.BatchSelect.ItemsAdded", { count: created })
         );
@@ -806,9 +815,11 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
       clientX: event.clientX,
       clientY: event.clientY
     }).then(({ created, failed }) => {
-      if (created > 0 && failed === 0) {
+      if (created > 0) {
+        // Some tokens may already have been committed. Do not offer the full
+        // source selection for another drop, which could duplicate those tokens.
         selection.clear();
-        clearRenderedSelection();
+        clearSelectionUI();
         globalThis.ui?.notifications?.info?.(
           localize("MANY_TWEAKS.Features.BatchSelect.TokensCreated", { count: created })
         );
@@ -837,7 +848,7 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
     // Documents already moved will be skipped by the next attempt.
     if (result.failed === 0) {
       selection.clear();
-      clearRenderedSelection();
+      clearSelectionUI();
     }
     notifyMoveResult(result);
   }).catch((error) => {
@@ -893,7 +904,14 @@ export const batchSelect = Object.freeze({
     };
 
     const handleDrop = (event) => {
-      handleBatchDrop(event, directoryContexts, selection, activeDragPayload, actorSheetContexts);
+      handleBatchDrop(
+        event,
+        directoryContexts,
+        selection,
+        activeDragPayload,
+        actorSheetContexts,
+        clearAllRenderedSelection
+      );
     };
 
     const handleDragEnd = () => {
