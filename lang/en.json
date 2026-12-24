@@ -78,7 +78,8 @@
         "ItemsAddFailed": "Could not add {{count}} item(s). Check the sheet permissions.",
         "ItemsAddError": "An error occurred while adding the items to the sheet.",
         "DeleteBatchUnavailable": "Could not resolve every selected document. Nothing was deleted.",
-        "DeleteBatchPartial": "Deleted {{deleted}} item(s); {{failed}} could not be deleted."
+        "DeleteBatchPartial": "Deleted {{deleted}} item(s); {{failed}} could not be deleted.",
+        "DeleteBatchError": "The batch delete operation could not be completed."
       },
       "OneJournalHandout": {
         "Name": "One Journal Handout",
@@ -173,7 +174,13 @@
         "MenuHint": "Configure source and destination Journals, original-page handling, GM opening, and excluded players in one window.",
         "SaveSettings": "Save settings",
         "Saved": "One Journal Handout settings saved.",
-        "SaveFailed": "Could not save One Journal Handout settings."
+        "SaveFailed": "Could not save One Journal Handout settings.",
+        "Errors": {
+          "SourcePlayersMustDiffer": "The source and players Journals must be different.",
+          "ArchiveRequired": "Select an archive Journal when using archive mode.",
+          "ArchiveMustDiffer": "The archive Journal must be different from the source and players Journals.",
+          "InvalidSharingMode": "Select a valid action for the original page."
+        }
       },
       "Messages": {
         "Shared": "Page shared with players.",
