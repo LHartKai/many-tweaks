@@ -1,66 +1,72 @@
 <section class="many-tweaks-one-journal-settings-form">
-  <p class="notes">{{labels.excludedUsersDescription}}</p>
-  <div class="form-group">
-    <label for="many-tweaks-one-journal-source">{{labels.sourceJournal}}</label>
-    <select id="many-tweaks-one-journal-source" name="sourceJournal">
-      {{#each sourceJournals as |journal|}}
-        <option value="{{journal.value}}" {{#if journal.selected}}selected{{/if}}>{{journal.label}}</option>
-      {{/each}}
-    </select>
-    <p class="hint">{{labels.sourceJournalHint}}</p>
-  </div>
-  <div class="form-group">
-    <label for="many-tweaks-one-journal-players">{{labels.playersJournal}}</label>
-    <select id="many-tweaks-one-journal-players" name="playersJournal">
-      {{#each playersJournals as |journal|}}
-        <option value="{{journal.value}}" {{#if journal.selected}}selected{{/if}}>{{journal.label}}</option>
-      {{/each}}
-    </select>
-    <p class="hint">{{labels.playersJournalHint}}</p>
-  </div>
-  <div class="form-group">
-    <label for="many-tweaks-one-journal-mode">{{labels.sharingMode}}</label>
-    <select id="many-tweaks-one-journal-mode" name="sharingMode">
-      {{#each sharingModes as |mode|}}
-        <option value="{{mode.value}}" {{#if mode.selected}}selected{{/if}}>{{mode.label}}</option>
-      {{/each}}
-    </select>
-    <p class="hint">{{labels.sharingModeHint}}</p>
-  </div>
-  <div class="form-group">
-    <label for="many-tweaks-one-journal-archive">{{labels.archiveJournal}}</label>
-    <select id="many-tweaks-one-journal-archive" name="archiveJournal">
-      {{#each archiveJournals as |journal|}}
-        <option value="{{journal.value}}" {{#if journal.selected}}selected{{/if}}>{{journal.label}}</option>
-      {{/each}}
-    </select>
-    <p class="hint">{{labels.archiveJournalHint}}</p>
-  </div>
-  <div class="form-group stacked">
-    <label class="checkbox">
-      <input type="checkbox" name="openForGM" {{checked openForGM}}>
-      <span>{{labels.openForGM}}</span>
-    </label>
-    <p class="hint">{{labels.openForGMHint}}</p>
-  </div>
-  <fieldset>
-    <legend>{{labels.excludedUsers}}</legend>
-    <p class="hint">{{labels.excludedUsersHint}}</p>
-    {{#if noPlayers}}
-      <p class="notes">{{labels.noPlayers}}</p>
-    {{else}}
-      <div class="many-tweaks-one-journal-users">
-        {{#each users as |user|}}
-          <label class="checkbox">
-            <input type="checkbox" name="excludedUsers.{{user.id}}" {{checked user.excluded}}>
-            <span>{{user.name}}</span>
-          </label>
+  <div class="many-tweaks-one-journal-settings-body">
+    <p class="notes">{{labels.excludedUsersDescription}}</p>
+    <div class="form-group">
+      <label for="many-tweaks-one-journal-source">{{labels.sourceJournal}}</label>
+      <select id="many-tweaks-one-journal-source" name="sourceJournal">
+        {{#each sourceJournals as |journal|}}
+          <option value="{{journal.value}}" {{#if journal.selected}}selected{{/if}}>{{journal.label}}</option>
         {{/each}}
-      </div>
-    {{/if}}
-  </fieldset>
-  <footer class="form-footer">
-    <button type="submit">
+      </select>
+      <p class="hint">{{labels.sourceJournalHint}}</p>
+    </div>
+    <div class="form-group">
+      <label for="many-tweaks-one-journal-players">{{labels.playersJournal}}</label>
+      <select id="many-tweaks-one-journal-players" name="playersJournal">
+        {{#each playersJournals as |journal|}}
+          <option value="{{journal.value}}" {{#if journal.selected}}selected{{/if}}>{{journal.label}}</option>
+        {{/each}}
+      </select>
+      <p class="hint">{{labels.playersJournalHint}}</p>
+    </div>
+    <div class="form-group">
+      <label for="many-tweaks-one-journal-mode">{{labels.sharingMode}}</label>
+      <select id="many-tweaks-one-journal-mode" name="sharingMode">
+        {{#each sharingModes as |mode|}}
+          <option value="{{mode.value}}" {{#if mode.selected}}selected{{/if}}>{{mode.label}}</option>
+        {{/each}}
+      </select>
+      <p class="hint">{{labels.sharingModeHint}}</p>
+    </div>
+    <div class="form-group">
+      <label for="many-tweaks-one-journal-archive">{{labels.archiveJournal}}</label>
+      <select id="many-tweaks-one-journal-archive" name="archiveJournal">
+        {{#each archiveJournals as |journal|}}
+          <option value="{{journal.value}}" {{#if journal.selected}}selected{{/if}}>{{journal.label}}</option>
+        {{/each}}
+      </select>
+      <p class="hint">{{labels.archiveJournalHint}}</p>
+    </div>
+    <div class="form-group stacked">
+      <label class="checkbox">
+        <input type="checkbox" name="openForGM" {{checked openForGM}}>
+        <span>{{labels.openForGM}}</span>
+      </label>
+      <p class="hint">{{labels.openForGMHint}}</p>
+    </div>
+    <fieldset>
+      <legend>{{labels.excludedUsers}}</legend>
+      <p class="hint">{{labels.excludedUsersHint}}</p>
+      {{#if noPlayers}}
+        <p class="notes">{{labels.noPlayers}}</p>
+      {{else}}
+        <div class="many-tweaks-one-journal-users">
+          {{#each users as |user|}}
+            <label class="checkbox">
+              <input type="checkbox" name="excludedUsers.{{user.id}}" {{checked user.excluded}}>
+              <span>{{user.name}}</span>
+            </label>
+          {{/each}}
+        </div>
+      {{/if}}
+    </fieldset>
+  </div>
+  <footer class="many-tweaks-one-journal-settings-footer">
+    <button type="button" data-action="closeSettings" class="many-tweaks-one-journal-close">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      <span>{{labels.close}}</span>
+    </button>
+    <button type="submit" class="many-tweaks-one-journal-save">
       <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
       <span>{{labels.save}}</span>
     </button>
