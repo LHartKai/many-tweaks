@@ -26,6 +26,24 @@ before(async () => {
 });
 
 describe("One Journal Handout Settings App", () => {
+  it("keeps the settings form scrollable and exposes persistent save and close actions", () => {
+    const { OneJournalHandoutSettingsApp } = appModule;
+    assert.deepEqual(
+      OneJournalHandoutSettingsApp.PARTS.form.scrollable,
+      [".many-tweaks-one-journal-settings-body"]
+    );
+    assert.equal(
+      typeof OneJournalHandoutSettingsApp.DEFAULT_OPTIONS.actions.closeSettings,
+      "function"
+    );
+    let closed = false;
+    OneJournalHandoutSettingsApp.DEFAULT_OPTIONS.actions.closeSettings.call({
+      close() { closed = true; }
+    }, {});
+    assert.equal(closed, true);
+    assert.equal(OneJournalHandoutSettingsApp.DEFAULT_OPTIONS.form.closeOnSubmit, true);
+  });
+
   it("saves all Journal options and excluded users together", async () => {
     const result = await appModule.saveOneJournalHandoutSettings({
       object: {
