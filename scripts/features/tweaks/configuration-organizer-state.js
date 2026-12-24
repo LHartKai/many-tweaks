@@ -51,7 +51,8 @@ export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = 
       id,
       name,
       modules,
-      collapsed: rawFolder.collapsed === true
+      collapsed: rawFolder.collapsed === true,
+      sortMode: rawFolder.sortMode === "alphabetical" ? "alphabetical" : "manual"
     });
   }
 
@@ -101,7 +102,11 @@ export function moveConfigurationModule(
     : next.folders.find((folder) => folder.id === destinationFolderId)?.modules;
   if (!destination) return next;
 
-  const beforeIndex = beforeModuleId && beforeModuleId !== id
+  const destinationFolder = destinationFolderId
+    ? next.folders.find((folder) => folder.id === destinationFolderId)
+    : null;
+  const canManuallyOrder = destinationFolder?.sortMode !== "alphabetical";
+  const beforeIndex = canManuallyOrder && beforeModuleId && beforeModuleId !== id
     ? destination.indexOf(beforeModuleId)
     : -1;
   if (beforeIndex >= 0) destination.splice(beforeIndex, 0, id);
@@ -121,7 +126,8 @@ export function moveConfigurationModule(
 export function buildConfigurationOrganizerGroups(
   availableModules,
   layout,
-  fixedCategoryIds = []
+  fixedCategoryIds = [],
+  locale = undefined
 ) {
   const normalized = normalizeConfigurationOrganizerLayout(layout, fixedCategoryIds);
   const available = Array.isArray(availableModules)
@@ -134,11 +140,19 @@ export function buildConfigurationOrganizerGroups(
     const modules = folder.modules
       .map((id) => byId.get(id))
       .filter(Boolean);
+    if (folder.sortMode === "alphabetical") {
+      const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
+      modules.sort((a, b) => {
+        const byName = collator.compare(String(a.name ?? a.id), String(b.name ?? b.id));
+        return byName || a.id.localeCompare(b.id);
+      });
+    }
     for (const module of modules) assigned.add(module.id);
     return {
       id: folder.id,
       name: folder.name,
       collapsed: folder.collapsed,
+      sortMode: folder.sortMode,
       modules
     };
   });
@@ -175,3 +189,17 @@ export function setConfigurationFolderCollapsed(layout, folderId, collapsed) {
   return next;
 }
 
+
+/**
+ * Change a folder's ordering mode without changing its membership.
+ *
+ * @param {object} layout
+ * @param {string} folderId
+ * @param {"manual"|"alphabetical"} sortMode
+ */
+export function setConfigurationFolderSortMode(layout, folderId, sortMode) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  const folder = next.folders.find((candidate) => candidate.id === folderId);
+  if (folder) folder.sortMode = sortMode === "alphabetical" ? "alphabetical" : "manual";
+  return next;
+}
