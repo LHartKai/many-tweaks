@@ -22,7 +22,7 @@ export function openNativeFontConfig() {
   }
 
   const application = new FontConfig();
-  const rendered = application.render(true);
+  const rendered = application.render({ force: true });
   if (rendered && typeof rendered.then === "function") {
     rendered.catch((error) => {
       globalThis.console?.error?.("Many Tweaks | Could not open the Foundry Font Config.", error);
@@ -42,12 +42,14 @@ export function addFontManagerEntry(menuConfig, {
   if (!isGM || !Array.isArray(entries)) return false;
   if (entries.some((entry) => entry?.action === MANAGE_FONTS_ACTION)) return false;
 
+  const nextGroup = entries.reduce((maximum, entry) =>
+    Math.max(maximum, Number(entry?.group) || 0), 0) + 1;
   entries.push({
     action: MANAGE_FONTS_ACTION,
     title: localize("MANY_TWEAKS.Features.CustomFonts.ManageFonts", "Manage fonts…"),
     icon: '<i class="fa-solid fa-font" aria-hidden="true"></i>',
     class: "many-tweaks-pm-font-manager-item",
-    weight: 0,
+    group: nextGroup,
     cmd: () => {
       openManager();
       return true;

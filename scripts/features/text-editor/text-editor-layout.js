@@ -124,10 +124,23 @@ function isHeadingEntry(entry) {
 function createHeadingDropdown(config) {
   const format = config?.format;
   const formatEntries = Array.isArray(format?.entries) ? format.entries : [];
-  const headings = formatEntries.filter(isHeadingEntry);
-  if (!headings.length) return false;
+  const headings = [];
+  const remainingEntries = [];
 
-  format.entries = formatEntries.filter((entry) => !isHeadingEntry(entry));
+  for (const entry of formatEntries) {
+    // Foundry v14 defines one "headings" parent whose children are H1–H6.
+    // Move the children themselves, not the parent (which would create a nested menu).
+    if (entry?.action === "headings" && Array.isArray(entry.children)) {
+      headings.push(...entry.children);
+      continue;
+    }
+    if (isHeadingEntry(entry)) headings.push(entry);
+    else remainingEntries.push(entry);
+  }
+
+  if (!headings.length) return false;
+  format.entries = remainingEntries;
+
   const dropdown = config.headings ?? {
     title: localize("MANY_TWEAKS.Features.TextEditorLayout.Headings", "Headings"),
     cssClass: "many-tweaks-pm-headings",
@@ -144,6 +157,64 @@ function createHeadingDropdown(config) {
   return true;
 }
 
+const INLINE_FORMAT_BUTTONS = Object.freeze([
+  { action: "bold", mark: "strong", title: "EDITOR.Bold", icon: '<i class="fa-solid fa-bold fa-fw"></i>' },
+  { action: "italic", mark: "em", title: "EDITOR.Italic", icon: '<i class="fa-solid fa-italic fa-fw"></i>' },
+  { action: "underline", mark: "underline", title: "EDITOR.Underline", icon: '<i class="fa-solid fa-underline fa-fw"></i>' },
+  { action: "strikethrough", mark: "strikethrough", title: "EDITOR.Strikethrough", icon: '<i class="fa-solid fa-strikethrough fa-fw"></i>' },
+  { action: "code", mark: "code", title: "EDITOR.Code", icon: '<i class="fa-solid fa-code fa-fw"></i>' }
+]);
+
+function getAvailableInlineFormatButtons(menu) {
+  const toggleMark = globalThis.foundry?.prosemirror?.commands?.toggleMark;
+  if (typeof toggleMark !== "function") return [];
+  return INLINE_FORMAT_BUTTONS
+    .map((button) => ({ ...button, markType: menu?.schema?.marks?.[button.mark] }))
+    .filter((button) => button.markType);
+}
+
+export function addInlineFormatButtons(menu, items) {
+  if (!Array.isArray(items)) return 0;
+  const available = getAvailableInlineFormatButtons(menu);
+  const existing = new Set(items.map((item) => item.action));
+  let added = 0;
+
+  for (const button of available) {
+    const action = `many-tweaks-inline-${button.action}`;
+    if (existing.has(action)) continue;
+    items.push({
+      action,
+      title: button.title,
+      icon: button.icon,
+      scope: menu?.constructor?._MENU_ITEM_SCOPES?.TEXT ?? "text",
+      mark: button.markType,
+      cssClass: "many-tweaks-pm-quick-format",
+      cmd: globalThis.foundry.prosemirror.commands.toggleMark(button.markType)
+    });
+    existing.add(action);
+    added += 1;
+  }
+  return added;
+}
+
+function removeInlineFormatDropdownEntries(menu, config) {
+  const formatEntries = config?.format?.entries;
+  if (!Array.isArray(formatEntries)) return 0;
+  const availableActions = new Set(getAvailableInlineFormatButtons(menu).map((button) => button.action));
+  if (!availableActions.size) return 0;
+
+  const inlineEntry = formatEntries.find((entry) => entry?.action === "inline");
+  if (!Array.isArray(inlineEntry?.children)) return 0;
+
+  const before = inlineEntry.children.length;
+  inlineEntry.children = inlineEntry.children.filter((entry) => !availableActions.has(entry.action));
+  const removed = before - inlineEntry.children.length;
+  if (inlineEntry.children.length === 0) {
+    config.format.entries = formatEntries.filter((entry) => entry !== inlineEntry);
+  }
+  return removed;
+}
+
 function createFontSizeDropdown(menu, config) {
   if (!config || config[FONT_SIZE_DROPDOWN_ID]) return false;
   const spanMark = menu?.schema?.marks?.span;
@@ -156,7 +227,7 @@ function createFontSizeDropdown(menu, config) {
       action: `${FONT_SIZE_DROPDOWN_ID}-${size}`,
       title: `${size}px`,
       class: "many-tweaks-pm-font-size-entry",
-      weight: 1,
+      priority: 1,
       cmd: createFontSizeCommand(spanMark, size)
     }))
   };
@@ -165,7 +236,7 @@ function createFontSizeDropdown(menu, config) {
 
 function orderDropdowns(config) {
   if (!config || typeof config !== "object") return;
-  const preferred = ["headings", "format", "fonts", FONT_SIZE_DROPDOWN_ID];
+  const preferred = ["headings", "format", "fonts", FONT_SIZE_DROPDOWN_ID, "table"];
   const currentEntries = Object.entries(config);
   const orderedEntries = [
     ...preferred.filter((key) => Object.hasOwn(config, key)).map((key) => [key, config[key]]),
@@ -178,58 +249,26 @@ function orderDropdowns(config) {
 
 export function configureTextEditorDropdowns(menu, config) {
   const headingsAdded = createHeadingDropdown(config);
+  const inlineButtonsRemoved = removeInlineFormatDropdownEntries(menu, config);
   const fontSizesAdded = createFontSizeDropdown(menu, config);
   orderDropdowns(config);
-  return { headingsAdded, fontSizesAdded };
-}
-
-const QUICK_FORMAT_ORDER = Object.freeze([
-  /bold|strong/,
-  /italic|emphasis/,
-  /underline/,
-  /strike/,
-  /code|monospace/,
-  /clear.?format|remove.?format/
-]);
-
-function getQuickFormatIndex(entry) {
-  const nodeName = typeof entry?.node === "string" ? entry.node : entry?.node?.name;
-  const markName = typeof entry?.mark === "string" ? entry.mark : entry?.mark?.name;
-  const text = [
-    entry?.action,
-    entry?.title,
-    entry?.icon,
-    nodeName,
-    markName
-  ].filter(Boolean).join(" ").toLowerCase();
-
-  return QUICK_FORMAT_ORDER.findIndex((pattern) => pattern.test(text));
+  return { headingsAdded, inlineButtonsRemoved, fontSizesAdded };
 }
 
 export function organizeQuickFormatItems(items) {
   if (!Array.isArray(items)) return 0;
-  const indexedItems = items.map((item, index) => ({
-    item,
-    index,
-    priority: getQuickFormatIndex(item)
-  }));
-  const quickItems = indexedItems
-    .filter(({ priority }) => priority >= 0)
-    .sort((a, b) => a.priority - b.priority || a.index - b.index);
-  if (!quickItems.length) return 0;
-
-  const otherItems = indexedItems
-    .filter(({ priority }) => priority < 0)
-    .sort((a, b) => a.index - b.index);
-
-  for (const { item } of quickItems) {
-    const classes = new Set(String(item.class ?? "").split(/\s+/).filter(Boolean));
+  let formatted = 0;
+  for (const item of items) {
+    const action = String(item?.action ?? "");
+    if (!action.startsWith("many-tweaks-inline-")) continue;
+    const classes = new Set(String(item.cssClass ?? "").split(/\s+/).filter(Boolean));
     classes.add("many-tweaks-pm-quick-format");
-    item.class = [...classes].join(" ");
+    item.cssClass = [...classes].join(" ");
+    formatted += 1;
   }
-  const orderedItems = [...quickItems, ...otherItems].map(({ item }) => item);
-  items.splice(0, items.length, ...orderedItems);
-  return quickItems.length;
+  // Preserve Foundry's native action order. Inline formatting buttons are appended
+  // after the built-in clear-formatting, match-highlighting, and source-code controls.
+  return formatted;
 }
 
 export const textEditorLayout = Object.freeze({
@@ -250,7 +289,8 @@ export const textEditorLayout = Object.freeze({
     hookIds.push(["getProseMirrorMenuDropDowns", Hooks.on("getProseMirrorMenuDropDowns", (menu, config) => {
       configureTextEditorDropdowns(menu, config);
     })]);
-    hookIds.push(["getProseMirrorMenuItems", Hooks.on("getProseMirrorMenuItems", (_menu, items) => {
+    hookIds.push(["getProseMirrorMenuItems", Hooks.on("getProseMirrorMenuItems", (menu, items) => {
+      addInlineFormatButtons(menu, items);
       organizeQuickFormatItems(items);
     })]);
     return cleanup;

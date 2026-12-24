@@ -25,7 +25,10 @@ before(() => {
       settings: {
         menus: {
           FontConfig: class FontConfig {
-            render(force) { if (force) renderCount += 1; }
+            render(options) {
+            assert.deepEqual(options, { force: true });
+            renderCount += 1;
+          }
           }
         }
       }
@@ -40,6 +43,7 @@ describe("Custom Fonts — native font manager", () => {
     assert.equal(addFontManagerEntry(config, { isGM: true }), false);
     assert.equal(config.fonts.entries.length, 1);
     assert.equal(config.fonts.entries[0].action, "many-tweaks-manage-custom-fonts");
+    assert.equal(config.fonts.entries[0].group, 1);
     config.fonts.entries[0].cmd();
     assert.equal(renderCount, 1);
   });
