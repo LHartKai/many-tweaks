@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 
 import {
   buildConfigurationOrganizerGroups,
+  getOrderedConfigurationFolders,
   moveConfigurationModule,
   normalizeConfigurationOrganizerLayout,
+  reorderConfigurationFolder,
   setConfigurationFolderCollapsed,
+  setConfigurationFolderOrderMode,
   setConfigurationFolderSortMode
 } from "../scripts/features/tweaks/configuration-organizer-state.js";
 
@@ -244,4 +247,142 @@ test("folder sorting mode can switch between manual and alphabetical", () => {
   const manual = setConfigurationFolderSortMode(alphabetical, "interface", "manual");
   assert.equal(manual.folders[0].sortMode, "manual");
   assert.deepEqual(manual.folders[0].modules, ["module-b", "module-a"]);
+});
+
+
+test("new folders use alphabetical module sorting by default", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    version: 2,
+    folders: [{ id: "interface", name: "Interface", modules: ["module-z", "module-a"] }],
+    unorganized: []
+  });
+  const groups = buildConfigurationOrganizerGroups([
+    { id: "module-z", name: "Zulu" },
+    { id: "module-a", name: "Alpha" }
+  ], layout, [], "en");
+
+  assert.equal(layout.folders[0].sortMode, "alphabetical");
+  assert.deepEqual(groups.folders[0].modules.map((module) => module.id), ["module-a", "module-z"]);
+});
+
+test("legacy version-one manual defaults migrate to alphabetical sorting", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    version: 1,
+    folders: [
+      { id: "interface", name: "Interface", sortMode: "manual", modules: ["z", "a"] }
+    ],
+    unorganized: []
+  });
+
+  assert.equal(layout.version, 2);
+  assert.equal(layout.folders[0].sortMode, "alphabetical");
+});
+
+test("folder list defaults to alphabetical order and assigns sequential positions", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    version: 2,
+    folders: [
+      { id: "z", name: "Zulu", modules: [] },
+      { id: "a", name: "Alpha", modules: [] },
+      { id: "m", name: "Module 2", modules: [] },
+      { id: "n", name: "Module 10", modules: [] }
+    ],
+    unorganized: []
+  });
+
+  const folders = getOrderedConfigurationFolders(layout, "en");
+  assert.deepEqual(folders.map((folder) => folder.id), ["a", "m", "n", "z"]);
+  assert.deepEqual(folders.map((folder) => folder.position), [1, 2, 3, 4]);
+});
+
+test("switching folder list to manual preserves its current alphabetical order", () => {
+  const initial = {
+    version: 2,
+    folderOrderMode: "alphabetical",
+    folders: [
+      { id: "z", name: "Zulu", modules: [] },
+      { id: "a", name: "Alpha", modules: [] },
+      { id: "m", name: "Middle", modules: [] }
+    ],
+    unorganized: []
+  };
+
+  const manual = setConfigurationFolderOrderMode(initial, "manual", "en");
+  assert.equal(manual.folderOrderMode, "manual");
+  assert.deepEqual(manual.folders.map((folder) => folder.id), ["a", "m", "z"]);
+});
+
+test("switching folder list back to alphabetical sorts by folder name", () => {
+  const initial = {
+    version: 2,
+    folderOrderMode: "manual",
+    folders: [
+      { id: "z", name: "Zulu", modules: [] },
+      { id: "a", name: "Alpha", modules: [] }
+    ],
+    unorganized: []
+  };
+
+  const alphabetical = setConfigurationFolderOrderMode(initial, "alphabetical", "en");
+  assert.equal(alphabetical.folderOrderMode, "alphabetical");
+  assert.deepEqual(getOrderedConfigurationFolders(alphabetical, "en").map((folder) => folder.id), ["a", "z"]);
+});
+
+test("numbering a folder moves it to the requested position and shifts the other folders", () => {
+  const initial = {
+    version: 2,
+    folderOrderMode: "alphabetical",
+    folders: [
+      { id: "a", name: "Alpha", modules: [] },
+      { id: "b", name: "Bravo", modules: [] },
+      { id: "c", name: "Charlie", modules: [] },
+      { id: "d", name: "Delta", modules: [] }
+    ],
+    unorganized: []
+  };
+
+  const moved = reorderConfigurationFolder(initial, "d", 3, "en");
+  assert.equal(moved.folderOrderMode, "manual");
+  assert.deepEqual(moved.folders.map((folder) => folder.id), ["a", "b", "d", "c"]);
+  assert.deepEqual(getOrderedConfigurationFolders(moved, "en").map((folder) => folder.position), [1, 2, 3, 4]);
+});
+
+test("the most recently numbered folder claims an occupied position", () => {
+  const initial = {
+    version: 2,
+    folderOrderMode: "manual",
+    folders: [
+      { id: "a", name: "Alpha", modules: [] },
+      { id: "b", name: "Bravo", modules: [] },
+      { id: "c", name: "Charlie", modules: [] },
+      { id: "d", name: "Delta", modules: [] }
+    ],
+    unorganized: []
+  };
+
+  const firstAssignment = reorderConfigurationFolder(initial, "d", 3, "en");
+  const secondAssignment = reorderConfigurationFolder(firstAssignment, "b", 3, "en");
+
+  assert.deepEqual(firstAssignment.folders.map((folder) => folder.id), ["a", "b", "d", "c"]);
+  assert.deepEqual(secondAssignment.folders.map((folder) => folder.id), ["a", "d", "b", "c"]);
+  assert.equal(getOrderedConfigurationFolders(secondAssignment, "en")[2].id, "b");
+  assert.equal(getOrderedConfigurationFolders(secondAssignment, "en")[2].position, 3);
+});
+
+test("folder numbering clamps values to the first and last available positions", () => {
+  const initial = {
+    version: 2,
+    folders: [
+      { id: "a", name: "Alpha", modules: [] },
+      { id: "b", name: "Bravo", modules: [] },
+      { id: "c", name: "Charlie", modules: [] }
+    ],
+    unorganized: []
+  };
+
+  const first = reorderConfigurationFolder(initial, "c", -10);
+  assert.deepEqual(first.folders.map((folder) => folder.id), ["c", "a", "b"]);
+
+  const last = reorderConfigurationFolder(first, "c", 999);
+  assert.deepEqual(last.folders.map((folder) => folder.id), ["a", "b", "c"]);
 });
