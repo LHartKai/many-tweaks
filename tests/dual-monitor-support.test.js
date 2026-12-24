@@ -40,9 +40,16 @@ class ApplicationV2 {
   }
 }
 
+class SettingsConfig extends ApplicationV2 {
+  constructor(options = {}) {
+    super(options);
+    this.id = "settings-config";
+  }
+}
+
 before(async () => {
   globalThis.foundry = {
-    applications: { api: { ApplicationV2 } },
+    applications: { api: { ApplicationV2 }, settings: { SettingsConfig } },
     data: { fields: { StringField } }
   };
   globalThis.game = {
@@ -149,6 +156,28 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
       hasFrame: false,
       side: "left"
     }), false);
+    assert.equal(featureApi.shouldAutoPositionApplication({
+      options: {},
+      previousPosition: { left: 0 },
+      hasFrame: true,
+      side: "right",
+      isSettingsConfig: true
+    }), false);
+  });
+
+  it("never repositions Foundry's native SettingsConfig, even when Dual Monitor is set to left or right", () => {
+    for (const side of ["left", "right"]) {
+      preferredSide = side;
+      const cleanup = featureApi.dualMonitorSupport.enable();
+      const application = new SettingsConfig({ width: 780, viewportWidth: 2000 });
+
+      application.setPosition({});
+
+      // The native application position is left untouched by the wrapper.
+      assert.equal(application.position.left, 0);
+      assert.equal(application.element.style.left, "0px");
+      cleanup();
+    }
   });
 
   it("uses the application's own renderer viewport, not the global window", () => {
