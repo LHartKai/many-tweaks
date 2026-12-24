@@ -1,0 +1,510 @@
+import { MODULE_ID } from "../../core/constants.js";
+import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
+import {
+  buildConfigurationOrganizerGroups,
+  moveConfigurationModule,
+  normalizeConfigurationOrganizerLayout
+} from "./configuration-organizer-state.js";
+
+const LAYOUT_SETTING = "configuration-organizer-layout";
+const HEADER_ACTION = "many-tweaks-configuration-organizer";
+const HEADER_ATTRIBUTE = "data-many-tweaks-folder-header";
+const COLLAPSED_CLASS = "many-tweaks-configuration-module-collapsed";
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+let activeFeature = false;
+let organizerWindow = null;
+const navigationStates = new WeakMap();
+const trackedNavigationStates = new Set();
+
+function localize(key, fallback) {
+  const value = game.i18n?.localize?.(key);
+  return typeof value === "string" && value !== key ? value : fallback;
+}
+
+function getFixedCategoryIds() {
+  const ids = ["core"];
+  const systemId = game.system?.id;
+  if (typeof systemId === "string" && systemId) ids.push(systemId);
+  return ids;
+}
+
+function getSettingsLayout() {
+  try {
+    return normalizeConfigurationOrganizerLayout(
+      game.settings.get(MODULE_ID, LAYOUT_SETTING),
+      getFixedCategoryIds()
+    );
+  } catch {
+    return normalizeConfigurationOrganizerLayout({}, getFixedCategoryIds());
+  }
+}
+
+function isSettingsConfigApplication(application) {
+  const SettingsConfig = foundry.applications?.settings?.SettingsConfig;
+  if (typeof SettingsConfig === "function" && application instanceof SettingsConfig) return true;
+  return application?.constructor?.name === "SettingsConfig"
+    || (application?.id ?? application?.options?.id) === "settings-config";
+}
+
+function getRoot(application, renderedElement) {
+  if (renderedElement?.nodeType === 1) return renderedElement;
+  if (renderedElement?.jquery) return renderedElement[0] ?? null;
+  return getApplicationElement(application);
+}
+
+function getSettingsNavigation(root) {
+  return root?.querySelector?.("aside nav.tabs, .sidebar nav.tabs, nav.tabs") ?? null;
+}
+
+function getTabId(element) {
+  const tab = element?.matches?.("[data-tab]") ? element : element?.querySelector?.("[data-tab]");
+  const id = tab?.dataset?.tab ?? tab?.getAttribute?.("data-tab");
+  return typeof id === "string" && id ? id : null;
+}
+
+function getDirectNavigationEntry(nav, tabElement) {
+  let entry = tabElement;
+  while (entry?.parentElement && entry.parentElement !== nav) entry = entry.parentElement;
+  return entry?.parentElement === nav ? entry : null;
+}
+
+function getModuleNavigationEntries(nav) {
+  const fixedIds = new Set(getFixedCategoryIds());
+  const entries = new Map();
+
+  for (const tabElement of nav.querySelectorAll("[data-tab]")) {
+    const id = getTabId(tabElement);
+    if (!id || fixedIds.has(id)) continue;
+    const module = game.modules?.get?.(id);
+    if (module?.active !== true || entries.has(id)) continue;
+
+    const entry = getDirectNavigationEntry(nav, tabElement);
+    if (!entry) continue;
+    const title = module.title ?? module.name;
+    entries.set(id, {
+      id,
+      name: typeof title === "string" && title.trim()
+        ? title.trim()
+        : String(entry.textContent ?? id).trim(),
+      entry
+    });
+  }
+  return entries;
+}
+
+function hasActiveTab(entry) {
+  return Boolean(
+    entry?.matches?.(".active, .is-active, [aria-selected='true'], [aria-current='page']")
+    || entry?.querySelector?.(".active, .is-active, [aria-selected='true'], [aria-current='page']")
+  );
+}
+
+function restoreNavigation(nav, state) {
+  nav.querySelectorAll("[" + HEADER_ATTRIBUTE + "]").forEach((element) => element.remove());
+  nav.querySelectorAll("." + COLLAPSED_CLASS).forEach((element) => {
+    element.classList.remove(COLLAPSED_CLASS);
+  });
+
+  const known = new Set(state.originalChildren);
+  for (const child of [...nav.children]) {
+    if (!known.has(child)) {
+      state.originalChildren.push(child);
+      known.add(child);
+    }
+  }
+  for (const child of state.originalChildren) nav.appendChild(child);
+}
+
+function createFolderHeader(nav, folder, collapsed) {
+  const header = nav.ownerDocument.createElement("button");
+  header.type = "button";
+  header.className = "many-tweaks-configuration-folder-header";
+  header.setAttribute(HEADER_ATTRIBUTE, folder.id);
+  header.setAttribute("aria-expanded", String(!collapsed));
+  header.innerHTML =
+    '<i class="fa-solid fa-chevron-' + (collapsed ? "right" : "down") + '" aria-hidden="true"></i>' +
+    '<i class="fa-solid fa-folder' + (collapsed ? "" : "-open") + '" aria-hidden="true"></i>' +
+    "<span></span>";
+  header.querySelector("span").textContent = folder.name;
+  return header;
+}
+
+function applyNavigationGrouping(application, renderedElement = null) {
+  if (!activeFeature || !isSettingsConfigApplication(application)) return false;
+  const nav = getSettingsNavigation(getRoot(application, renderedElement));
+  if (!nav) return false;
+
+  let state = navigationStates.get(nav);
+  if (!state) {
+    state = { originalChildren: [...nav.children], onClick: null };
+    navigationStates.set(nav, state);
+    trackedNavigationStates.add({ nav, state });
+  }
+
+  restoreNavigation(nav, state);
+  const entries = getModuleNavigationEntries(nav);
+  if (entries.size === 0) return true;
+
+  const layout = getSettingsLayout();
+  const groups = buildConfigurationOrganizerGroups(
+    [...entries.values()].map(({ id, name }) => ({ id, name })),
+    layout,
+    getFixedCategoryIds()
+  );
+  const moduleEntryElements = new Set([...entries.values()].map(({ entry }) => entry));
+  const fixedChildren = state.originalChildren.filter((child) => !moduleEntryElements.has(child));
+  const fragment = nav.ownerDocument.createDocumentFragment();
+
+  for (const child of fixedChildren) fragment.appendChild(child);
+
+  for (const folder of groups.folders) {
+    const folderEntries = folder.modules
+      .map((module) => entries.get(module.id))
+      .filter(Boolean);
+    const activeEntry = folderEntries.some(({ entry }) => hasActiveTab(entry));
+    const collapsed = folder.collapsed && !activeEntry;
+    fragment.appendChild(createFolderHeader(nav, folder, collapsed));
+
+    for (const item of folderEntries) {
+      item.entry.classList.toggle(COLLAPSED_CLASS, collapsed);
+      fragment.appendChild(item.entry);
+    }
+  }
+
+  for (const module of groups.unorganized) {
+    const item = entries.get(module.id);
+    if (item) fragment.appendChild(item.entry);
+  }
+
+  nav.appendChild(fragment);
+
+  if (!state.onClick) {
+    state.onClick = async (event) => {
+      const header = event.target?.closest?.("[" + HEADER_ATTRIBUTE + "]");
+      if (!header || !nav.contains(header)) return;
+      event.preventDefault();
+      const folderId = header.getAttribute(HEADER_ATTRIBUTE);
+      const currentLayout = getSettingsLayout();
+      const folder = currentLayout.folders.find((candidate) => candidate.id === folderId);
+      if (!folder) return;
+
+      const activeIds = [...nav.querySelectorAll("[data-tab]")].filter(hasActiveTab).map(getTabId);
+      if (folder.modules.some((id) => activeIds.includes(id))) return;
+      folder.collapsed = !folder.collapsed;
+      await saveLayout(currentLayout);
+    };
+    nav.addEventListener("click", state.onClick);
+  }
+
+  return true;
+}
+
+async function saveLayout(layout) {
+  const normalized = normalizeConfigurationOrganizerLayout(layout, getFixedCategoryIds());
+  try {
+    await game.settings.set(MODULE_ID, LAYOUT_SETTING, normalized);
+    refreshOpenSettingsApplications();
+    return true;
+  } catch (error) {
+    console.error("[Many Tweaks] Could not save Configuration Organizer layout.", error);
+    ui.notifications?.error?.(localize(
+      "MANY_TWEAKS.ConfigurationOrganizer.SaveFailed",
+      "Could not save the folder organization."
+    ));
+    return false;
+  }
+}
+
+function refreshOpenSettingsApplications() {
+  for (const application of getOpenApplications()) {
+    if (isSettingsConfigApplication(application)) applyNavigationGrouping(application);
+  }
+}
+
+function collectAvailableModules(application) {
+  const nav = getSettingsNavigation(getRoot(application));
+  if (!nav) return [];
+  return [...getModuleNavigationEntries(nav).values()].map(({ id, name }) => ({ id, name }));
+}
+
+function openOrganizer(application) {
+  if (organizerWindow?.rendered) organizerWindow.close();
+  organizerWindow = new ConfigurationOrganizerApp({
+    modules: collectAvailableModules(application),
+    fixedCategoryIds: getFixedCategoryIds()
+  });
+  organizerWindow.render({ force: true });
+}
+
+export function registerConfigurationOrganizerSettings() {
+  game.settings.register(MODULE_ID, LAYOUT_SETTING, {
+    name: "MANY_TWEAKS.ConfigurationOrganizer.SettingName",
+    hint: "MANY_TWEAKS.ConfigurationOrganizer.SettingHint",
+    scope: "client",
+    config: false,
+    type: Object,
+    default: { version: 1, folders: [], unorganized: [] }
+  });
+}
+
+class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2) {
+  #modules = [];
+  #fixedCategoryIds = [];
+  #layout = normalizeConfigurationOrganizerLayout({});
+  #root = null;
+
+  static DEFAULT_OPTIONS = {
+    id: "many-tweaks-configuration-organizer",
+    classes: ["many-tweaks", "many-tweaks-configuration-organizer"],
+    window: {
+      title: "MANY_TWEAKS.ConfigurationOrganizer.Title",
+      icon: "fa-solid fa-folder-tree",
+      resizable: true
+    },
+    position: { width: 620, height: 680 }
+  };
+
+  static PARTS = {
+    main: {
+      template: "modules/many-tweaks/templates/configuration-organizer.hbs",
+      root: true,
+      scrollable: [".many-tweaks-configuration-organizer-content"]
+    }
+  };
+
+  constructor(options = {}) {
+    super(options);
+    this.#modules = Array.isArray(options.modules) ? options.modules : [];
+    this.#fixedCategoryIds = Array.isArray(options.fixedCategoryIds) ? options.fixedCategoryIds : [];
+    this.#layout = getSettingsLayout();
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const groups = buildConfigurationOrganizerGroups(
+      this.#modules,
+      this.#layout,
+      this.#fixedCategoryIds
+    );
+    return {
+      ...context,
+      title: localize("MANY_TWEAKS.ConfigurationOrganizer.Title", "Configuration Organizer"),
+      description: localize("MANY_TWEAKS.ConfigurationOrganizer.Description", "Create folders and arrange active module categories in the Game Settings sidebar."),
+      folderNamePlaceholder: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderNamePlaceholder", "Folder name"),
+      createFolderLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.CreateFolder", "Create folder"),
+      unorganizedLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.Unorganized", "Unorganized modules"),
+      emptyFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.EmptyFolder", "Drop modules here"),
+      noModulesLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoModules", "No active module categories were found."),
+      deleteFolderLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.DeleteFolder", "Delete folder"),
+      dragHint: localize("MANY_TWEAKS.ConfigurationOrganizer.DragHint", "Drag module categories into folders. Core and the active game system cannot be moved."),
+      folders: groups.folders.map((folder) => ({
+        ...folder,
+        modules: folder.modules.map((module) => ({ ...module, folderId: folder.id }))
+      })),
+      unorganized: groups.unorganized,
+      hasModules: this.#modules.length > 0
+    };
+  }
+
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    this.#removeListeners();
+    this.#root = this.element;
+    this.#root.addEventListener("click", this.#handleClick);
+    this.#root.addEventListener("change", this.#handleChange);
+    this.#root.addEventListener("dragstart", this.#handleDragStart);
+    this.#root.addEventListener("dragover", this.#handleDragOver);
+    this.#root.addEventListener("drop", this.#handleDrop);
+    this.#root.addEventListener("dragend", this.#handleDragEnd);
+  }
+
+  _onClose(options) {
+    this.#removeListeners();
+    if (organizerWindow === this) organizerWindow = null;
+    return super._onClose(options);
+  }
+
+  #handleClick = async (event) => {
+    const createButton = event.target?.closest?.("[data-action='create-folder']");
+    if (createButton) {
+      event.preventDefault();
+      const input = this.#root.querySelector("[data-folder-name-input]");
+      const name = String(input?.value ?? "").trim().slice(0, 48);
+      if (!name) {
+        input?.focus();
+        return;
+      }
+      const randomId = globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 10);
+      this.#layout.folders.push({
+        id: "folder-" + randomId,
+        name,
+        modules: [],
+        collapsed: false
+      });
+      if (input) input.value = "";
+      await this.#persist();
+      return;
+    }
+
+    const deleteButton = event.target?.closest?.("[data-action='delete-folder']");
+    if (deleteButton) {
+      event.preventDefault();
+      const folder = this.#layout.folders.find((candidate) => candidate.id === deleteButton.dataset.folderId);
+      if (!folder) return;
+      this.#layout.unorganized.push(...folder.modules);
+      this.#layout.folders = this.#layout.folders.filter((candidate) => candidate.id !== folder.id);
+      await this.#persist();
+    }
+  };
+
+  #handleChange = async (event) => {
+    const input = event.target?.closest?.("[data-folder-name]");
+    if (!input) return;
+    const folder = this.#layout.folders.find((candidate) => candidate.id === input.dataset.folderName);
+    const name = String(input.value ?? "").trim().slice(0, 48);
+    if (!folder || !name) {
+      await this.render();
+      return;
+    }
+    folder.name = name;
+    await this.#persist();
+  };
+
+  #handleDragStart = (event) => {
+    const moduleEntry = event.target?.closest?.("[data-module-id]");
+    if (!moduleEntry || !event.dataTransfer) return;
+    const moduleId = moduleEntry.dataset.moduleId;
+    if (!moduleId || this.#fixedCategoryIds.includes(moduleId) || moduleId === "core") {
+      event.preventDefault();
+      return;
+    }
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/x-many-tweaks-module-id", moduleId);
+    event.dataTransfer.setData("text/plain", moduleId);
+    moduleEntry.classList.add("is-dragging");
+  };
+
+  #handleDragOver = (event) => {
+    const target = event.target?.closest?.("[data-drop-folder-id], [data-drop-unorganized], [data-module-drop-before]");
+    if (!target || !event.dataTransfer) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    target.classList.add("is-drop-target");
+  };
+
+  #handleDrop = async (event) => {
+    const moduleId = event.dataTransfer?.getData("application/x-many-tweaks-module-id")
+      || event.dataTransfer?.getData("text/plain");
+    if (!moduleId || !this.#modules.some((module) => module.id === moduleId)) return;
+
+    const target = event.target?.closest?.("[data-drop-folder-id], [data-drop-unorganized], [data-module-drop-before]");
+    if (!target) return;
+    event.preventDefault();
+
+    let destinationFolderId = null;
+    let beforeModuleId = null;
+    if (target.hasAttribute("data-drop-folder-id")) {
+      destinationFolderId = target.dataset.dropFolderId;
+    } else if (target.hasAttribute("data-module-drop-before")) {
+      beforeModuleId = target.dataset.moduleDropBefore;
+      destinationFolderId = target.dataset.folderId || null;
+    }
+
+    this.#layout = moveConfigurationModule(
+      this.#layout,
+      moduleId,
+      destinationFolderId,
+      beforeModuleId,
+      this.#fixedCategoryIds
+    );
+    await this.#persist();
+  };
+
+  #handleDragEnd = () => {
+    this.#root?.querySelectorAll(".is-dragging, .is-drop-target").forEach((element) => {
+      element.classList.remove("is-dragging", "is-drop-target");
+    });
+  };
+
+  async #persist() {
+    if (await saveLayout(this.#layout)) {
+      this.#layout = getSettingsLayout();
+      await this.render();
+    }
+  }
+
+  #removeListeners() {
+    if (!this.#root) return;
+    this.#root.removeEventListener("click", this.#handleClick);
+    this.#root.removeEventListener("change", this.#handleChange);
+    this.#root.removeEventListener("dragstart", this.#handleDragStart);
+    this.#root.removeEventListener("dragover", this.#handleDragOver);
+    this.#root.removeEventListener("drop", this.#handleDrop);
+    this.#root.removeEventListener("dragend", this.#handleDragEnd);
+    this.#root = null;
+  }
+}
+
+export const configurationOrganizer = Object.freeze({
+  id: "configuration-organizer",
+  category: "tweaks",
+  scope: "client",
+  defaultEnabled: false,
+  requiresReload: false,
+  name: "MANY_TWEAKS.Features.ConfigurationOrganizer.Name",
+  hint: "MANY_TWEAKS.Features.ConfigurationOrganizer.Hint",
+  registerSettings: registerConfigurationOrganizerSettings,
+
+  enable({ logger } = {}) {
+    activeFeature = true;
+
+    const onHeaderControls = (application, controls) => {
+      if (!activeFeature || !isSettingsConfigApplication(application) || !Array.isArray(controls)) return;
+      if (controls.some((control) => control?.action === HEADER_ACTION)) return;
+      controls.push({
+        action: HEADER_ACTION,
+        icon: "fa-solid fa-folder-tree",
+        label: localize("MANY_TWEAKS.ConfigurationOrganizer.OpenManager", "Organize settings folders"),
+        onClick: () => openOrganizer(application)
+      });
+    };
+
+    const onRenderApplication = (application, element) => {
+      if (!activeFeature || !isSettingsConfigApplication(application)) return;
+      try {
+        applyNavigationGrouping(application, element);
+      } catch (error) {
+        logger?.error?.("Could not organize the Game Settings navigation.", error);
+      }
+    };
+
+    const headerHookId = Hooks.on("getHeaderControlsApplicationV2", onHeaderControls);
+    const renderHookId = Hooks.on("renderApplicationV2", onRenderApplication);
+
+    return () => {
+      activeFeature = false;
+      Hooks.off("getHeaderControlsApplicationV2", headerHookId);
+      Hooks.off("renderApplicationV2", renderHookId);
+      organizerWindow?.close?.();
+      organizerWindow = null;
+
+      for (const record of trackedNavigationStates) {
+        const { nav, state } = record;
+        nav.removeEventListener("click", state.onClick);
+        restoreNavigation(nav, state);
+      }
+      trackedNavigationStates.clear();
+
+      for (const application of getOpenApplications()) {
+        if (isSettingsConfigApplication(application)) {
+          try {
+            application.render();
+          } catch (error) {
+            logger?.warn?.("Could not refresh Game Settings after disabling Configuration Organizer.", error);
+          }
+        }
+      }
+    };
+  }
+});
