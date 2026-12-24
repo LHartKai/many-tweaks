@@ -226,7 +226,8 @@
       "SaveFailed": "Could not save the folder organization.",
       "SortMode": "Order",
       "SortManual": "Manual",
-      "SortAlphabetical": "Alphabetical"
+      "SortAlphabetical": "Alphabetical",
+      "OpenFailed": "Could not open the Configuration Organizer. Check the console for details."
     }
   }
 }
