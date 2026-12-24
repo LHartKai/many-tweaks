@@ -3,7 +3,8 @@ import { getApplicationElement, getOpenApplications } from "../../core/applicati
 import {
   buildConfigurationOrganizerGroups,
   moveConfigurationModule,
-  normalizeConfigurationOrganizerLayout
+  normalizeConfigurationOrganizerLayout,
+  setConfigurationFolderCollapsed
 } from "./configuration-organizer-state.js";
 
 const LAYOUT_SETTING = "configuration-organizer-layout";
@@ -202,12 +203,14 @@ function applyNavigationGrouping(application, renderedElement = null) {
     const folderEntries = folder.modules
       .map((module) => entries.get(module.id))
       .filter(Boolean);
-    const activeEntry = folderEntries.some(({ entry }) => hasActiveTab(entry));
-    const collapsed = folder.collapsed && !activeEntry;
+    const collapsed = folder.collapsed;
     fragment.appendChild(createFolderHeader(nav, folder, collapsed));
 
     for (const item of folderEntries) {
-      item.entry.classList.toggle(COLLAPSED_CLASS, collapsed);
+      // Keep the currently selected category visible so its settings panel
+      // remains represented in the sidebar while the rest of the folder folds.
+      const keepActiveVisible = hasActiveTab(item.entry);
+      item.entry.classList.toggle(COLLAPSED_CLASS, collapsed && !keepActiveVisible);
       fragment.appendChild(item.entry);
     }
   }
@@ -222,8 +225,23 @@ function applyNavigationGrouping(application, renderedElement = null) {
   if (!state.onClick) {
     state.onClick = async (event) => {
       const header = event.target?.closest?.("[" + HEADER_ATTRIBUTE + "]");
-      if (!header || !nav.contains(header)) return;
+      if (!header || !nav.contains(header)) {
+        // Let Foundry finish its native tab activation first, then update which
+        // child remains visible in folders that are currently collapsed.
+        const tab = event.target?.closest?.("[data-tab]");
+        if (tab && nav.contains(tab)) {
+          const schedule = globalThis.queueMicrotask
+            ? globalThis.queueMicrotask.bind(globalThis)
+            : (callback) => Promise.resolve().then(callback);
+          schedule(() => {
+            if (activeFeature) applyNavigationGrouping(application, root);
+          });
+        }
+        return;
+      }
+
       event.preventDefault();
+      event.stopPropagation();
       const folderId = header.getAttribute(HEADER_ATTRIBUTE);
       const currentLayout = getSettingsLayout();
       const folder = currentLayout.folders.find((candidate) => candidate.id === folderId);
@@ -231,12 +249,16 @@ function applyNavigationGrouping(application, renderedElement = null) {
 
       const searchInput = root?.querySelector?.('input[type="search"]');
       if (String(searchInput?.value ?? "").trim()) return;
-      const activeIds = [...nav.querySelectorAll("[data-tab]")]
-        .filter((tab) => hasActiveTab(getDirectNavigationEntry(nav, tab)))
-        .map(getTabId);
-      if (folder.modules.some((id) => activeIds.includes(id))) return;
-      folder.collapsed = !folder.collapsed;
-      await saveLayout(currentLayout);
+
+      const nextLayout = setConfigurationFolderCollapsed(
+        currentLayout,
+        folderId,
+        !folder.collapsed
+      );
+
+      // Update this exact navigation immediately. Do not rely on the open-app
+      // registry to rediscover the SettingsConfig instance after saving.
+      await saveLayout(nextLayout, application, root);
     };
     nav.addEventListener("click", state.onClick);
   }
@@ -251,11 +273,12 @@ function applyNavigationGrouping(application, renderedElement = null) {
   return true;
 }
 
-async function saveLayout(layout) {
+async function saveLayout(layout, sourceApplication = null, sourceRoot = null) {
   const normalized = normalizeConfigurationOrganizerLayout(layout, getFixedCategoryIds());
   try {
     await game.settings.set(MODULE_ID, LAYOUT_SETTING, normalized);
-    refreshOpenSettingsApplications();
+    if (sourceApplication) applyNavigationGrouping(sourceApplication, sourceRoot);
+    refreshOpenSettingsApplications(sourceApplication);
     return true;
   } catch (error) {
     console.error("[Many Tweaks] Could not save Configuration Organizer layout.", error);
@@ -267,8 +290,9 @@ async function saveLayout(layout) {
   }
 }
 
-function refreshOpenSettingsApplications() {
+function refreshOpenSettingsApplications(excludedApplication = null) {
   for (const application of getOpenApplications()) {
+    if (application === excludedApplication) continue;
     if (isSettingsConfigApplication(application)) applyNavigationGrouping(application);
   }
 }
@@ -496,6 +520,46 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 }
 
+function installSettingsFrameButtonPatch(logger) {
+  const SettingsConfig = foundry.applications?.settings?.SettingsConfig;
+  const prototype = SettingsConfig?.prototype;
+  const originalMethod = prototype?._getFrameButtons;
+
+  if (typeof originalMethod !== "function") {
+    logger?.warn?.("Configuration Organizer could not find SettingsConfig._getFrameButtons.");
+    return () => {};
+  }
+
+  const originalDescriptor = Object.getOwnPropertyDescriptor(prototype, "_getFrameButtons");
+  const wrappedMethod = function (...args) {
+    const buttons = originalMethod.apply(this, args);
+    if (!Array.isArray(buttons) || !activeFeature || !isSettingsConfigApplication(this)) return buttons;
+    if (buttons.some((button) => button?.action === HEADER_ACTION)) return buttons;
+
+    buttons.unshift({
+      action: HEADER_ACTION,
+      icon: "fa-solid fa-folder-tree",
+      label: localize(
+        "MANY_TWEAKS.ConfigurationOrganizer.OpenManager",
+        "Organize settings folders"
+      ),
+      onClick: () => openOrganizer(this)
+    });
+    return buttons;
+  };
+
+  prototype._getFrameButtons = wrappedMethod;
+
+  return () => {
+    if (prototype._getFrameButtons !== wrappedMethod) return;
+    if (originalDescriptor) {
+      Object.defineProperty(prototype, "_getFrameButtons", originalDescriptor);
+    } else {
+      delete prototype._getFrameButtons;
+    }
+  };
+}
+
 export const configurationOrganizer = Object.freeze({
   id: "configuration-organizer",
   category: "tweaks",
@@ -509,17 +573,6 @@ export const configurationOrganizer = Object.freeze({
   enable({ logger } = {}) {
     activeFeature = true;
 
-    const onHeaderControls = (application, controls) => {
-      if (!activeFeature || !isSettingsConfigApplication(application) || !Array.isArray(controls)) return;
-      if (controls.some((control) => control?.action === HEADER_ACTION)) return;
-      controls.push({
-        action: HEADER_ACTION,
-        icon: "fa-solid fa-folder-tree",
-        label: localize("MANY_TWEAKS.ConfigurationOrganizer.OpenManager", "Organize settings folders"),
-        onClick: () => openOrganizer(application)
-      });
-    };
-
     const onRenderApplication = (application, element) => {
       if (!activeFeature || !isSettingsConfigApplication(application)) return;
       try {
@@ -529,7 +582,7 @@ export const configurationOrganizer = Object.freeze({
       }
     };
 
-    const headerHookId = Hooks.on("getHeaderControlsApplicationV2", onHeaderControls);
+    const removeFrameButtonPatch = installSettingsFrameButtonPatch(logger);
     const renderHookId = Hooks.on("renderApplicationV2", onRenderApplication);
 
     // If Game Settings was already open when the feature was enabled, rebuild its
@@ -548,7 +601,7 @@ export const configurationOrganizer = Object.freeze({
 
     return () => {
       activeFeature = false;
-      Hooks.off("getHeaderControlsApplicationV2", headerHookId);
+      removeFrameButtonPatch();
       Hooks.off("renderApplicationV2", renderHookId);
       organizerWindow?.close?.();
       organizerWindow = null;
