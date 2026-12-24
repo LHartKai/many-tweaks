@@ -436,6 +436,12 @@ describe("Batch Select — rendering and lifecycle", () => {
     detachedDocument.listeners.get("click:true")(click);
     assert.equal(row.classList.contains("many-tweaks-batch-selected"), true);
 
+    const closeHook = [...hooks.values()].find((hook) => hook.name === "closeApplicationV2").callback;
+    closeHook(application);
+    assert.equal(detachedDocument.listeners.size, 0);
+    assert.equal(row.classList.contains("many-tweaks-batch-selected"), false);
+    assert.equal(typeof mainDocument.listeners.get("click:true"), "function");
+
     cleanup();
     assert.equal(mainDocument.listeners.size, 0);
     assert.equal(detachedDocument.listeners.size, 0);

@@ -928,11 +928,14 @@ export const batchSelect = Object.freeze({
       if (!root || !tabId) return;
       attachDocument(root.ownerDocument);
 
+      const staleDocuments = [];
       for (const [existingRoot, context] of directoryContexts) {
         if (context.application === application && existingRoot !== root) {
+          staleDocuments.push(existingRoot.ownerDocument);
           directoryContexts.delete(existingRoot);
         }
       }
+      for (const staleDocument of staleDocuments) releaseUnusedDocument(staleDocument);
 
       directoryContexts.set(root, { application, tabId });
       applyBatchSelectionToDirectory(root, tabId, selection, application);
@@ -946,11 +949,14 @@ export const batchSelect = Object.freeze({
       if (!root) return;
       attachDocument(root.ownerDocument);
 
+      const staleDocuments = [];
       for (const [existingRoot, context] of actorSheetContexts) {
         if (context.application === application && existingRoot !== root) {
+          staleDocuments.push(existingRoot.ownerDocument);
           actorSheetContexts.delete(existingRoot);
         }
       }
+      for (const staleDocument of staleDocuments) releaseUnusedDocument(staleDocument);
       actorSheetContexts.set(root, { application, actor });
     };
 
@@ -960,12 +966,47 @@ export const batchSelect = Object.freeze({
       clearAllRenderedSelection();
     };
 
+    const removeDocumentListeners = (targetDocument) => {
+      if (!targetDocument || !documentListeners.has(targetDocument)) return;
+      targetDocument.removeEventListener("click", handleClick, true);
+      targetDocument.removeEventListener("dragstart", handleDragStart, true);
+      targetDocument.removeEventListener("dragover", handleDragOver, true);
+      targetDocument.removeEventListener("drop", handleDrop, true);
+      targetDocument.removeEventListener("dragend", handleDragEnd, true);
+      clearRenderedSelection(targetDocument);
+      documentListeners.delete(targetDocument);
+    };
+
+    const releaseUnusedDocument = (targetDocument) => {
+      if (!targetDocument || targetDocument === globalThis.document) return;
+      const stillInUse = [...directoryContexts.keys(), ...actorSheetContexts.keys()]
+        .some((root) => root.ownerDocument === targetDocument);
+      if (!stillInUse) removeDocumentListeners(targetDocument);
+    };
+
     const unregisterApplication = (application) => {
+      const affectedDocuments = new Set();
+      const closedTabs = new Set();
       for (const [root, context] of directoryContexts) {
-        if (context.application === application) directoryContexts.delete(root);
+        if (context.application !== application) continue;
+        affectedDocuments.add(root.ownerDocument);
+        closedTabs.add(context.tabId);
+        directoryContexts.delete(root);
       }
       for (const [root, context] of actorSheetContexts) {
-        if (context.application === application) actorSheetContexts.delete(root);
+        if (context.application !== application) continue;
+        affectedDocuments.add(root.ownerDocument);
+        actorSheetContexts.delete(root);
+      }
+
+      for (const targetDocument of affectedDocuments) releaseUnusedDocument(targetDocument);
+      for (const tabId of closedTabs) {
+        const tabStillOpen = [...directoryContexts.values()].some((context) => context.tabId === tabId);
+        if (selection.tabId === tabId && !tabStillOpen) {
+          selection.clear();
+          activeDragPayload = null;
+          clearAllRenderedSelection();
+        }
       }
     };
 
