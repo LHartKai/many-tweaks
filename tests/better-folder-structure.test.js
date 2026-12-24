@@ -38,7 +38,7 @@ before(async () => {
       get(moduleId, key) {
         assert.equal(moduleId, "many-tweaks");
         assert.equal(key, "folder-structure-padding");
-        return 4;
+        return 2
       }
     }
   };
@@ -97,11 +97,11 @@ describe("Better Folder Structure — document styling lifecycle", () => {
     globalThis.document = mainDocument;
     const cleanup = featureApi.betterFolderStructure.enable();
     assert.equal(mainDocument.body.classList.contains("many-tweaks-better-folder-structure"), true);
-    assert.equal(mainDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "4px");
+    assert.equal(mainDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "2px");
     const detachedApplication = {};
     hookCallbacks.get("renderApplicationV2")(detachedApplication, { ownerDocument: detachedDocument });
     assert.equal(detachedDocument.body.classList.contains("many-tweaks-better-folder-structure"), true);
-    assert.equal(detachedDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "4px");
+    assert.equal(detachedDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "2px");
     hookCallbacks.get("closeApplicationV2")(detachedApplication);
     assert.equal(detachedDocument.body.classList.contains("many-tweaks-better-folder-structure"), false);
     assert.equal(detachedDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "");

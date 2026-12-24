@@ -141,7 +141,7 @@
       },
       "TextEditorLayout": {
         "Name": "Text Editor Layout",
-        "Hint": "Separates heading styles into their own dropdown, groups common formatting controls at the start of the toolbar, and adds a font-size selector.",
+        "Hint": "Separates heading styles into their own dropdown, keeps structural and insertion controls on the first row, and groups common formatting controls on a second row.",
         "Headings": "Headings",
         "Format": "Format",
         "Font": "Font",

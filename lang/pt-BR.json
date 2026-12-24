@@ -141,7 +141,7 @@
       },
       "TextEditorLayout": {
         "Name": "Melhorias de Layout do Editor",
-        "Hint": "Separa os estilos de cabeçalho em um menu próprio, agrupa os controles de formatação mais usados no início da barra e adiciona um seletor de tamanho da fonte.",
+        "Hint": "Separa os estilos de cabeçalho em um menu próprio, mantém os controles estruturais e de inserção na primeira linha e agrupa os comandos de formatação mais usados em uma segunda linha.",
         "Headings": "Cabeçalhos",
         "Format": "Formato",
         "Font": "Fonte",

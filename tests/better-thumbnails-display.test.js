@@ -156,6 +156,52 @@ describe("Actor Sidebar Portrait Adjustment — v14 context menu and dialog", ()
     assert.equal(typeof options.render, "function");
     assert.deepEqual(result, { zoom: 1.65, x: 22, y: 64 });
   });
+  it("updates the Sidebar preview as sliders move and restores saved framing on cancel", async () => {
+    const inputs = {
+      zoom: { value: "1.4" },
+      x: { value: "30" },
+      y: { value: "70" }
+    };
+    const outputs = new Map();
+    const listeners = new Map();
+    const preview = { style: {} };
+    const root = {
+      querySelector(selector) {
+        if (selector === ".many-tweaks-portrait-preview img") return preview;
+        const inputName = ["zoom", "x", "y"].find((name) => selector === `[name="${name}"]`);
+        if (inputName) return inputs[inputName];
+        const outputName = ["zoom", "x", "y"].find((name) => selector === `[data-value-for="${name}"]`);
+        if (outputName) {
+          if (!outputs.has(outputName)) outputs.set(outputName, { value: "" });
+          return outputs.get(outputName);
+        }
+        return null;
+      },
+      addEventListener(name, callback) { listeners.set(name, callback); }
+    };
+    const previewValues = [];
+    const result = await promptPortraitAdjustment({ name: "Hero", img: "hero.webp" }, {
+      current: { zoom: 1.4, x: 30, y: 70 },
+      onPreview: (value) => previewValues.push(value),
+      DialogV2: {
+        async prompt(options) {
+          options.render({}, { element: root });
+          inputs.zoom.value = "2.1";
+          listeners.get("input")();
+          return null;
+        }
+      }
+    });
+    assert.equal(result, null);
+    assert.equal(preview.style.transform, "scale(2.1)");
+    assert.equal(preview.style.objectPosition, "30% 70%");
+    assert.deepEqual(previewValues, [
+      { zoom: 1.4, x: 30, y: 70 },
+      { zoom: 2.1, x: 30, y: 70 },
+      null
+    ]);
+  });
+
   it("returns null when the editor is cancelled", async () => {
     assert.equal(await promptPortraitAdjustment({ name: "Hero" }, {
       DialogV2: { prompt: async () => null }

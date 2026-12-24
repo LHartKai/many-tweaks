@@ -125,7 +125,7 @@ The **Manage fonts…** button is available directly on the Custom Fonts feature
 
 ### Text Editor Layout
 
-The H1–H6 styles are moved out of the general Format dropdown into a dedicated **Headings** dropdown. Bold, italic, underline, strike-through, and code become actual toolbar actions at the beginning of the editor header, before Foundry's other controls. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
+The H1–H6 styles are moved out of the general **Format** dropdown into a dedicated **Headings** dropdown. Structural, font, and insertion controls stay on the first row; bold, italic, underline, strike-through, and code are grouped on a second row. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
 
 ### Added Module Information
 
