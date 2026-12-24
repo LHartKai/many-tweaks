@@ -89,7 +89,7 @@ Player delivery uses Foundry v14's `Journal.show` API with the selected recipien
 
 ### Click Anywhere to Close Main Menu
 
-When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu if it was already open when the click began. The feature records the menu state during the capture phase and closes it in the bubble phase, after the clicked control's own action has run. This means the hotbar's menu button can open the Main Menu from the same click without the new menu being immediately closed. Right-clicks are ignored.
+When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu if it was already open when the click began. The feature records whether the menu was open during the capture phase and requests closure in a microtask after the click dispatch completes. This still works when an inner control stops event propagation, while allowing the hotbar's menu button to open the Main Menu from the same click without immediately closing it. Right-clicks are ignored.
 
 ### Dual Monitor Support
 

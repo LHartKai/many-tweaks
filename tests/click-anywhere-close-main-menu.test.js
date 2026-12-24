@@ -134,7 +134,7 @@ describe("Click Anywhere to Close Main Menu", () => {
     assert.equal(reportedError, expectedError);
   });
 
-  it("captures menu state before the click and removes both listeners on cleanup", () => {
+  it("closes after click dispatch even when a control stops propagation", async () => {
     const listeners = new Map();
     let closeCount = 0;
 
@@ -149,7 +149,7 @@ describe("Click Anywhere to Close Main Menu", () => {
     };
     globalThis.ui = {
       menu: {
-        rendered: false,
+        rendered: true,
         close() {
           closeCount += 1;
           this.rendered = false;
@@ -160,26 +160,65 @@ describe("Click Anywhere to Close Main Menu", () => {
 
     const cleanup = clickAnywhereCloseMainMenu.enable({ logger: { error() {} } });
     const capture = listeners.get("click:true");
-    const bubble = listeners.get("click:false");
-
     assert.equal(typeof capture, "function");
-    assert.equal(typeof bubble, "function");
+    assert.equal(listeners.has("click:false"), false);
 
-    const hotbarButtonClick = { button: 0 };
-    capture(hotbarButtonClick);
+    const stoppedClick = {
+      button: 0,
+      stopPropagation() { this.propagationStopped = true; }
+    };
+    capture(stoppedClick);
+    stoppedClick.stopPropagation();
+    await Promise.resolve();
+
+    assert.equal(closeCount, 1);
+    assert.equal(globalThis.ui.menu.rendered, false);
+    cleanup();
+    assert.equal(listeners.size, 0);
+  });
+
+  it("does not close a menu opened by the hotbar during the same click", async () => {
+    const listeners = new Map();
+    let closeCount = 0;
+    globalThis.document = {
+      addEventListener(type, listener, capture = false) {
+        listeners.set(`${type}:${capture}`, listener);
+      },
+      removeEventListener(type, listener, capture = false) {
+        const key = `${type}:${capture}`;
+        if (listeners.get(key) === listener) listeners.delete(key);
+      }
+    };
+    globalThis.ui = {
+      menu: {
+        rendered: false,
+        close() { closeCount += 1; this.rendered = false; }
+      }
+    };
+
+    const cleanup = clickAnywhereCloseMainMenu.enable();
+    listeners.get("click:true")({ button: 0 });
     globalThis.ui.menu.rendered = true;
-    bubble(hotbarButtonClick);
+    await Promise.resolve();
 
     assert.equal(closeCount, 0);
     assert.equal(globalThis.ui.menu.rendered, true);
-
-    const outsideClick = { button: 0 };
-    capture(outsideClick);
-    bubble(outsideClick);
-
-    assert.equal(closeCount, 1);
     cleanup();
+  });
 
-    assert.equal(listeners.size, 0);
+  it("cancels a pending close when the feature is disabled before dispatch completes", async () => {
+    const listeners = new Map();
+    let closeCount = 0;
+    globalThis.document = {
+      addEventListener(type, listener, capture = false) { listeners.set(`${type}:${capture}`, listener); },
+      removeEventListener(type, listener, capture = false) { listeners.delete(`${type}:${capture}`); }
+    };
+    globalThis.ui = { menu: { rendered: true, close() { closeCount += 1; } } };
+
+    const cleanup = clickAnywhereCloseMainMenu.enable();
+    listeners.get("click:true")({ button: 0 });
+    cleanup();
+    await Promise.resolve();
+    assert.equal(closeCount, 0);
   });
 });
