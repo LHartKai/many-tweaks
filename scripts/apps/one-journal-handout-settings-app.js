@@ -107,7 +107,10 @@ export class OneJournalHandoutSettingsApp extends HandlebarsApplicationMixin(App
       resizable: true,
       contentClasses: ["standard-form"]
     },
-    position: { width: 620, height: 720 },
+    position: { width: 640, height: 650 },
+    actions: {
+      closeSettings: OneJournalHandoutSettingsApp.#onCloseSettings
+    },
     form: {
       handler: OneJournalHandoutSettingsApp.#onSubmit,
       closeOnSubmit: true
@@ -118,7 +121,7 @@ export class OneJournalHandoutSettingsApp extends HandlebarsApplicationMixin(App
     form: {
       template: "modules/many-tweaks/templates/one-journal-handout-settings.hbs",
       root: true,
-      scrollable: [".many-tweaks-one-journal-settings-form"]
+      scrollable: [".many-tweaks-one-journal-settings-body"]
     }
   };
 
@@ -163,9 +166,14 @@ export class OneJournalHandoutSettingsApp extends HandlebarsApplicationMixin(App
         excludedUsersDescription: localize("MANY_TWEAKS.OneJournalHandout.Settings.ExcludedUsersDescription", ""),
         players: localize("MANY_TWEAKS.OneJournalHandout.Settings.Players", "Players"),
         noPlayers: localize("MANY_TWEAKS.OneJournalHandout.Settings.NoPlayers", "There are no players in this world."),
-        save: localize("MANY_TWEAKS.OneJournalHandout.Settings.SaveSettings", "Save settings")
+        save: localize("MANY_TWEAKS.OneJournalHandout.Settings.SaveSettings", "Save settings"),
+        close: localize("MANY_TWEAKS.OneJournalHandout.Settings.Close", "Close")
       }
     };
+  }
+
+  static #onCloseSettings(_event) {
+    this.close();
   }
 
   static async #onSubmit(_event, _form, formData) {
