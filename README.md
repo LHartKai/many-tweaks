@@ -66,12 +66,9 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 
 | Category | Feature | Default | Scope |
 | --- | --- | --- | --- |
-| Tweaks | Chat Message Date and Time Tooltip | Off | Client |
-| Tweaks | Click Anywhere to Close Main Menu | Off | Client |
-| Tweaks | Dual Monitor Support | Off | Client |
 | Tweaks | Folder Clearing | Off | World |
 | Tweaks | Disguise Unreachable Links | Off | World |
-| Tweaks | Added Module Information | Off | Client |\n| Tweaks | Configuration Organizer | Off | Client |
+
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | One Journal Handout | Off | World |
 | Core CSS | Better Thumbnails Display | Off | Client |
@@ -85,16 +82,6 @@ When enabled, a **Share page with players** control appears in eligible Journal 
 All One Journal Handout options are collected in one **Configure page sharing** button in the Foundry module settings. Its window includes the source and players Journals, the action for the original page (keep, archive, or delete), whether the page also opens for the GM, and the excluded-player list. Excluding a player only prevents automatic opening; it does not change document permissions.
 
 Player delivery uses Foundry v14's `Journal.show` API with the selected recipients. The players Journal still needs normal Foundry ownership permissions; this feature does not bypass access controls.
-
-### Click Anywhere to Close Main Menu
-
-When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu if it was already open when the click began. The feature records whether the menu was open during the capture phase and requests closure in a microtask after the click dispatch completes. This still works when an inner control stops event propagation, while allowing the hotbar's menu button to open the Main Menu from the same click without immediately closing it. Right-clicks are ignored.
-
-### Dual Monitor Support
-
-Choose **None**, **Left**, or **Right** in the Many Tweaks module settings. When a new framed ApplicationV2 dialog or popup is opened without an explicit position, it is centered in the selected half of the Foundry window. Existing and explicitly positioned windows are left alone. The native Game Settings (`SettingsConfig`) follows the selected left/right placement only when `screen.isExtended` is true and the Foundry renderer is wider than the screen hosting its center. Merely connecting another display does not change its placement; on a single-screen viewport, Foundry's native CategoryBrowser centering is preserved. A cached default-centered instance adapts when the renderer is subsequently expanded, while a manually moved SettingsConfig remains under the user's control and native centering is restored when the viewport is no longer expanded.
-
-The feature measures the viewport belonging to the application's own document. This supports the Foundry desktop application (which embeds Chromium) as well as browser clients, and avoids using the main renderer's dimensions for a detached ApplicationV2 window. To use the feature across two physical monitors, stretch the main Foundry window across both displays. It does not move native operating-system windows between monitors or detect the physical monitor arrangement.
 
 ### Better Thumbnails Display
 
@@ -126,12 +113,6 @@ The H1–H6 styles are moved out of the general **Format** dropdown into a dedic
 ### Configuration Organizer
 
 When enabled, a folder-tree control is added to the native Game Settings window header. It opens a separate manager where each client can create, rename, and delete folders, then drag active module categories into folders or back into the unorganized list. The native category buttons and their original settings forms stay in their original DOM positions; grouping is applied through visual CSS ordering only, without reparenting CategoryBrowser tabs or replacing Foundry's tab handlers. The feature does not force a re-render of an already-open Game Settings window, avoiding interference with Foundry's window positioning; the header button is available on the next normal SettingsConfig render. Core and the active game system remain fixed outside user folders. Folders are alphabetically ordered by default; the manager also offers a Manual folder-order mode. Each folder has a numbered Position field: changing it moves that folder to the requested slot and shifts the others, so the most recently edited folder claims an occupied position. Modules inside each folder are also alphabetically sorted by default, with an optional manual drag-and-drop order per folder. Folder assignments, folder order, and per-folder sort modes are stored as a client preference, so a temporarily inactive module keeps its saved location and returns to it when active again. The native settings search temporarily expands collapsed folders so matching module categories remain reachable.
-
-### Added Module Information
-
-When enabled, the Foundry v14 **Manage Modules** window highlights required-module tags according to their status: green for installed and active, blue for installed but inactive, and red for missing. Modules that are required by other installed modules also receive a **Supports** line listing those dependents. Click a dependency or dependent tag to scroll to that module's entry. Existing Foundry dependency tags are reused and styled; a supplemental **Requires** line is added only when the manager does not already render a tag for a declared requirement.
-
-This is a client-side presentation improvement. It does not install, enable, disable, or change dependencies; Foundry's normal module-management workflow remains in control.
 
 ### Batch Select
 
