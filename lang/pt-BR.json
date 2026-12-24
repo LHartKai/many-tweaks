@@ -52,10 +52,6 @@
       "JournalSidebarHint": "Miniaturas e melhorias de navegação dos Journals."
     },
     "Features": {
-      "DisguiseUnreachableLinks": {
-        "Name": "Disfarçar Links Inacessíveis",
-        "Hint": "Para os jogadores, transforma links de Actors e Journals sem permissão LIMITED em texto simples, ocultando o ícone e o link."
-      },
       "BatchSelect": {
         "Name": "Seleção em Lote",
         "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar. Arraste documentos selecionados para pastas ou para a raiz da aba para movê-los em conjunto. Arraste Items selecionados para a ficha de um personagem para adicioná-los todos de uma vez. Arraste Actors selecionados para o canvas para criar os tokens. Um clique normal em qualquer outro lugar limpa a seleção.",
@@ -72,10 +68,6 @@
         "DeleteBatchUnavailable": "Não foi possível identificar todos os documentos selecionados. Nenhum item foi excluído.",
         "DeleteBatchPartial": "{{deleted}} item(ns) excluído(s); {{failed}} não puderam ser excluídos.",
         "DeleteBatchError": "Não foi possível concluir a exclusão em lote."
-      },
-      "OneJournalHandout": {
-        "Name": "One Journal Handout",
-        "Hint": "Adiciona um botão ao cabeçalho do Journal para compartilhar a página atual em um Journal dedicado aos jogadores, preservando a ordem dos handouts."
       },
       "BetterThumbnailsDisplay": {
         "Name": "Enquadramento de Retratos de Atores",
@@ -94,78 +86,9 @@
           "PortraitAdjustmentsHint": "Preferências pessoais aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Não afetam a ficha nem imagens de tokens."
         }
       },
-      "CustomFonts": {
-        "Name": "Fontes Personalizadas",
-        "Hint": "Permite ao Mestre adicionar arquivos de fontes pelo gerenciador nativo do Foundry e disponibilizar para todos no mundo as fontes marcadas para uso no Editor de Texto.",
-        "ManageFonts": "Gerenciar fontes…",
-        "FontManagerUnavailable": "O gerenciador de fontes do Foundry não está disponível nesta versão.",
-        "SettingsMenuHint": "Abre o gerenciador nativo de fontes do Foundry. Fontes novas ou alteradas são carregadas na sessão sem reiniciar o servidor ou o Foundry."
-      },
-      "TextEditorLayout": {
-        "Name": "Melhorias de Layout do Editor",
-        "Hint": "Separa os estilos de cabeçalho em um menu próprio, mantém os controles estruturais e de inserção na primeira linha e agrupa os comandos de formatação mais usados em uma segunda linha.",
-        "Headings": "Cabeçalhos",
-        "Format": "Formato",
-        "Font": "Fonte",
-        "FontSize": "Tamanho da Fonte"
-      },
       "ConfigurationOrganizer": {
         "Name": "Organizador de Configurações",
         "Hint": "Cria pastas personalizadas para agrupar visualmente as categorias de módulos na janela nativa de Configurações do Foundry."
-      }
-    },
-    "OneJournalHandout": {
-      "ShareCurrentPage": "Compartilhar página com os jogadores",
-      "Settings": {
-        "SourceJournal": "Journal de origem",
-        "SourceJournalHint": "Journal usado para organizar as páginas originais. 'Todos os Journals' permite compartilhar páginas de qualquer Journal, exceto os destinos configurados.",
-        "PlayersJournal": "Journal dos jogadores",
-        "PlayersJournalHint": "Journal que receberá as cópias das páginas compartilhadas. Compartilhe este Journal com os jogadores usando as permissões normais do Foundry.",
-        "SharingMode": "O que fazer com a página original",
-        "SharingModeHint": "Manter preserva a página no Journal de origem. Arquivar cria uma cópia no Journal de arquivo e remove a original. Excluir remove a original depois que a cópia dos jogadores foi criada e compartilhada.",
-        "KeepOriginal": "Manter no Journal de origem",
-        "ArchiveOriginal": "Mover para o Journal de arquivo",
-        "DeleteOriginal": "Excluir do Journal de origem",
-        "ArchiveJournal": "Journal de arquivo",
-        "ArchiveJournalHint": "Destino das cópias arquivadas. Obrigatório quando o modo de compartilhamento estiver definido como Arquivar.",
-        "OpenForGM": "Abrir a página compartilhada para o Mestre",
-        "OpenForGMHint": "Após compartilhar, abre a página recém-criada no Journal dos jogadores também para o Mestre.",
-        "ExcludedUsers": "Jogadores excluídos da abertura automática",
-        "ConfigureExcludedUsers": "Configurar jogadores excluídos",
-        "ExcludedUsersHint": "Selecione os jogadores que não devem ter o handout aberto automaticamente.",
-        "ExcludedUsersDescription": "Jogadores marcados continuarão tendo acesso normal ao Journal se possuírem permissão, mas não receberão a abertura automática da página compartilhada.",
-        "NoPlayers": "Não há jogadores neste mundo.",
-        "Players": "Jogadores",
-        "SaveBlacklist": "Salvar exclusões",
-        "AllJournals": "Todos os Journals",
-        "SelectJournal": "Selecione um Journal",
-        "MenuName": "Configurações do One Journal Handout",
-        "MenuLabel": "Configurar compartilhamento de páginas",
-        "MenuHint": "Reúna em uma janela as opções de Journal de origem e destino, o tratamento da página original, a abertura para o Mestre e os jogadores excluídos.",
-        "SaveSettings": "Salvar configurações",
-        "Saved": "Configurações do One Journal Handout salvas.",
-        "SaveFailed": "Não foi possível salvar as configurações do One Journal Handout.",
-        "Errors": {
-          "SourcePlayersMustDiffer": "Os Journals de origem e dos jogadores precisam ser diferentes.",
-          "ArchiveRequired": "Selecione um Journal de arquivo ao usar o modo de arquivamento.",
-          "ArchiveMustDiffer": "O Journal de arquivo precisa ser diferente dos Journals de origem e dos jogadores.",
-          "InvalidSharingMode": "Selecione uma ação válida para a página original."
-        },
-        "Close": "Fechar"
-      },
-      "Messages": {
-        "Shared": "Página compartilhada com os jogadores.",
-        "AlreadyShared": "Esta página já foi compartilhada. A cópia existente foi aberta novamente."
-      },
-      "Errors": {
-        "MissingPlayersJournal": "Configure um Journal dos jogadores nas configurações do módulo.",
-        "MissingArchiveJournal": "Selecione um Journal de arquivo antes de usar o modo Arquivar.",
-        "MissingSourcePage": "Não foi possível identificar a página atual do Journal.",
-        "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações.",
-        "NoEligiblePlayers": "Nenhum dos jogadores selecionados tem permissão para visualizar o Diário dos Jogadores.",
-        "ShareInProgress": "Já existe um compartilhamento desta página do Diário em andamento.",
-        "SourceCleanupFailed": "A página foi compartilhada, mas não foi possível arquivar ou excluir a original.",
-        "GMOpenFailed": "A página foi compartilhada, mas não foi possível abri-la na janela de Diário do Mestre."
       }
     },
     "ConfigurationOrganizer": {
