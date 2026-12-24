@@ -167,12 +167,21 @@ function restoreNavigation(nav, state) {
 
   const known = new Set(state.originalChildren);
   for (const child of [...nav.children]) {
-    if (!known.has(child)) {
-      state.originalChildren.push(child);
-      known.add(child);
-    }
+    if (child.hasAttribute(HEADER_ATTRIBUTE) || known.has(child)) continue;
+    state.originalChildren.push(child);
+    state.originalOrders.set(child, child.style.order);
+    known.add(child);
   }
-  for (const child of state.originalChildren) nav.appendChild(child);
+
+  // Never detach or re-append Foundry's own category buttons. CategoryBrowser
+  // owns those nodes and their tab behavior; restore only the inline visual
+  // order that this organizer temporarily applied.
+  for (const child of state.originalChildren) {
+    if (!child.isConnected || child.parentElement !== nav) continue;
+    const originalOrder = state.originalOrders.get(child) ?? "";
+    if (originalOrder) child.style.order = originalOrder;
+    else child.style.removeProperty("order");
+  }
 }
 
 function createFolderHeader(nav, folder, collapsed) {
@@ -213,6 +222,7 @@ function applyNavigationGrouping(application, renderedElement = null) {
   if (!state) {
     state = {
       originalChildren: [...nav.children],
+      originalOrders: new Map([...nav.children].map((child) => [child, child.style.order])),
       onClick: null,
       onSearchInput: null,
       searchRoot: null,
@@ -264,11 +274,25 @@ function applyNavigationGrouping(application, renderedElement = null) {
     getFixedCategoryIds(),
     game.i18n?.lang
   );
-  const moduleEntryElements = new Set([...entries.values()].map(({ entry }) => entry));
-  const fixedChildren = state.originalChildren.filter((child) => !moduleEntryElements.has(child));
-  const fragment = nav.ownerDocument.createDocumentFragment();
+  const navDisplay = globalThis.getComputedStyle?.(nav)?.display;
+  if (!["flex", "inline-flex", "grid", "inline-grid"].includes(navDisplay)) {
+    console.warn(
+      "[Many Tweaks] Configuration Organizer skipped category grouping because the native Settings navigation is not a flex or grid container.",
+      navDisplay
+    );
+    return false;
+  }
 
-  for (const child of fixedChildren) fragment.appendChild(child);
+  let visualOrder = 0;
+  const moduleEntryElements = new Set([...entries.values()].map(({ entry }) => entry));
+
+  // Keep every native child in its original DOM position. The sidebar is a
+  // flex/grid navigation list, so CSS order gives us visual grouping without
+  // changing CategoryBrowser's tab nodes, ancestry, or event registrations.
+  for (const child of state.originalChildren) {
+    if (child.parentElement !== nav || moduleEntryElements.has(child)) continue;
+    child.style.order = String(visualOrder++);
+  }
 
   for (const folder of groups.folders) {
     if (folder.modules.length === 0) continue;
@@ -276,38 +300,26 @@ function applyNavigationGrouping(application, renderedElement = null) {
       .map((module) => entries.get(module.id))
       .filter(Boolean);
     const collapsed = folder.collapsed;
-    fragment.appendChild(createFolderHeader(nav, folder, collapsed));
+    const header = createFolderHeader(nav, folder, collapsed);
+    header.style.order = String(visualOrder++);
+    nav.appendChild(header);
 
     for (const item of folderEntries) {
+      item.entry.style.order = String(visualOrder++);
       item.entry.classList.toggle(COLLAPSED_CLASS, collapsed);
-      fragment.appendChild(item.entry);
     }
   }
 
   for (const module of groups.unorganized) {
     const item = entries.get(module.id);
-    if (item) fragment.appendChild(item.entry);
+    if (!item) continue;
+    item.entry.style.order = String(visualOrder++);
   }
-
-  nav.appendChild(fragment);
 
   if (!state.onClick) {
     state.onClick = async (event) => {
       const header = event.target?.closest?.("[" + HEADER_ATTRIBUTE + "]");
-      if (!header || !nav.contains(header)) {
-        // Let Foundry finish its native tab activation first, then update which
-        // child remains visible in folders that are currently collapsed.
-        const tab = event.target?.closest?.("[data-tab]");
-        if (tab && nav.contains(tab)) {
-          const schedule = globalThis.queueMicrotask
-            ? globalThis.queueMicrotask.bind(globalThis)
-            : (callback) => Promise.resolve().then(callback);
-          schedule(() => {
-            if (activeFeature) applyNavigationGrouping(application, root);
-          });
-        }
-        return;
-      }
+      if (!header || !nav.contains(header)) return;
 
       event.preventDefault();
       event.stopPropagation();
@@ -324,9 +336,6 @@ function applyNavigationGrouping(application, renderedElement = null) {
         folderId,
         !folder.collapsed
       );
-
-      // Update this exact navigation immediately. Do not rely on the open-app
-      // registry to rediscover the SettingsConfig instance after saving.
       await saveLayout(nextLayout, application, root);
     };
     nav.addEventListener("click", state.onClick);
