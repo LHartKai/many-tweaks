@@ -263,7 +263,7 @@ describe("Folder Clearing — context menu lifecycle", () => {
 
     assert.equal(entries.length, 3);
     assert.equal(entries[2].action, "many-tweaks-clear-folder");
-    assert.equal(entries[2].label, "MANY_TWEAKS.Features.FolderClearing.ContextMenuLabel");
+    assert.equal(entries[2].label, "Clear Folder Contents");
     assert.equal(typeof entries[2].onClick, "function");
     assert.equal(typeof entries[2].visible, "function");
     assert.equal("name" in entries[2], false);
@@ -291,7 +291,7 @@ describe("Folder Clearing — context menu lifecycle", () => {
     // A closed menu or a player should never invoke deletion; this test verifies
     // the callback signature by feeding a real target-like element.
     const option = entries[0];
-    assert.equal(option.label, "MANY_TWEAKS.Features.FolderClearing.ContextMenuLabel");
+    assert.equal(option.label, "Clear Folder Contents");
     assert.equal(typeof option.onClick, "function");
     assert.equal(row.dataset.folderId, folder.id);
   });

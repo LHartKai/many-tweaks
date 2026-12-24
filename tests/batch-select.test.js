@@ -375,7 +375,7 @@ describe("Batch Select — rendering and lifecycle", () => {
     assert.equal(typeof listeners.get("dragend:true"), "function");
     assert.deepEqual(
       [...hooks.values()].map((hook) => hook.name).sort(),
-      ["changeSidebarTab", "renderApplicationV1", "renderApplicationV2"]
+      ["changeSidebarTab", "closeApplicationV1", "closeApplicationV2", "renderApplicationV1", "renderApplicationV2"]
     );
 
     cleanup();

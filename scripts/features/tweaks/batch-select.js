@@ -374,6 +374,7 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
     !context
     || context.tabId !== payload.tabId
     || context.application.documentName !== payload.documentName
+    || isCompendiumDirectoryApplication(context.application)
   ) {
     return null;
   }
@@ -499,6 +500,7 @@ function getItemSourceContext(directoryContexts, payload) {
       context.tabId === payload.tabId
       && context.application.documentName === "Item"
       && context.application.collection
+      && !isCompendiumDirectoryApplication(context.application)
     ) {
       return { ...context, root };
     }
