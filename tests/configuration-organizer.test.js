@@ -67,6 +67,83 @@ test("module assignments remain saved while modules are temporarily inactive", (
   assert.deepEqual(layout.unorganized, ["dice-so-nice"]);
 });
 
+test("the same module ID resolves to the same folder across Game Settings, Controls Configuration, and Module Management", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    version: 2,
+    folders: [{
+      id: "tweaks",
+      name: "Tweaks",
+      modules: ["dice-so-nice", "lib-wrapper"]
+    }],
+    unorganized: ["inactive-helper"]
+  });
+
+  const visibleModulesByMenu = {
+    gameSettings: [
+      { id: "dice-so-nice", name: "Dice So Nice" },
+      { id: "lib-wrapper", name: "libWrapper" }
+    ],
+    controlsConfiguration: [
+      { id: "dice-so-nice", name: "Dice So Nice" }
+    ],
+    moduleManagement: [
+      { id: "dice-so-nice", name: "Dice So Nice" },
+      { id: "lib-wrapper", name: "libWrapper" },
+      { id: "inactive-helper", name: "Inactive Helper" }
+    ]
+  };
+
+  for (const modules of Object.values(visibleModulesByMenu)) {
+    const groups = buildConfigurationOrganizerGroups(modules, layout, FIXED, "en");
+    const tweaks = groups.folders.find((folder) => folder.id === "tweaks");
+    assert.ok(tweaks);
+    assert.ok(tweaks.modules.some((module) => module.id === "dice-so-nice"));
+    assert.ok(tweaks.modules.every((module) =>
+      ["dice-so-nice", "lib-wrapper"].includes(module.id)
+    ));
+  }
+
+  const moduleManagement = buildConfigurationOrganizerGroups(
+    visibleModulesByMenu.moduleManagement,
+    layout,
+    FIXED,
+    "en"
+  );
+  assert.deepEqual(
+    moduleManagement.unorganized.map((module) => module.id),
+    ["inactive-helper"]
+  );
+});
+
+test("a module assigned while inactive returns to its shared folder when it becomes available in another menu", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    version: 2,
+    folders: [{
+      id: "tweaks",
+      name: "Tweaks",
+      modules: ["dice-so-nice", "inactive-helper"]
+    }],
+    unorganized: []
+  });
+
+  const moduleManagement = buildConfigurationOrganizerGroups([
+    { id: "dice-so-nice", name: "Dice So Nice" },
+    { id: "inactive-helper", name: "Inactive Helper" }
+  ], layout, FIXED, "en");
+  assert.deepEqual(
+    moduleManagement.folders[0].modules.map((module) => module.id),
+    ["dice-so-nice", "inactive-helper"]
+  );
+
+  const controlsConfigurationAfterActivation = buildConfigurationOrganizerGroups([
+    { id: "inactive-helper", name: "Inactive Helper" }
+  ], layout, FIXED, "en");
+  assert.deepEqual(
+    controlsConfigurationAfterActivation.folders[0].modules.map((module) => module.id),
+    ["inactive-helper"]
+  );
+});
+
 test("modules can be moved into folders and back to the unorganized list", () => {
   const initial = {
     folders: [{ id: "interface", name: "Interface", modules: ["module-a"] }],
