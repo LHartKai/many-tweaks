@@ -522,7 +522,7 @@
 
 
 /* Controls Configuration — keep folder headers close to the native category tabs. */
-.many-tweaks-configuration-folder-header--controls {
+.many-tweaks-configuration-nav--controls .many-tweaks-configuration-folder-header--controls {
   margin: 0.2rem 0.25rem;
   padding: 0.38rem 0.45rem;
   border: 0;
@@ -534,7 +534,7 @@
   font-weight: 600;
 }
 
-.many-tweaks-configuration-folder-header--controls:hover {
+.many-tweaks-configuration-nav--controls .many-tweaks-configuration-folder-header--controls:hover {
   border-color: var(--color-border-highlight);
   background: transparent !important;
   color: var(--color-text-primary);
