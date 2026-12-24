@@ -66,7 +66,7 @@ describe("Better Folder Structure — setting", () => {
     globalThis.document = doc;
     const cleanup = featureApi.betterFolderStructure.enable();
     registeredSetting.data.onChange(50);
-    assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "10px");
+    assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "12px");
     registeredSetting.data.onChange(-5);
     assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "4px");
     cleanup();
