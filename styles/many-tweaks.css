@@ -996,7 +996,7 @@
   border: 1px solid color-mix(in srgb, var(--color-level-warning, #c99b45) 28%, var(--color-border-light-primary));
   border-left: 2px solid var(--color-level-warning, #c99b45);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--color-level-warning, #c99b45) 5%, var(--background));
+  background: transparent !important;
   color: var(--color-text-primary);
   font-size: var(--font-size-12);
   font-weight: 650;
@@ -1022,7 +1022,7 @@
 
 .many-tweaks-configuration-folder-header:hover {
   border-color: color-mix(in srgb, var(--color-level-warning, #c99b45) 55%, var(--color-border-light-primary));
-  background: color-mix(in srgb, var(--color-level-warning, #c99b45) 10%, var(--background));
+  background: transparent !important;
   box-shadow: none !important;
 }
 
@@ -1072,7 +1072,7 @@
     var(--color-border-light-primary)
   ) !important;
   border-radius: 0 5px 5px 0;
-  background: color-mix(in srgb, var(--color-level-warning, #c99b45) 3.5%, var(--background));
+  background: transparent !important;
 }
 
 .many-tweaks-configuration-module-in-folder::before {
@@ -1091,7 +1091,7 @@
 
 .many-tweaks-configuration-module-in-folder:is(.active, .is-active, [aria-selected="true"]) {
   border-inline-start-color: var(--color-level-warning, #c99b45) !important;
-  background: color-mix(in srgb, var(--color-level-warning, #c99b45) 9%, var(--background));
+  background: transparent !important;
 }
 
 .many-tweaks-configuration-module-collapsed {
