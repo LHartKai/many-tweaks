@@ -63,7 +63,7 @@ export function getPortraitTransformStyles(adjustment = {}) {
     transformOrigin: `${x}% ${y}%`,
     // Move the clipped viewport with the focal point. Combined with the same
     // transform origin, this makes the visible crop reach all four image edges.
-    clipPath: `inset(${percent(y * overflow)} ${percent((100 - x) * overflow)} ${percent((100 - y) * overflow)} ${percent(x * overflow)})`
+    clipPath: `inset(${percent(y * overflow / 100)} ${percent((100 - x) * overflow / 100)} ${percent((100 - y) * overflow / 100)} ${percent(x * overflow / 100)})`
   };
 }
 
