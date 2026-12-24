@@ -125,7 +125,7 @@ The H1–H6 styles are moved out of the general **Format** dropdown into a dedic
 
 ### Configuration Organizer
 
-When enabled, a folder-tree control is added to the native Game Settings window header. It opens a separate manager where each client can create, rename, and delete folders, then drag active module categories into folders or back into the unorganized list. The native category buttons and their original settings forms are kept; this feature changes only their visual order in the Settings sidebar. Core and the active game system remain fixed outside user folders. Folder assignments are stored as a client preference, so a temporarily inactive module keeps its saved location and returns to it when active again. The native settings search temporarily expands collapsed folders so matching module categories remain reachable.
+When enabled, a folder-tree control is added to the native Game Settings window header. It opens a separate manager where each client can create, rename, and delete folders, then drag active module categories into folders or back into the unorganized list. The native category buttons and their original settings forms are kept; this feature changes only their visual order in the Settings sidebar. Core and the active game system remain fixed outside user folders. Each folder can sort its modules alphabetically or preserve a manual drag-and-drop order. Folder assignments and sort modes are stored as a client preference, so a temporarily inactive module keeps its saved location and returns to it when active again. The native settings search temporarily expands collapsed folders so matching module categories remain reachable.
 
 ### Added Module Information
 
