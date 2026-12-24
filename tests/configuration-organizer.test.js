@@ -5,7 +5,8 @@ import {
   buildConfigurationOrganizerGroups,
   moveConfigurationModule,
   normalizeConfigurationOrganizerLayout,
-  setConfigurationFolderCollapsed
+  setConfigurationFolderCollapsed,
+  setConfigurationFolderSortMode
 } from "../scripts/features/tweaks/configuration-organizer-state.js";
 
 const FIXED = ["core", "ordem-paranormal-2"];
@@ -152,4 +153,95 @@ test("setting collapse state for an unknown folder does not alter the layout", (
 
   const unchanged = setConfigurationFolderCollapsed(initial, "missing-folder", true);
   assert.deepEqual(unchanged, normalizeConfigurationOrganizerLayout(initial));
+});
+
+test("alphabetical folders sort module categories by localized display name", () => {
+  const layout = {
+    folders: [{
+      id: "interface",
+      name: "Interface",
+      sortMode: "alphabetical",
+      modules: ["module-z", "module-10", "module-a", "module-2"]
+    }],
+    unorganized: []
+  };
+  const modules = [
+    { id: "module-z", name: "Zulu" },
+    { id: "module-10", name: "Module 10" },
+    { id: "module-a", name: "Alpha" },
+    { id: "module-2", name: "Module 2" }
+  ];
+
+  const groups = buildConfigurationOrganizerGroups(modules, layout, [], "en");
+  assert.deepEqual(
+    groups.folders[0].modules.map((module) => module.id),
+    ["module-a", "module-2", "module-10", "module-z"]
+  );
+  assert.equal(groups.folders[0].sortMode, "alphabetical");
+});
+
+test("manual folders preserve the user's saved module order", () => {
+  const layout = {
+    folders: [{
+      id: "interface",
+      name: "Interface",
+      sortMode: "manual",
+      modules: ["module-z", "module-a", "module-2"]
+    }],
+    unorganized: []
+  };
+  const modules = [
+    { id: "module-z", name: "Zulu" },
+    { id: "module-a", name: "Alpha" },
+    { id: "module-2", name: "Module 2" }
+  ];
+
+  const groups = buildConfigurationOrganizerGroups(modules, layout, [], "en");
+  assert.deepEqual(
+    groups.folders[0].modules.map((module) => module.id),
+    ["module-z", "module-a", "module-2"]
+  );
+});
+
+test("alphabetical folder mode ignores manual insertion positions when moving modules", () => {
+  const initial = {
+    folders: [{
+      id: "interface",
+      name: "Interface",
+      sortMode: "alphabetical",
+      modules: ["module-z", "module-a"]
+    }],
+    unorganized: ["module-m"]
+  };
+
+  const moved = moveConfigurationModule(initial, "module-m", "interface", "module-a");
+  const groups = buildConfigurationOrganizerGroups([
+    { id: "module-z", name: "Zulu" },
+    { id: "module-a", name: "Alpha" },
+    { id: "module-m", name: "Mike" }
+  ], moved, [], "en");
+
+  assert.deepEqual(
+    groups.folders[0].modules.map((module) => module.id),
+    ["module-a", "module-m", "module-z"]
+  );
+});
+
+test("folder sorting mode can switch between manual and alphabetical", () => {
+  const initial = {
+    folders: [{
+      id: "interface",
+      name: "Interface",
+      modules: ["module-b", "module-a"]
+    }],
+    unorganized: []
+  };
+
+  const alphabetical = setConfigurationFolderSortMode(initial, "interface", "alphabetical");
+  assert.equal(alphabetical.folders[0].sortMode, "alphabetical");
+  assert.deepEqual(alphabetical.folders[0].modules, ["module-b", "module-a"]);
+
+  const manual = setConfigurationFolderSortMode(alphabetical, "interface", "manual");
+  assert.equal(manual.folders[0].sortMode, "manual");
+  assert.deepEqual(manual.folders[0].modules, ["module-b", "module-a"]);
 });
