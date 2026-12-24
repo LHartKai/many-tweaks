@@ -181,18 +181,24 @@ describe("Text Editor Layout — font-size style handling", () => {
 });
 
 describe("Text Editor Layout — toolbar organization and lifecycle", () => {
-  it("moves common formatting buttons to the end of the actual toolbar action list", () => {
+  it("moves clear, match, source and inline formatting controls into the Journal Styler second row", () => {
+    const table = { action: "insert-table", title: "Table" };
+    const save = { action: "save", title: "Save" };
     const clear = { action: "clear-formatting", title: "Clear" };
+    const matches = { action: "toggle-matches", title: "Matches" };
     const source = { action: "source-code", title: "Source" };
     const bold = { action: "many-tweaks-inline-bold", title: "Bold", class: "existing" };
     const italic = { action: "many-tweaks-inline-italic", title: "Italic" };
     const underline = { action: "many-tweaks-inline-underline", title: "Underline" };
-    const items = [clear, source, italic, underline, bold];
+    const items = [table, clear, matches, save, source, italic, underline, bold];
 
-    assert.equal(organizeQuickFormatItems(items), 3);
-    assert.deepEqual(items, [clear, source, bold, italic, underline]);
-    assert.equal(bold.class, "existing many-tweaks-pm-quick-format");
-    assert.equal(italic.class, "many-tweaks-pm-quick-format");
+    assert.equal(organizeQuickFormatItems(items), 6);
+    assert.deepEqual(items, [table, save, clear, matches, source, bold, italic, underline]);
+    assert.equal(clear.class, "many-tweaks-pm-toolbar-row-two");
+    assert.equal(matches.class, "many-tweaks-pm-toolbar-row-two");
+    assert.equal(source.class, "many-tweaks-pm-toolbar-row-two");
+    assert.equal(bold.class, "existing many-tweaks-pm-toolbar-row-two many-tweaks-pm-quick-format");
+    assert.equal(italic.class, "many-tweaks-pm-toolbar-row-two many-tweaks-pm-quick-format");
   });
 
   it("moves inline marks into toolbar buttons using native ProseMirror commands", () => {
@@ -211,14 +217,12 @@ describe("Text Editor Layout — toolbar organization and lifecycle", () => {
     };
     const menu = { schema: { marks } };
     const items = [{ action: "clear-formatting" }, { action: "source-code" }];
-    assert.equal(addInlineFormatButtons(menu, items), 5);
+    assert.equal(addInlineFormatButtons(menu, items), 3);
     assert.deepEqual(items.slice(0, 2).map((item) => item.action), ["clear-formatting", "source-code"]);
     assert.deepEqual(items.slice(2).map((item) => item.action), [
       "many-tweaks-inline-bold",
       "many-tweaks-inline-italic",
-      "many-tweaks-inline-underline",
-      "many-tweaks-inline-strikethrough",
-      "many-tweaks-inline-code"
+      "many-tweaks-inline-underline"
     ]);
     assert.equal(items[2].mark, marks.strong);
     assert.equal(typeof items[2].cmd, "function");

@@ -162,9 +162,7 @@ function createHeadingDropdown(config) {
 const INLINE_FORMAT_BUTTONS = Object.freeze([
   { action: "bold", mark: "strong", title: "EDITOR.Bold", icon: '<i class="fa-solid fa-bold fa-fw"></i>' },
   { action: "italic", mark: "em", title: "EDITOR.Italic", icon: '<i class="fa-solid fa-italic fa-fw"></i>' },
-  { action: "underline", mark: "underline", title: "EDITOR.Underline", icon: '<i class="fa-solid fa-underline fa-fw"></i>' },
-  { action: "strikethrough", mark: "strikethrough", title: "EDITOR.Strikethrough", icon: '<i class="fa-solid fa-strikethrough fa-fw"></i>' },
-  { action: "code", mark: "code", title: "EDITOR.Code", icon: '<i class="fa-solid fa-code fa-fw"></i>' }
+  { action: "underline", mark: "underline", title: "EDITOR.Underline", icon: '<i class="fa-solid fa-underline fa-fw"></i>' }
 ]);
 
 function getAvailableInlineFormatButtons(menu) {
@@ -257,31 +255,44 @@ export function configureTextEditorDropdowns(menu, config) {
   return { headingsAdded, inlineButtonsRemoved, fontSizesAdded };
 }
 
+const SECOND_ROW_ACTION_GROUPS = Object.freeze([
+  ["clear-formatting"],
+  ["toggle-matches"],
+  ["source-code", "edit-source", "toggle-source"],
+  ["many-tweaks-inline-bold"],
+  ["many-tweaks-inline-italic"],
+  ["many-tweaks-inline-underline"]
+]);
+
+function appendItemClass(item, className) {
+  const classes = new Set(String(item?.class ?? "").split(/\s+/).filter(Boolean));
+  classes.add(className);
+  item.class = [...classes].join(" ");
+}
+
 export function organizeQuickFormatItems(items) {
   if (!Array.isArray(items)) return 0;
-  const order = [
-    "many-tweaks-inline-bold",
-    "many-tweaks-inline-italic",
-    "many-tweaks-inline-underline",
-    "many-tweaks-inline-strikethrough",
-    "many-tweaks-inline-code"
-  ];
-  const quickItems = [];
-  for (const action of order) {
-    const item = items.find((candidate) => candidate?.action === action);
+
+  const secondaryItems = [];
+  const secondarySet = new Set();
+  for (const actionGroup of SECOND_ROW_ACTION_GROUPS) {
+    const item = items.find((candidate) =>
+      actionGroup.includes(candidate?.action) && !secondarySet.has(candidate)
+    );
     if (!item) continue;
-    const classes = new Set(String(item.class ?? "").split(/\s+/).filter(Boolean));
-    classes.add("many-tweaks-pm-quick-format");
-    item.class = [...classes].join(" ");
-    quickItems.push(item);
+
+    appendItemClass(item, "many-tweaks-pm-toolbar-row-two");
+    if (String(item.action).startsWith("many-tweaks-inline-")) {
+      appendItemClass(item, "many-tweaks-pm-quick-format");
+    }
+    secondaryItems.push(item);
+    secondarySet.add(item);
   }
-  for (let index = items.length - 1; index >= 0; index--) {
-    if (String(items[index]?.action ?? "").startsWith("many-tweaks-inline-")) items.splice(index, 1);
-  }
-  // Keep Foundry's structural and insertion tools on row one; CSS creates
-  // a dedicated second row for these frequent inline-format actions.
-  items.push(...quickItems);
-  return quickItems.length;
+
+  if (!secondaryItems.length) return 0;
+  const primaryItems = items.filter((item) => !secondarySet.has(item));
+  items.splice(0, items.length, ...primaryItems, ...secondaryItems);
+  return secondaryItems.length;
 }
 
 export const textEditorLayout = Object.freeze({
