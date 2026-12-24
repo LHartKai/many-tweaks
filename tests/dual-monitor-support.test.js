@@ -228,6 +228,30 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
       side: "right",
       isSettingsConfig: true
     }), false);
+    assert.equal(featureApi.shouldAutoPositionApplication({
+      options: {},
+      previousPosition: { left: 570 },
+      hasFrame: true,
+      side: "right",
+      isSettingsConfig: true,
+      isExpandedAcrossScreens: true
+    }), true);
+    assert.equal(featureApi.shouldAutoPositionApplication({
+      options: { left: 570 },
+      previousPosition: { left: 570 },
+      hasFrame: true,
+      side: "right",
+      isSettingsConfig: true,
+      isExpandedAcrossScreens: true
+    }), true);
+    assert.equal(featureApi.shouldAutoPositionApplication({
+      options: { left: 777 },
+      previousPosition: { left: 570 },
+      hasFrame: true,
+      side: "right",
+      isSettingsConfig: true,
+      isExpandedAcrossScreens: true
+    }), false);
   });
 
   it("keeps native SettingsConfig centered when only one screen is available", () => {
@@ -295,9 +319,10 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
     assert.equal(application.position.left, 570);
 
     application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 3840 });
+    preferredSide = "right";
     application.setPosition({ left: application.position.left });
 
-    assert.equal(application.position.left, 570);
+    assert.equal(application.position.left, 2490);
     cleanup();
   });
 
