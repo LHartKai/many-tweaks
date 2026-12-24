@@ -99,18 +99,28 @@
         "FolderNotFound": "Could not identify the selected folder."
       },
       "BetterThumbnailsDisplay": {
-        "Name": "Better Thumbnails Display",
-        "Hint": "Shows full images in File Picker and compendium thumbnails, and adds an action to open Scene artwork from Scene compendiums in an image window.",
-        "ViewSceneArtwork": "View Scene artwork",
-        "NoSceneArtwork": "This Scene does not have a background image to preview.",
-        "SceneArtworkFailed": "The Scene artwork could not be opened."
+        "Name": "Actor Sidebar Portraits",
+        "Hint": "Adjust an Actor portrait's zoom and focal position in the Foundry Sidebar using its context menu. The original image and Foundry's native thumbnail behavior remain unchanged.",
+        "ContextMenuLabel": "Adjust Sidebar portrait…",
+        "PortraitEditorTitle": "Adjust Sidebar Portrait",
+        "PortraitEditorHint": "Adjust how this Actor's image is framed in the Foundry Sidebar. This does not change the original image.",
+        "Zoom": "Zoom",
+        "HorizontalPosition": "Horizontal position",
+        "VerticalPosition": "Vertical position",
+        "SavePortrait": "Save framing",
+        "ActorNotFound": "Could not identify the selected Actor.",
+        "SaveFailed": "The Actor portrait adjustment could not be saved.",
+        "Settings": {
+          "PortraitAdjustments": "Actor Sidebar portrait adjustments",
+          "PortraitAdjustmentsHint": "Personal zoom and focal-position settings for each Actor's Sidebar thumbnail."
+        }
       },
       "BetterFolderStructure": {
         "Name": "Better Folder Structure",
-        "Hint": "Adds visual guides to the folder hierarchy in the Sidebar. The spacing between levels can be adjusted in the module settings.",
+        "Hint": "Adds strong, high-contrast separators to nested folders in the Sidebar. The guide thickness can be adjusted in module settings.",
         "Settings": {
-          "Padding": "Folder structure spacing",
-          "PaddingHint": "Sets the width of the guides that indicate folder depth in the Sidebar. Larger values make nested levels more distinct."
+          "Padding": "Folder divider thickness",
+          "PaddingHint": "Sets the thickness of the vertical folder-depth guide. Separators remain high contrast in both light and dark themes."
         }
       },
       "AddedModuleInformation": {

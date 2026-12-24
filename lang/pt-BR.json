@@ -99,18 +99,28 @@
         "FolderNotFound": "Não foi possível identificar a pasta selecionada."
       },
       "BetterThumbnailsDisplay": {
-        "Name": "Miniaturas Aprimoradas",
-        "Hint": "Exibe imagens inteiras nas miniaturas do File Picker e dos compêndios, e oferece uma ação para abrir a arte de cenas de compêndios em uma janela de imagem.",
-        "ViewSceneArtwork": "Visualizar arte da cena",
-        "NoSceneArtwork": "Esta cena não possui uma imagem de fundo para visualizar.",
-        "SceneArtworkFailed": "Não foi possível abrir a arte da cena."
+        "Name": "Retratos de Atores na Sidebar",
+        "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar do Foundry pelo menu contextual. A imagem original e o comportamento nativo das miniaturas são preservados.",
+        "ContextMenuLabel": "Ajustar retrato na Sidebar…",
+        "PortraitEditorTitle": "Ajustar retrato na Sidebar",
+        "PortraitEditorHint": "Ajuste como a imagem deste Ator aparece na Sidebar do Foundry. A imagem original não será alterada.",
+        "Zoom": "Zoom",
+        "HorizontalPosition": "Posição horizontal",
+        "VerticalPosition": "Posição vertical",
+        "SavePortrait": "Salvar enquadramento",
+        "ActorNotFound": "Não foi possível identificar o Ator selecionado.",
+        "SaveFailed": "Não foi possível salvar o ajuste do retrato.",
+        "Settings": {
+          "PortraitAdjustments": "Ajustes de retrato na Sidebar",
+          "PortraitAdjustmentsHint": "Configurações pessoais de zoom e posição focal das miniaturas dos Atores na Sidebar."
+        }
       },
       "BetterFolderStructure": {
         "Name": "Estrutura de Pastas Aprimorada",
-        "Hint": "Adiciona guias visuais à hierarquia de pastas na Sidebar. O espaçamento entre níveis pode ser ajustado nas configurações do módulo.",
+        "Hint": "Adiciona divisórias fortes e de alto contraste entre pastas aninhadas na Sidebar. A espessura das guias pode ser ajustada nas configurações do módulo.",
         "Settings": {
-          "Padding": "Espaçamento visual das pastas",
-          "PaddingHint": "Define a largura das guias que indicam a profundidade das pastas na Sidebar. Valores maiores destacam mais os níveis aninhados."
+          "Padding": "Espessura das divisórias",
+          "PaddingHint": "Define a espessura da guia vertical de profundidade das pastas. As divisórias permanecem com alto contraste em temas claros e escuros."
         }
       },
       "AddedModuleInformation": {

@@ -99,11 +99,11 @@ The feature measures the viewport belonging to the application's own document. T
 
 ### Better Thumbnails Display
 
-Image thumbnails in the File Picker and compendium entry lists use `object-fit: contain` so the full image remains visible instead of being cropped to fill a square. Scene compendium entries receive a wider preview area. Each Scene entry also gets a dedicated artwork button that opens its background in Foundry's shareable Image Popout; video backgrounds are converted to a still thumbnail using the Scene thumbnail API. The normal Scene entry action remains unchanged.
+Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's thumbnail zoom and horizontal/vertical focal position. The adjustment is stored as a per-user client preference, affects only the Actor's Sidebar portrait, and leaves the source image, token art, and Foundry's native image-fit behavior unchanged. The preview updates live while editing; there are no filters or decorative overlays.
 
 ### Better Folder Structure
 
-The Sidebar folder tree receives visual depth guides for nested folders. A world setting lets the GM choose the guide spacing from 1 to 10 pixels (default 4 px), following the Directory Padding concept in Monk's Little Details. This affects presentation only; it does not move documents, rename folders, or change folder nesting. The setting updates live and is applied to detached ApplicationV2 windows as well.
+The Sidebar folder tree receives high-contrast vertical depth guides and clear horizontal separators for nested folders. A world setting lets the GM choose the guide thickness from 1 to 10 pixels (default 4 px). This affects presentation only; it does not move documents, rename folders, or change folder nesting. The setting updates live and is applied to detached ApplicationV2 windows as well.
 
 ### Folder Clearing
 
@@ -121,11 +121,11 @@ This is a presentation improvement, not an access-control mechanism: Foundry's d
 
 ### Custom Fonts
 
-When enabled, GMs get a **Manage fonts…** action in the Text Editor's Font dropdown. It opens Foundry v14's native Font Configuration window, where local font files can be selected through the Foundry File Picker and saved as world fonts. Mark a font as available to the Text Editor in the native font configuration; Foundry then makes that world font available to connected users. Font files must be stored somewhere the Foundry server can serve to every player. This feature adds a shortcut to the native manager and does not upload files from a GM's desktop directly to other clients.
+The **Manage fonts…** button is available directly on the Custom Fonts feature card in Many Tweaks' Configure Features window (and as a shortcut in the Text Editor's Font dropdown when available). It opens Foundry v14's native Font Configuration window, where local font files can be selected through the Foundry File Picker and saved as world fonts. Mark a font as available to the Text Editor in the native font configuration; Foundry then makes that world font available to connected users. Font files must be stored somewhere the Foundry server can serve to every player. This feature does not upload files from a GM's desktop directly to other clients.
 
 ### Text Editor Layout
 
-The heading styles are moved out of the general Format dropdown into a dedicated **Headings** dropdown. Common formatting controls (bold, italic, underline, strike-through, code, and clear formatting when provided by the editor) are grouped at the beginning of the toolbar. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
+The H1–H6 styles are moved out of the general Format dropdown into a dedicated **Headings** dropdown. Bold, italic, underline, strike-through, and code become actual toolbar actions at the beginning of the editor header, before Foundry's other controls. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
 
 ### Added Module Information
 

@@ -1,113 +1,211 @@
+import { MODULE_ID } from "../../core/constants.js";
 import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
 
-const BODY_CLASS = "many-tweaks-better-thumbnails";
-const BUTTON_CLASS = "many-tweaks-scene-artwork-button";
-const BUTTON_ACTION = "many-tweaks-scene-artwork";
+const SETTING_KEY = "actor-sidebar-portrait-adjustments";
+const CONTEXT_ACTION = "many-tweaks-adjust-actor-portrait";
+const ADJUSTED_CLASS = "many-tweaks-actor-portrait-adjusted";
+const STYLE_PROPERTIES = ["object-position", "transform", "transform-origin", "clip-path"];
+let activeController = null;
 
-function localize(key, fallback) {
-  const value = game.i18n?.localize?.(key);
+function localize(key, fallback = key) {
+  const value = globalThis.game?.i18n?.localize?.(key);
   return typeof value === "string" && value !== key ? value : fallback;
 }
-
-export function getSceneBackgroundSource(scene) {
-  const levels = scene?.levels?.contents
-    ?? scene?.levels?.sorted
-    ?? (Array.isArray(scene?.levels) ? scene.levels : []);
-  const candidates = [
-    scene?.initialLevel?.background?.src,
-    scene?.firstLevel?.background?.src,
-    ...levels.map((level) => level?.background?.src),
-    scene?.background?.src,
-    scene?.img
-  ];
-  return candidates.find((source) => typeof source === "string" && source.trim().length > 0)
-    ?? null;
+function clamp(value, min, max, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
 }
 
-export function isVideoSource(source, videoHelper = foundry.helpers?.media?.VideoHelper) {
-  if (typeof source !== "string" || !source) return false;
-  if (typeof videoHelper?.hasVideoExtension === "function") return videoHelper.hasVideoExtension(source);
-  return /\.(mp4|webm|m4v|ogv)(?:[?#].*)?$/i.test(source);
+export function normalizePortraitAdjustment(value = {}) {
+  return {
+    zoom: Math.round(clamp(value.zoom, 1, 3, 1) * 100) / 100,
+    x: Math.round(clamp(value.x, 0, 100, 50)),
+    y: Math.round(clamp(value.y, 0, 100, 50))
+  };
+}
+export function getPortraitAdjustment(settings, actorId) {
+  return normalizePortraitAdjustment(settings?.[actorId]);
+}
+export function getActorIdFromContextTarget(target) {
+  const row = target?.closest?.("[data-entry-id], [data-document-id]");
+  const id = row?.dataset?.entryId
+    ?? row?.dataset?.documentId
+    ?? row?.getAttribute?.("data-entry-id")
+    ?? row?.getAttribute?.("data-document-id");
+  return typeof id === "string" && id.length ? id : null;
+}
+function findPortraitImage(row) {
+  return row?.querySelector?.("img.thumbnail, img.actor-image, img") ?? null;
+}
+function getStyleSnapshot(style) {
+  return Object.fromEntries(STYLE_PROPERTIES.map((property) => [
+    property,
+    { value: style?.getPropertyValue?.(property) ?? "", priority: style?.getPropertyPriority?.(property) ?? "" }
+  ]));
+}
+function restorePortraitImage(image, state) {
+  if (!image || !state) return;
+  for (const property of STYLE_PROPERTIES) {
+    const original = state.styles[property];
+    if (original?.value) image.style.setProperty(property, original.value, original.priority);
+    else image.style.removeProperty(property);
+  }
+  if (!state.hadClass) image.classList?.remove?.(ADJUSTED_CLASS);
 }
 
-export async function openSceneArtwork(scene, {
-  ImagePopout = foundry.applications?.apps?.ImagePopout,
-  VideoHelper = foundry.helpers?.media?.VideoHelper
+export function applyPortraitAdjustmentToImage(image, adjustment, snapshots = new Map()) {
+  if (!image?.style) return false;
+  const normalized = normalizePortraitAdjustment(adjustment);
+  const isDefault = normalized.zoom === 1 && normalized.x === 50 && normalized.y === 50;
+  if (isDefault) {
+    const prior = snapshots.get(image);
+    if (prior) {
+      restorePortraitImage(image, prior);
+      snapshots.delete(image);
+    }
+    return true;
+  }
+  if (!snapshots.has(image)) {
+    snapshots.set(image, {
+      styles: getStyleSnapshot(image.style),
+      hadClass: image.classList?.contains?.(ADJUSTED_CLASS) === true
+    });
+  }
+  image.style.setProperty("object-position", `${normalized.x}% ${normalized.y}%`);
+  image.style.setProperty("transform", `scale(${normalized.zoom})`);
+  image.style.setProperty("transform-origin", "center center");
+  image.style.setProperty("clip-path", "inset(0)");
+  image.classList?.add?.(ADJUSTED_CLASS);
+  return true;
+}
+
+export function applyPortraitAdjustmentsToDirectory(root, actors, settings, snapshots = new Map()) {
+  if (!root?.querySelectorAll) return 0;
+  let applied = 0;
+  for (const row of root.querySelectorAll(".directory-item.actor, .directory-item[data-entry-id], .directory-item[data-document-id]")) {
+    const actorId = row.dataset?.entryId ?? row.dataset?.documentId
+      ?? row.getAttribute?.("data-entry-id") ?? row.getAttribute?.("data-document-id");
+    const actor = actorId ? actors?.get?.(actorId) : null;
+    if (!actor || actor.documentName !== "Actor") continue;
+    const image = findPortraitImage(row);
+    if (!image) continue;
+    const adjustment = getPortraitAdjustment(settings, actor.id);
+    applyPortraitAdjustmentToImage(image, adjustment, snapshots);
+    if (adjustment.zoom !== 1 || adjustment.x !== 50 || adjustment.y !== 50) applied += 1;
+  }
+  return applied;
+}
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+export function buildPortraitEditorContent(actor, adjustment) {
+  const value = normalizePortraitAdjustment(adjustment);
+  const src = escapeHTML(actor?.img ?? "");
+  const name = escapeHTML(actor?.name ?? "Actor");
+  return `
+    <form class="many-tweaks-portrait-editor">
+      <p class="hint">${localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.PortraitEditorHint", "Adjust how this Actor's image is framed in the Foundry Sidebar. This does not change the original image.")}</p>
+      <div class="many-tweaks-portrait-preview" aria-label="${name}"><img src="${src}" alt="${name}"></div>
+      <label class="many-tweaks-portrait-control">
+        <span>${localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.Zoom", "Zoom")}</span>
+        <output data-value-for="zoom">${Math.round(value.zoom * 100)}%</output>
+        <input name="zoom" type="range" min="1" max="3" step="0.05" value="${value.zoom}">
+      </label>
+      <label class="many-tweaks-portrait-control">
+        <span>${localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.HorizontalPosition", "Horizontal position")}</span>
+        <output data-value-for="x">${value.x}%</output>
+        <input name="x" type="range" min="0" max="100" step="1" value="${value.x}">
+      </label>
+      <label class="many-tweaks-portrait-control">
+        <span>${localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.VerticalPosition", "Vertical position")}</span>
+        <output data-value-for="y">${value.y}%</output>
+        <input name="y" type="range" min="0" max="100" step="1" value="${value.y}">
+      </label>
+    </form>
+  `;
+}
+
+export async function promptPortraitAdjustment(actor, {
+  DialogV2 = globalThis.foundry?.applications?.api?.DialogV2,
+  current = normalizePortraitAdjustment()
 } = {}) {
-  const background = getSceneBackgroundSource(scene);
-  if (!background) return { status: "missing-image" };
-
-  let src = background;
-  if (isVideoSource(background, VideoHelper)) {
-    if (typeof scene?.createThumbnail !== "function") {
-      throw new Error("Scene.createThumbnail is unavailable for this video background.");
-    }
-    const thumbnail = await scene.createThumbnail({ width: 960, height: 540 });
-    src = thumbnail?.thumb ?? null;
-    if (!src) throw new Error("Foundry could not generate a preview for this Scene video.");
-  }
-
-  if (typeof ImagePopout !== "function") throw new Error("Foundry ImagePopout is unavailable.");
-  const popout = new ImagePopout({
-    src,
-    uuid: scene.uuid,
-    shareable: true,
-    window: { title: scene.name }
+  if (typeof DialogV2?.prompt !== "function") throw new Error("Foundry DialogV2 is unavailable.");
+  const result = await DialogV2.prompt({
+    window: {
+      title: localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.PortraitEditorTitle", "Adjust Sidebar Portrait"),
+      icon: "fa-solid fa-image",
+      resizable: true
+    },
+    position: { width: 520 },
+    content: buildPortraitEditorContent(actor, current),
+    render: (_event, dialog) => {
+      const root = dialog.element;
+      const preview = root.querySelector(".many-tweaks-portrait-preview img");
+      if (!preview) return;
+      const updatePreview = () => {
+        const zoom = clamp(root.querySelector('[name="zoom"]')?.value, 1, 3, current.zoom);
+        const x = clamp(root.querySelector('[name="x"]')?.value, 0, 100, current.x);
+        const y = clamp(root.querySelector('[name="y"]')?.value, 0, 100, current.y);
+        preview.style.objectPosition = `${x}% ${y}%`;
+        preview.style.transform = `scale(${zoom})`;
+        for (const key of ["zoom", "x", "y"]) {
+          const output = root.querySelector(`[data-value-for="${key}"]`);
+          const input = root.querySelector(`[name="${key}"]`);
+          if (output && input) output.value = key === "zoom"
+            ? `${Math.round(zoom * 100)}%` : `${Math.round(Number(input.value))}%`;
+        }
+      };
+      root.addEventListener("input", updatePreview);
+      updatePreview();
+    },
+    ok: {
+      label: localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.SavePortrait", "Save framing"),
+      callback: (_event, button, dialog) => {
+        const form = button.form ?? dialog.element.querySelector("form");
+        return normalizePortraitAdjustment({
+          zoom: form.elements.zoom.value,
+          x: form.elements.x.value,
+          y: form.elements.y.value
+        });
+      }
+    },
+    rejectClose: false
   });
-  await popout.render(true);
-  return { status: "opened", popout, src };
+  return result ? normalizePortraitAdjustment(result) : null;
 }
 
-async function handleArtworkClick(application, entryId, event, logger) {
-  event?.preventDefault?.();
-  event?.stopPropagation?.();
-  event?.stopImmediatePropagation?.();
-  try {
-    const collection = application?.collection;
-    const scene = typeof collection?.getDocument === "function"
-      ? await collection.getDocument(entryId)
-      : collection?.get?.(entryId);
-    if (!scene) throw new Error("The selected compendium Scene could not be loaded.");
-    const result = await openSceneArtwork(scene);
-    if (result.status === "missing-image") {
-      ui.notifications.info(localize(
-        "MANY_TWEAKS.Features.BetterThumbnailsDisplay.NoSceneArtwork",
-        "This Scene does not have a background image to preview."
-      ));
-    }
-  } catch (error) {
-    logger?.error?.("Could not open Scene artwork from the compendium.", error);
-    ui.notifications.error(localize(
-      "MANY_TWEAKS.Features.BetterThumbnailsDisplay.SceneArtworkFailed",
-      "The Scene artwork could not be opened."
-    ));
-  }
+export async function editActorSidebarPortrait(actor) {
+  if (!actor?.id) return false;
+  const currentSettings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
+  const current = getPortraitAdjustment(currentSettings, actor.id);
+  const next = await promptPortraitAdjustment(actor, { current });
+  if (!next) return false;
+  const settings = { ...currentSettings };
+  if (next.zoom === 1 && next.x === 50 && next.y === 50) delete settings[actor.id];
+  else settings[actor.id] = next;
+  await game.settings.set(MODULE_ID, SETTING_KEY, settings);
+  activeController?.refresh();
+  return true;
 }
 
-export function addSceneArtworkButtons(application, element, logger, onButtonCreated = null) {
-  if (application?.collection?.documentName !== "Scene") return 0;
-  const root = element?.querySelectorAll ? element : application.element;
-  const rows = root?.querySelectorAll?.(".directory-item[data-entry-id]") ?? [];
-  let added = 0;
-  for (const row of rows) {
-    if (row.querySelector?.(`.${BUTTON_CLASS}`)) continue;
-    const entryId = row.dataset?.entryId ?? row.getAttribute?.("data-entry-id") ?? null;
-    if (!entryId || !row.ownerDocument?.createElement) continue;
-    const hadEntryClass = row.classList?.contains?.("many-tweaks-scene-entry") === true;
-    row.classList?.add("many-tweaks-scene-entry");
-    const button = row.ownerDocument.createElement("button");
-    button.type = "button";
-    button.className = BUTTON_CLASS;
-    button.dataset.action = BUTTON_ACTION;
-    button.title = localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.ViewSceneArtwork", "View Scene artwork");
-    button.setAttribute("aria-label", button.title);
-    button.innerHTML = '<i class="fa-solid fa-image" aria-hidden="true"></i>';
-    button.addEventListener("click", (event) => handleArtworkClick(application, entryId, event, logger));
-    row.append(button);
-    onButtonCreated?.(row, button, hadEntryClass);
-    added += 1;
-  }
-  return added;
+export function registerBetterThumbnailsDisplaySettings() {
+  game.settings.register(MODULE_ID, SETTING_KEY, {
+    name: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Settings.PortraitAdjustments",
+    hint: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Settings.PortraitAdjustmentsHint",
+    scope: "client",
+    config: false,
+    type: Object,
+    default: {}
+  });
+}
+
+function isActorDirectoryApplication(application) {
+  return application?.collection?.documentName === "Actor"
+    || application?.documentName === "Actor"
+    || application?.constructor?.name === "ActorDirectory";
 }
 
 export const betterThumbnailsDisplay = Object.freeze({
@@ -118,76 +216,71 @@ export const betterThumbnailsDisplay = Object.freeze({
   requiresReload: false,
   name: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Name",
   hint: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Hint",
+  registerSettings: registerBetterThumbnailsDisplaySettings,
   enable({ logger, addCleanup } = {}) {
-    const documentStates = new Map();
-    const documentApplications = new Map();
-    const insertedButtons = new Map();
+    const snapshots = new Map();
     const hookIds = [];
-    const addDocumentClass = (targetDocument, application = null) => {
-      if (!targetDocument?.body) return;
-      if (!documentStates.has(targetDocument)) {
-        const hadClass = targetDocument.body.classList.contains?.(BODY_CLASS) === true;
-        documentStates.set(targetDocument, { hadClass });
-        targetDocument.body.classList.add(BODY_CLASS);
+    const applyToApplication = (application, element) => {
+      if (!isActorDirectoryApplication(application)) return;
+      const root = element?.querySelectorAll ? element : getApplicationElement(application);
+      if (!root) return;
+      for (const [image, snapshot] of snapshots) {
+        if (image.isConnected === false) {
+          restorePortraitImage(image, snapshot);
+          snapshots.delete(image);
+        }
       }
-      if (application) {
-        if (!documentApplications.has(targetDocument)) documentApplications.set(targetDocument, new Set());
-        documentApplications.get(targetDocument).add(application);
+      try {
+        const settings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
+        applyPortraitAdjustmentsToDirectory(root, game.actors, settings, snapshots);
+      } catch (error) {
+        logger?.warn?.("Could not apply Actor Sidebar portrait framing.", error);
       }
     };
-    const releaseApplicationDocument = (application) => {
-      for (const [targetDocument, applications] of documentApplications) {
-        if (!applications.delete(application) || applications.size > 0 || targetDocument === globalThis.document) continue;
-        const state = documentStates.get(targetDocument);
-        if (state && !state.hadClass) targetDocument.body?.classList.remove(BODY_CLASS);
-        documentStates.delete(targetDocument);
-        documentApplications.delete(targetDocument);
+    const handleContextOptions = (_application, menuItems) => {
+      if (!Array.isArray(menuItems) || menuItems.some((entry) => entry?.action === CONTEXT_ACTION)) return;
+      menuItems.push({
+        action: CONTEXT_ACTION,
+        label: localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.ContextMenuLabel", "Adjust Sidebar portrait…"),
+        icon: '<i class="fa-solid fa-image" aria-hidden="true"></i>',
+        visible: () => true,
+        onClick: async (_event, target) => {
+          const actorId = getActorIdFromContextTarget(target);
+          const actor = actorId ? game.actors.get(actorId) : null;
+          if (!actor) {
+            ui.notifications.warn(localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.ActorNotFound", "Could not identify the selected Actor."));
+            return;
+          }
+          try {
+            await editActorSidebarPortrait(actor);
+          } catch (error) {
+            logger?.error?.("Could not adjust Actor Sidebar portrait.", error);
+            ui.notifications.error(localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.SaveFailed", "The Actor portrait adjustment could not be saved."));
+          }
+        }
+      });
+    };
+    const refresh = () => {
+      for (const application of getOpenApplications()) {
+        if (!isActorDirectoryApplication(application)) continue;
+        const root = getApplicationElement(application);
+        if (root) applyToApplication(application, root);
       }
     };
     const cleanup = () => {
-      for (const [row, state] of insertedButtons) {
-        state.button.remove?.();
-        if (!state.hadEntryClass) row.classList?.remove?.("many-tweaks-scene-entry");
-      }
-      insertedButtons.clear();
-      documentApplications.clear();
-      for (const [targetDocument, state] of documentStates) {
-        if (!state.hadClass) targetDocument.body?.classList.remove(BODY_CLASS);
-      }
-      documentStates.clear();
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
       hookIds.length = 0;
+      for (const [image, snapshot] of snapshots) restorePortraitImage(image, snapshot);
+      snapshots.clear();
+      if (activeController?.refresh === refresh) activeController = null;
     };
     addCleanup?.(cleanup);
-
-    addDocumentClass(globalThis.document);
-    const handleRender = (application, element) => {
-      const root = element?.querySelectorAll ? element : getApplicationElement({ element }) ?? getApplicationElement(application);
-      addDocumentClass(root?.ownerDocument ?? application?.element?.ownerDocument, application);
-      if (application?.collection?.documentName !== "Scene") return;
-      addSceneArtworkButtons(application, root, logger, (row, button, hadEntryClass) => {
-        insertedButtons.set(row, { button, hadEntryClass, application });
-      });
-    };
-    hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", handleRender)]);
-    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", handleRender)]);
-    const handleClose = (application) => {
-      for (const [row, state] of insertedButtons) {
-        if (state.application === application) {
-          state.button.remove?.();
-          if (!state.hadEntryClass) row.classList?.remove?.("many-tweaks-scene-entry");
-          insertedButtons.delete(row);
-        }
-      }
-      releaseApplicationDocument(application);
-    };
-    hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", handleClose)]);
-    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", handleClose)]);
-
-    for (const application of getOpenApplications()) {
-      const root = getApplicationElement(application);
-      if (root) handleRender(application, root);
-    }
+    activeController = { refresh };
+    hookIds.push(["getActorContextOptions", Hooks.on("getActorContextOptions", handleContextOptions)]);
+    hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", applyToApplication)]);
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", applyToApplication)]);
+    hookIds.push(["renderActorDirectory", Hooks.on("renderActorDirectory", applyToApplication)]);
+    refresh();
     return cleanup;
   }
 });

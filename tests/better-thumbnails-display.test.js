@@ -1,218 +1,145 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
+import {
+  applyPortraitAdjustmentToImage,
+  applyPortraitAdjustmentsToDirectory,
+  betterThumbnailsDisplay,
+  buildPortraitEditorContent,
+  getActorIdFromContextTarget,
+  getPortraitAdjustment,
+  normalizePortraitAdjustment,
+  promptPortraitAdjustment
+} from "../scripts/features/core-css/better-thumbnails-display.js";
 
-let featureApi;
 let hooks;
-let renderOptions;
-
-before(async () => {
+let actors;
+function createStyle() {
+  const values = new Map();
+  return {
+    setProperty(name, value, priority = "") { values.set(name, { value: String(value), priority }); },
+    getPropertyValue(name) { return values.get(name)?.value ?? ""; },
+    getPropertyPriority(name) { return values.get(name)?.priority ?? ""; },
+    removeProperty(name) { values.delete(name); }
+  };
+}
+function createClassList(initial = []) {
+  const values = new Set(initial);
+  return {
+    add(name) { values.add(name); },
+    remove(name) { values.delete(name); },
+    contains(name) { return values.has(name); }
+  };
+}
+function createImage() { return { style: createStyle(), classList: createClassList(), isConnected: true }; }
+function createRow(actorId, image = createImage()) {
+  return {
+    dataset: { entryId: actorId },
+    getAttribute(name) { return name === "data-entry-id" ? actorId : null; },
+    querySelector() { return image; },
+    image
+  };
+}
+before(() => {
   hooks = new Map();
-  renderOptions = null;
-  class ImagePopout {
-    constructor(options) { renderOptions = options; }
-    async render(force) { this.rendered = force; }
-  }
-  globalThis.foundry = {
-    applications: { apps: { ImagePopout } },
-    helpers: { media: { VideoHelper: { hasVideoExtension: (src) => /\.(mp4|webm)$/i.test(src) } } }
+  actors = new Map();
+  globalThis.game = {
+    i18n: { localize: (key) => key },
+    actors: { get: (id) => actors.get(id) },
+    settings: { get: () => ({}), async set() {} }
   };
-  globalThis.game = { i18n: { localize: (key) => key } };
-  globalThis.ui = { notifications: { info() {}, error() {} } };
+  globalThis.ui = { notifications: { warn() {}, error() {} } };
   globalThis.Hooks = {
-    on(name, callback) { hooks.set(name, callback); return 19; },
-    off(name, id) { if (id === 19) hooks.delete(name); }
+    on(name, callback) { hooks.set(name, callback); return name; },
+    off(name) { hooks.delete(name); }
   };
-  globalThis.document = {
-    body: {
-      classes: new Set(),
-      classList: {
-        add(value) { globalThis.document.body.classes.add(value); },
-        remove(value) { globalThis.document.body.classes.delete(value); }
-      }
-    }
-  };
-  featureApi = await import("../scripts/features/core-css/better-thumbnails-display.js");
+  globalThis.foundry = { applications: { api: { DialogV2: { prompt: async () => null } } } };
+  globalThis.document = { querySelectorAll: () => [] };
 });
 
-describe("Better Thumbnails Display — scene artwork", () => {
-  it("prefers the initial level background and falls back to the Scene background", () => {
-    assert.equal(featureApi.getSceneBackgroundSource({
-      initialLevel: { background: { src: "levels/initial.webp" } },
-      background: { src: "scene.webp" }
-    }), "levels/initial.webp");
-    assert.equal(featureApi.getSceneBackgroundSource({ background: { src: "scene.webp" } }), "scene.webp");
-    assert.equal(featureApi.getSceneBackgroundSource({}), null);
+describe("Actor Sidebar Portrait Adjustment — settings", () => {
+  it("clamps zoom and positions", () => {
+    assert.deepEqual(normalizePortraitAdjustment({ zoom: 4, x: -10, y: 128 }), { zoom: 3, x: 0, y: 100 });
+    assert.deepEqual(normalizePortraitAdjustment({ zoom: 0.2, x: "42", y: "67" }), { zoom: 1, x: 42, y: 67 });
   });
-
-  it("recognizes video backgrounds", () => {
-    assert.equal(featureApi.isVideoSource("maps/scene.webm"), true);
-    assert.equal(featureApi.isVideoSource("maps/scene.webp"), false);
+  it("reads actor-specific settings and defaults to native framing", () => {
+    assert.deepEqual(getPortraitAdjustment({ actorA: { zoom: 1.6, x: 28, y: 72 } }, "actorA"), { zoom: 1.6, x: 28, y: 72 });
+    assert.deepEqual(getPortraitAdjustment({}, "actorB"), { zoom: 1, x: 50, y: 50 });
   });
-
-  it("opens a static Scene background in Foundry ImagePopout", async () => {
-    const scene = { uuid: "Compendium.pack.Scene.scene", name: "Old Town", background: { src: "maps/old-town.webp" } };
-    const result = await featureApi.openSceneArtwork(scene);
-    assert.equal(result.status, "opened");
-    assert.equal(result.src, "maps/old-town.webp");
-    assert.deepEqual(renderOptions, {
-      src: "maps/old-town.webp", uuid: scene.uuid, shareable: true, window: { title: "Old Town" }
-    });
-  });
-  it("loads a world Scene from a normal Collection.get method", async () => {
-    const scene = { uuid: "Scene.world-scene", name: "World Scene", background: { src: "maps/world.webp" } };
-    let requestedId = null;
-    const app = {
-      collection: {
-        documentName: "Scene",
-        get(id) { requestedId = id; return scene; }
-      }
-    };
-    const { addSceneArtworkButtons } = featureApi;
-    const button = {
-      dataset: {},
-      addEventListener(type, callback) { this.listener = callback; },
-      setAttribute(name, value) { this[name] = value; },
-      innerHTML: "",
-      remove() {}
-    };
-    const row = {
-      dataset: { entryId: "world-scene" },
-      ownerDocument: { createElement: () => button },
-      classList: { contains: () => false, add() {}, remove() {} },
-      querySelector: () => null,
-      append() {}
-    };
-    addSceneArtworkButtons(app, { querySelectorAll: () => [row] }, { error() {} });
-    await button.listener({ preventDefault() {}, stopPropagation() {} });
-    assert.equal(requestedId, "world-scene");
-    assert.equal(renderOptions.src, "maps/world.webp");
-  });
-
-  it("generates a thumbnail before opening a video background", async () => {
-    let thumbnailOptions = null;
-    const scene = {
-      uuid: "Compendium.pack.Scene.video", name: "Rainy City",
-      background: { src: "maps/rainy-city.webm" },
-      async createThumbnail(options) {
-        thumbnailOptions = options;
-        return { thumb: "data:image/webp;base64,preview" };
-      }
-    };
-    const result = await featureApi.openSceneArtwork(scene);
-    assert.deepEqual(thumbnailOptions, { width: 960, height: 540 });
-    assert.equal(result.src, "data:image/webp;base64,preview");
-    assert.equal(renderOptions.src, result.src);
-  });
-
-  it("returns a clear status when a Scene has no background artwork", async () => {
-    assert.deepEqual(await featureApi.openSceneArtwork({ name: "Empty Scene" }), { status: "missing-image" });
+  it("builds an escaped editor preview without changing the source image", () => {
+    const html = buildPortraitEditorContent({ name: "Hero <One>", img: "portraits/hero.webp" }, { zoom: 1.5, x: 25, y: 70 });
+    assert.match(html, /portraits\/hero\.webp/);
+    assert.match(html, /Hero &lt;One&gt;/);
+    assert.match(html, /name="zoom"[^>]*value="1.5"/);
+    assert.match(html, /name="x"[^>]*value="25"/);
+    assert.match(html, /name="y"[^>]*value="70"/);
+    assert.doesNotMatch(html, /filter\s*:/i);
   });
 });
 
-describe("Better Thumbnails Display — rendering lifecycle", () => {
-  it("applies the CSS scope to an already-open detached window during activation", () => {
-    const previousFoundry = globalThis.foundry;
-    const mainDocument = globalThis.document;
-    const detachedDocument = {
-      body: {
-        classes: new Set(),
-        classList: {
-          contains(value) { return detachedDocument.body.classes.has(value); },
-          add(value) { detachedDocument.body.classes.add(value); },
-          remove(value) { detachedDocument.body.classes.delete(value); }
-        }
-      }
-    };
-    const application = { element: { nodeType: 1, ownerDocument: detachedDocument } };
-    globalThis.foundry = {
-      applications: {
-        apps: previousFoundry.applications.apps,
-        api: { ApplicationV2: { *instances() { yield application; } } }
-      },
-      helpers: previousFoundry.helpers
-    };
-    const cleanup = featureApi.betterThumbnailsDisplay.enable({ logger: { error() {} } });
-    assert.equal(detachedDocument.body.classes.has("many-tweaks-better-thumbnails"), true);
-    hooks.get("closeApplicationV2")(application);
-    assert.equal(detachedDocument.body.classes.has("many-tweaks-better-thumbnails"), false);
-    cleanup();
-    globalThis.foundry = previousFoundry;
-    globalThis.document = mainDocument;
+describe("Actor Sidebar Portrait Adjustment — image framing", () => {
+  it("applies only zoom and focal position without overriding native object-fit", () => {
+    const image = createImage();
+    const snapshots = new Map();
+    applyPortraitAdjustmentToImage(image, { zoom: 1.8, x: 35, y: 65 }, snapshots);
+    assert.equal(image.style.getPropertyValue("object-position"), "35% 65%");
+    assert.equal(image.style.getPropertyValue("transform"), "scale(1.8)");
+    assert.equal(image.style.getPropertyValue("object-fit"), "");
+    assert.equal(image.classList.contains("many-tweaks-actor-portrait-adjusted"), true);
   });
-
-  it("adds the visual class, decorates Scene compendium rows, and cleans up", async () => {
-  it("applies the styling class to detached V2 FilePicker documents and releases it on close", () => {
-    const mainDocument = globalThis.document;
-    const detachedDocument = {
-      body: {
-        classes: new Set(),
-        classList: {
-          contains(value) { return detachedDocument.body.classes.has(value); },
-          add(value) { detachedDocument.body.classes.add(value); },
-          remove(value) { detachedDocument.body.classes.delete(value); }
-        }
-      }
-    };
-    const cleanup = featureApi.betterThumbnailsDisplay.enable({ logger: { error() {} } });
-    const renderHook = hooks.get("renderApplicationV2");
-    const closeHook = hooks.get("closeApplicationV2");
-    const picker = { element: { ownerDocument: detachedDocument }, collection: null };
-
-    renderHook(picker, { ownerDocument: detachedDocument, querySelectorAll: () => [] });
-    assert.equal(detachedDocument.body.classes.has("many-tweaks-better-thumbnails"), true);
-    closeHook(picker);
-    assert.equal(detachedDocument.body.classes.has("many-tweaks-better-thumbnails"), false);
-    cleanup();
-    assert.equal(mainDocument.body.classes.has("many-tweaks-better-thumbnails"), false);
+  it("restores pre-existing styles when reset to native framing", () => {
+    const image = createImage();
+    image.style.setProperty("object-position", "right center");
+    const snapshots = new Map();
+    applyPortraitAdjustmentToImage(image, { zoom: 2, x: 20, y: 80 }, snapshots);
+    applyPortraitAdjustmentToImage(image, { zoom: 1, x: 50, y: 50 }, snapshots);
+    assert.equal(image.style.getPropertyValue("object-position"), "right center");
+    assert.equal(image.style.getPropertyValue("transform"), "");
+    assert.equal(image.style.getPropertyValue("clip-path"), "");
+    assert.equal(snapshots.size, 0);
   });
+  it("applies per-Actor settings only to matching directory rows", () => {
+    actors.set("actor-a", { id: "actor-a", documentName: "Actor" });
+    const rowA = createRow("actor-a");
+    const rowB = createRow("actor-b");
+    assert.equal(applyPortraitAdjustmentsToDirectory(
+      { querySelectorAll: () => [rowA, rowB] },
+      { get: (id) => actors.get(id) },
+      { "actor-a": { zoom: 1.5, x: 35, y: 60 } },
+      new Map()
+    ), 1);
+    assert.equal(rowA.image.style.getPropertyValue("transform"), "scale(1.5)");
+    assert.equal(rowB.image.style.getPropertyValue("transform"), "");
+  });
+});
 
-
-    const bodyClasses = globalThis.document.body.classes;
-    const cleanup = featureApi.betterThumbnailsDisplay.enable({ logger: { error() {} } });
-    assert.equal(bodyClasses.has("many-tweaks-better-thumbnails"), true);
-    const button = {
-      dataset: {},
-      addEventListener(type, callback) { this.listener = callback; },
-      setAttribute(name, value) { this[name] = value; },
-      innerHTML: ""
-    };
-    const row = {
-      dataset: { entryId: "scene-1" },
-      ownerDocument: { createElement: () => button },
-      classList: { add(value) { this[value] = true; } },
-      appended: [],
-      querySelector() { return null; },
-      append(element) {
-        this.appended.push(element);
-        element.remove = () => {
-          this.appended = this.appended.filter((entry) => entry !== element);
-        };
-      }
-    };
-    const root = { querySelectorAll: () => [row] };
-    const application = {
-      collection: {
-        documentName: "Scene",
-        async getDocument(id) {
-          assert.equal(id, "scene-1");
-          return { name: "Test Scene", background: { src: "scene.webp" } };
-        }
-      }
-    };
-    const renderHook = hooks.get("renderApplicationV2");
-    renderHook(application, {
-      ...root, ownerDocument: globalThis.document, querySelectorAll: root.querySelectorAll
+describe("Actor Sidebar Portrait Adjustment — v14 context menu and dialog", () => {
+  it("resolves the Actor from a v14 context target", () => {
+    const row = { dataset: { entryId: "actor-a" } };
+    assert.equal(getActorIdFromContextTarget({ closest: () => row }), "actor-a");
+  });
+  it("adds an Actor context action and removes the hook on cleanup", () => {
+    const cleanup = betterThumbnailsDisplay.enable();
+    const items = [];
+    hooks.get("getActorContextOptions")({}, items);
+    assert.equal(items.length, 1);
+    assert.equal(items[0].action, "many-tweaks-adjust-actor-portrait");
+    assert.equal(typeof items[0].onClick, "function");
+    cleanup();
+    assert.equal(hooks.has("getActorContextOptions"), false);
+  });
+  it("uses DialogV2 and returns normalized values", async () => {
+    let options;
+    const result = await promptPortraitAdjustment({ name: "Hero", img: "hero.webp" }, {
+      current: { zoom: 1.4, x: 30, y: 70 },
+      DialogV2: { async prompt(value) { options = value; return { zoom: 1.65, x: 22, y: 64 }; } }
     });
-    assert.equal(row.appended.length, 1);
-    assert.equal(row.appended[0].dataset.action, "many-tweaks-scene-artwork");
-    await row.appended[0].listener({ preventDefault() {}, stopPropagation() {} });
-    assert.equal(renderOptions.src, "scene.webp");
-    cleanup();
-    assert.equal(row.appended.length, 0);
-    assert.equal(bodyClasses.has("many-tweaks-better-thumbnails"), false);
-    assert.equal(hooks.has("renderApplicationV1"), false);
-    assert.equal(hooks.has("renderApplicationV2"), false);
-    assert.equal(hooks.has("closeApplicationV1"), false);
-    assert.equal(hooks.has("closeApplicationV2"), false);
+    assert.match(options.content, /value="1.4"/);
+    assert.equal(typeof options.render, "function");
+    assert.deepEqual(result, { zoom: 1.65, x: 22, y: 64 });
+  });
+  it("returns null when the editor is cancelled", async () => {
+    assert.equal(await promptPortraitAdjustment({ name: "Hero" }, {
+      DialogV2: { prompt: async () => null }
+    }), null);
   });
 });
