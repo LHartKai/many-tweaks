@@ -102,3 +102,13 @@ test("move helper refuses to move Core and the active system", () => {
 
   assert.deepEqual(afterSystem, normalizeConfigurationOrganizerLayout(initial, FIXED));
 });
+
+test("an invalid destination folder does not lose an existing module assignment", () => {
+  const initial = {
+    folders: [{ id: "interface", name: "Interface", modules: ["module-a"] }],
+    unorganized: []
+  };
+
+  const unchanged = moveConfigurationModule(initial, "module-a", "missing-folder");
+  assert.deepEqual(unchanged, normalizeConfigurationOrganizerLayout(initial));
+});
