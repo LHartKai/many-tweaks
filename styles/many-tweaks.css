@@ -1292,28 +1292,40 @@ menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format:focus-visibl
 }
 
 
-/* Compact native settings: give each small control a clear feature heading. */
+/* Compact native settings: subtle Many Tweaks blue-gradient section headings. */
 #settings-config .form-group:has([name="many-tweaks.folder-structure-padding"]),
 #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
-  gap: 0.35rem;
-  padding-block: 0.65rem;
+  gap: 0.42rem;
+  padding-block: 0.7rem;
 }
 
 #settings-config .form-group:has([name="many-tweaks.folder-structure-padding"])::before,
 #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
-  display: block;
+  display: flex;
+  min-height: 2.15rem;
+  box-sizing: border-box;
   grid-column: 1 / -1;
+  align-items: center;
   margin: 0 0 0.15rem;
-  padding: 0 0 0.35rem;
-  border-bottom: 1px solid var(--color-border-light-primary);
+  padding: 0.42rem 0.72rem;
+  border: 1px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 24%, var(--color-border-light-primary));
+  border-inline-start: 3px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 82%, var(--color-text-primary));
+  border-radius: 6px;
+  background: linear-gradient(
+    108deg,
+    color-mix(in srgb, var(--color-level-info, #4c91d2) 17%, var(--background)) 0%,
+    color-mix(in srgb, var(--color-level-info, #4c91d2) 8%, var(--background)) 58%,
+    color-mix(in srgb, var(--color-level-info, #4c91d2) 3%, var(--background)) 100%
+  );
   color: var(--color-text-primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.025em;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.035em;
   line-height: 1.3;
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--background) 65%, transparent);
 }
 
 #settings-config .form-group:has([name="many-tweaks.folder-structure-padding"])::before {
