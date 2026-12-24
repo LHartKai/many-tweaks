@@ -112,3 +112,13 @@ test("an invalid destination folder does not lose an existing module assignment"
   const unchanged = moveConfigurationModule(initial, "module-a", "missing-folder");
   assert.deepEqual(unchanged, normalizeConfigurationOrganizerLayout(initial));
 });
+
+test("dropping a module onto itself does not change its position", () => {
+  const initial = {
+    folders: [{ id: "interface", name: "Interface", modules: ["module-a", "module-b"] }],
+    unorganized: []
+  };
+
+  const unchanged = moveConfigurationModule(initial, "module-a", "interface", "module-a");
+  assert.deepEqual(unchanged, normalizeConfigurationOrganizerLayout(initial));
+});
