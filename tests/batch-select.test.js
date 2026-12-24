@@ -401,6 +401,12 @@ describe("Batch Select — rendering and lifecycle", () => {
     const mainDocument = makeDocument();
     const detachedDocument = makeDocument();
     const row = makeRow({ entryId: "actor-popout" }, "actors");
+    detachedDocument.querySelectorAll = (selector) => (
+      selector === ".many-tweaks-batch-selected"
+      && row.classList.contains("many-tweaks-batch-selected")
+        ? [row]
+        : []
+    );
     const root = {
       ownerDocument: detachedDocument,
       querySelectorAll: () => [row],
