@@ -359,7 +359,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     const groups = buildConfigurationOrganizerGroups(
       this.#modules,
       this.#layout,
-      this.#fixedCategoryIds
+      this.#fixedCategoryIds,
+      game.i18n?.lang
     );
     return {
       ...context,
@@ -516,6 +517,10 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (!moduleId || !this.#modules.some((module) => module.id === moduleId)) return;
 
     const moduleTarget = event.target?.closest?.(".many-tweaks-organizer-module");
+    if (moduleTarget?.dataset.moduleId === moduleId) {
+      this.#clearDragState();
+      return;
+    }
     const folderTarget = event.target?.closest?.("[data-drop-folder-id]");
     const unorganizedTarget = event.target?.closest?.("[data-drop-unorganized]");
     if (!moduleTarget && !folderTarget && !unorganizedTarget) return;
