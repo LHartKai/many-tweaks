@@ -1,3 +1,5 @@
+import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
+
 const CONTENT_LINK_SELECTOR = "a.content-link";
 const SUPPORTED_DOCUMENT_NAMES = new Set([
   "Actor",
@@ -234,6 +236,11 @@ export const disguiseUnreachableLinksFeature = Object.freeze({
     hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", processRender)]);
     hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", handleClose)]);
     hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", handleClose)]);
+
+    for (const application of getOpenApplications()) {
+      const root = getApplicationElement(application);
+      if (root) processRender(application, root);
+    }
     return cleanup;
   }
 });

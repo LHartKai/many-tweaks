@@ -97,6 +97,25 @@ describe("Better Folder Structure — document styling lifecycle", () => {
     assert.equal(hookCallbacks.has("closeApplicationV2"), false);
   });
 
+  it("styles an already-open detached application and restores it when the window closes", () => {
+    const previousFoundry = globalThis.foundry;
+    const mainDocument = createDocument();
+    const detachedDocument = createDocument();
+    const application = { element: { nodeType: 1, ownerDocument: detachedDocument } };
+    globalThis.document = mainDocument;
+    globalThis.foundry = {
+      applications: { api: { ApplicationV2: { *instances() { yield application; } } } }
+    };
+    const cleanup = featureApi.betterFolderStructure.enable();
+
+    assert.equal(detachedDocument.body.classList.contains("many-tweaks-better-folder-structure"), true);
+    hookCallbacks.get("closeApplicationV2")(application);
+    assert.equal(detachedDocument.body.classList.contains("many-tweaks-better-folder-structure"), false);
+    assert.equal(detachedDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "");
+    cleanup();
+    globalThis.foundry = previousFoundry;
+  });
+
   it("preserves an existing body class", () => {
     const doc = createDocument({ bodyClass: true });
     globalThis.document = doc;

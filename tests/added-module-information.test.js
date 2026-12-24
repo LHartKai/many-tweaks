@@ -373,6 +373,7 @@ describe("Added Module Information — feature lifecycle", () => {
     assert.equal(hookCallbacks.has("closeApplicationV2"), true);
     cleanup();
     assert.equal(hookCallbacks.has("renderApplicationV2"), false);
+    assert.equal(hookCallbacks.has("closeApplicationV1"), false);
     assert.equal(hookCallbacks.has("closeApplicationV2"), false);
   });
 

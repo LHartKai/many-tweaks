@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../../core/constants.js";
+import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
 
 const SETTING_KEY = "folder-structure-padding";
 const BODY_CLASS = "many-tweaks-better-folder-structure";
@@ -62,8 +63,7 @@ export const betterFolderStructure = Object.freeze({
     const applicationsByDocument = new Map();
     const documentByApplication = new Map();
     let active = true;
-    let renderHook = null;
-    let closeHook = null;
+    const hookIds = [];
 
     const restoreDocument = (targetDocument) => {
       const original = originalValues.get(targetDocument);
@@ -121,8 +121,8 @@ export const betterFolderStructure = Object.freeze({
     activeController = { update };
     const cleanup = () => {
       active = false;
-      if (renderHook !== null) Hooks.off("renderApplicationV2", renderHook);
-      if (closeHook !== null) Hooks.off("closeApplicationV2", closeHook);
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
       for (const targetDocument of [...originalValues.keys()]) restoreDocument(targetDocument);
       originalValues.clear();
       applicationsByDocument.clear();
@@ -131,10 +131,19 @@ export const betterFolderStructure = Object.freeze({
     };
     addCleanup?.(cleanup);
     trackDocument(globalThis.document);
-    renderHook = Hooks.on("renderApplicationV2", (application, element) => {
-      trackDocument(element?.ownerDocument ?? application?.element?.ownerDocument, application);
-    });
-    closeHook = Hooks.on("closeApplicationV2", releaseApplication);
+    const handleRender = (application, element) => {
+      const root = element?.ownerDocument ? element : getApplicationElement(application);
+      trackDocument(root?.ownerDocument ?? application?.element?.ownerDocument, application);
+    };
+    hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", handleRender)]);
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", handleRender)]);
+    hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", releaseApplication)]);
+    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", releaseApplication)]);
+
+    for (const application of getOpenApplications()) {
+      const root = getApplicationElement(application);
+      if (root) trackDocument(root.ownerDocument, application);
+    }
     return cleanup;
   }
 });

@@ -1,3 +1,5 @@
+import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
+
 const BODY_CLASS = "many-tweaks-better-thumbnails";
 const BUTTON_CLASS = "many-tweaks-scene-artwork-button";
 const BUTTON_ACTION = "many-tweaks-scene-artwork";
@@ -159,16 +161,17 @@ export const betterThumbnailsDisplay = Object.freeze({
     addCleanup?.(cleanup);
 
     addDocumentClass(globalThis.document);
-    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", (application, element) => {
-      // FilePicker and other V2 popouts can live in their own Document. Apply
-      // the CSS scope to every rendered window, not just Scene directories.
-      addDocumentClass(element?.ownerDocument ?? application?.element?.ownerDocument, application);
+    const handleRender = (application, element) => {
+      const root = element?.querySelectorAll ? element : getApplicationElement({ element }) ?? getApplicationElement(application);
+      addDocumentClass(root?.ownerDocument ?? application?.element?.ownerDocument, application);
       if (application?.collection?.documentName !== "Scene") return;
-      addSceneArtworkButtons(application, element, logger, (row, button, hadEntryClass) => {
+      addSceneArtworkButtons(application, root, logger, (row, button, hadEntryClass) => {
         insertedButtons.set(row, { button, hadEntryClass, application });
       });
-    })]);
-    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", (application) => {
+    };
+    hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", handleRender)]);
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", handleRender)]);
+    const handleClose = (application) => {
       for (const [row, state] of insertedButtons) {
         if (state.application === application) {
           state.button.remove?.();
@@ -177,8 +180,14 @@ export const betterThumbnailsDisplay = Object.freeze({
         }
       }
       releaseApplicationDocument(application);
-    })]);
+    };
+    hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", handleClose)]);
+    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", handleClose)]);
 
+    for (const application of getOpenApplications()) {
+      const root = getApplicationElement(application);
+      if (root) handleRender(application, root);
+    }
     return cleanup;
   }
 });

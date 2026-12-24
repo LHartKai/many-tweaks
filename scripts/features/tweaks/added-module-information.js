@@ -1,3 +1,5 @@
+import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
+
 const STATUS_CLASSES = Object.freeze({
   active: "success",
   inactive: "info",
@@ -437,7 +439,13 @@ export const addedModuleInformation = Object.freeze({
     };
     hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", render)]);
     hookIds.push(["renderModuleManagement", Hooks.on("renderModuleManagement", render)]);
+    hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", close)]);
     hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", close)]);
+
+    for (const application of getOpenApplications()) {
+      const root = getApplicationElement(application);
+      if (root) render(application, root);
+    }
     return cleanup;
   }
 });

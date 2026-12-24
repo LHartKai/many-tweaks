@@ -110,6 +110,36 @@ describe("Better Thumbnails Display — scene artwork", () => {
 });
 
 describe("Better Thumbnails Display — rendering lifecycle", () => {
+  it("applies the CSS scope to an already-open detached window during activation", () => {
+    const previousFoundry = globalThis.foundry;
+    const mainDocument = globalThis.document;
+    const detachedDocument = {
+      body: {
+        classes: new Set(),
+        classList: {
+          contains(value) { return detachedDocument.body.classes.has(value); },
+          add(value) { detachedDocument.body.classes.add(value); },
+          remove(value) { detachedDocument.body.classes.delete(value); }
+        }
+      }
+    };
+    const application = { element: { nodeType: 1, ownerDocument: detachedDocument } };
+    globalThis.foundry = {
+      applications: {
+        apps: previousFoundry.applications.apps,
+        api: { ApplicationV2: { *instances() { yield application; } } }
+      },
+      helpers: previousFoundry.helpers
+    };
+    const cleanup = featureApi.betterThumbnailsDisplay.enable({ logger: { error() {} } });
+    assert.equal(detachedDocument.body.classes.has("many-tweaks-better-thumbnails"), true);
+    hooks.get("closeApplicationV2")(application);
+    assert.equal(detachedDocument.body.classes.has("many-tweaks-better-thumbnails"), false);
+    cleanup();
+    globalThis.foundry = previousFoundry;
+    globalThis.document = mainDocument;
+  });
+
   it("adds the visual class, decorates Scene compendium rows, and cleans up", async () => {
   it("applies the styling class to detached V2 FilePicker documents and releases it on close", () => {
     const mainDocument = globalThis.document;
@@ -180,7 +210,9 @@ describe("Better Thumbnails Display — rendering lifecycle", () => {
     cleanup();
     assert.equal(row.appended.length, 0);
     assert.equal(bodyClasses.has("many-tweaks-better-thumbnails"), false);
+    assert.equal(hooks.has("renderApplicationV1"), false);
     assert.equal(hooks.has("renderApplicationV2"), false);
+    assert.equal(hooks.has("closeApplicationV1"), false);
     assert.equal(hooks.has("closeApplicationV2"), false);
   });
 });
