@@ -88,8 +88,13 @@ export function shouldAutoPositionApplication({
   options,
   previousPosition,
   hasFrame,
-  side
+  side,
+  isSettingsConfig = false
 } = {}) {
+  // Foundry caches game.settings.sheet as a singleton. Its native position
+  // must remain controlled by CategoryBrowser/ApplicationV2, regardless of
+  // the Dual Monitor preference or the Configuration Organizer state.
+  if (isSettingsConfig) return false;
   if (hasFrame !== true || !VALID_SIDES.has(side) || side === "none") return false;
   if (options && Object.hasOwn(options, "left") && options.left !== undefined && options.left !== null) return false;
   return previousPosition?.left === undefined || previousPosition?.left === null || previousPosition.left === 0;
@@ -150,11 +155,17 @@ export const dualMonitorSupport = Object.freeze({
       }
       const previousPosition = this.position;
       const side = readPreferredSide();
+      const SettingsConfig = foundry.applications?.settings?.SettingsConfig;
+      const isSettingsConfig = typeof SettingsConfig === "function"
+        ? this instanceof SettingsConfig
+        : this?.id === "settings-config";
+
       const shouldAutoPosition = shouldAutoPositionApplication({
         options,
         previousPosition,
         hasFrame: this.hasFrame,
-        side
+        side,
+        isSettingsConfig
       });
 
       const result = originalSetPosition.apply(this, args);
