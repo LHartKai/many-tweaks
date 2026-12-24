@@ -44,6 +44,20 @@ class SettingsConfig extends ApplicationV2 {
   constructor(options = {}) {
     super(options);
     this.id = "settings-config";
+    // Native ApplicationV2 starts with an unresolved left coordinate. On its
+    // first position pass, _updatePosition centers the 780px SettingsConfig.
+    this.position.left = undefined;
+    this.element.style.left = "";
+  }
+
+  setPosition(options = {}) {
+    Object.assign(this.position, options);
+    const viewportWidth = this.element.ownerDocument.defaultView.innerWidth;
+    const left = this.position.left
+      ?? (viewportWidth - this.position.width * this.position.scale) / 2;
+    this.position.left = left;
+    this.element.style.left = left + "px";
+    return this.position;
   }
 }
 
@@ -173,9 +187,9 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
 
       application.setPosition({});
 
-      // The native application position is left untouched by the wrapper.
-      assert.equal(application.position.left, 0);
-      assert.equal(application.element.style.left, "0px");
+      // Match Foundry's own ApplicationV2 centering: (2000 - 780) / 2.
+      assert.equal(application.position.left, 610);
+      assert.equal(application.element.style.left, "610px");
       cleanup();
     }
   });
