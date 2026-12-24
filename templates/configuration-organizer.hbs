@@ -1,0 +1,108 @@
+<section class="many-tweaks-configuration-organizer">
+  <header class="many-tweaks-configuration-organizer-intro">
+    <div class="many-tweaks-configuration-organizer-mark">
+      <i class="fa-solid fa-folder-tree" aria-hidden="true"></i>
+    </div>
+    <div>
+      <h2>{{title}}</h2>
+      <p>{{description}}</p>
+    </div>
+  </header>
+
+  <div class="many-tweaks-configuration-organizer-content">
+    <div class="many-tweaks-configuration-organizer-create">
+      <input
+        type="text"
+        maxlength="48"
+        data-folder-name-input
+        placeholder="{{folderNamePlaceholder}}"
+        aria-label="{{folderNamePlaceholder}}"
+      >
+      <button type="button" class="button" data-action="create-folder">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        {{createFolderLabel}}
+      </button>
+    </div>
+
+    <p class="many-tweaks-configuration-organizer-hint">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      {{dragHint}}
+    </p>
+
+    {{#if hasModules}}
+      {{#each folders as |folder|}}
+        <section class="many-tweaks-organizer-folder" data-drop-folder-id="{{folder.id}}">
+          <header class="many-tweaks-organizer-folder-header">
+            <div class="many-tweaks-organizer-folder-title">
+              <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+              <input
+                type="text"
+                maxlength="48"
+                value="{{folder.name}}"
+                data-folder-name="{{folder.id}}"
+                aria-label="{{folder.name}}"
+              >
+              <span class="many-tweaks-organizer-count">{{folder.modules.length}}</span>
+            </div>
+            <button
+              type="button"
+              class="icon-button"
+              data-action="delete-folder"
+              data-folder-id="{{folder.id}}"
+              title="{{../deleteFolderLabel}}"
+              aria-label="{{../deleteFolderLabel}}"
+            >
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+            </button>
+          </header>
+
+          <div class="many-tweaks-organizer-folder-items">
+            {{#if folder.modules.length}}
+              {{#each folder.modules as |module|}}
+                <div
+                  class="many-tweaks-organizer-module"
+                  draggable="true"
+                  data-module-id="{{module.id}}"
+                  data-module-drop-before="{{module.id}}"
+                  data-folder-id="{{folder.id}}"
+                >
+                  <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+                  <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
+                  <span>{{module.name}}</span>
+                </div>
+              {{/each}}
+            {{else}}
+              <div class="many-tweaks-organizer-drop-empty">{{../emptyFoldersLabel}}</div>
+            {{/if}}
+          </div>
+        </section>
+      {{/each}}
+
+      <section class="many-tweaks-organizer-unorganized" data-drop-unorganized="true">
+        <header>
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+          <strong>{{unorganizedLabel}}</strong>
+          <span class="many-tweaks-organizer-count">{{unorganized.length}}</span>
+        </header>
+        <div class="many-tweaks-organizer-unorganized-items">
+          {{#each unorganized as |module|}}
+            <div
+              class="many-tweaks-organizer-module"
+              draggable="true"
+              data-module-id="{{module.id}}"
+              data-module-drop-before="{{module.id}}"
+            >
+              <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+              <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
+              <span>{{module.name}}</span>
+            </div>
+          {{else}}
+            <div class="many-tweaks-organizer-drop-empty">{{emptyFoldersLabel}}</div>
+          {{/each}}
+        </div>
+      </section>
+    {{else}}
+      <p class="many-tweaks-configuration-organizer-empty">{{noModulesLabel}}</p>
+    {{/if}}
+  </div>
+</section>
