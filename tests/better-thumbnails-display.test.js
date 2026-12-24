@@ -233,6 +233,30 @@ describe("Actor portrait framing — additional interface surfaces", () => {
     assert.equal(image.style.getPropertyValue("object-position"), "80% 80%");
   });
 
+
+  it("does not guess when the chat label also matches multiple Actors sharing a portrait", () => {
+    const sharedSource = "portraits/shared.webp";
+    const sharedActors = [
+      { ...actors.get("actor-a"), name: "Shared Name", img: sharedSource },
+      { ...actors.get("actor-b"), name: "Shared Name", img: sharedSource }
+    ];
+    const image = createImage(sharedSource);
+    image.getAttribute = (name) => name === "alt" ? "Shared Name" : name === "src" ? sharedSource : null;
+    const message = { querySelectorAll: () => [image] };
+    const root = { querySelectorAll: () => [message] };
+
+    assert.equal(applyPortraitAdjustmentsToChat(
+      root,
+      sharedActors,
+      {
+        "actor-a": { zoom: 1.5, x: 20, y: 20 },
+        "actor-b": { zoom: 2, x: 80, y: 80 }
+      },
+      new Map()
+    ), 0);
+    assert.equal(image.style.getPropertyValue("transform"), "");
+  });
+
   it("does not apply the Actor crop to a chat image that is not actor.img", () => {
     const actor = actors.get("actor-a");
     const tokenImage = createImage("tokens/actor-a-token.webp");
