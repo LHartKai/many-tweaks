@@ -38,7 +38,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Better Folder Structure — high-contrast separators for nested Sidebar folders. */
+/* Better Folder Structure — one slim guide, tinted by its owning Folder. */
 body.many-tweaks-better-folder-structure .directory-list .subdirectory,
 body.many-tweaks-better-folder-structure .directory .subdirectory,
 body.many-tweaks-better-folder-structure #sidebar .directory-list .subdirectory,
@@ -46,23 +46,10 @@ body.many-tweaks-better-folder-structure #sidebar .directory .subdirectory,
 body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory,
 body.many-tweaks-better-folder-structure .sidebar-tab .directory .subdirectory,
 body.many-tweaks-better-folder-structure .tab .directory-list .subdirectory {
-  border-inline-start: max(4px, var(--many-tweaks-folder-padding, 4px)) solid color-mix(in srgb, var(--color-text-primary, currentColor) 72%, transparent) !important;
-  border-block-end: 2px solid color-mix(in srgb, var(--color-text-primary, currentColor) 55%, transparent) !important;
-  margin-block-end: 0.2rem !important;
-  padding-inline-start: 0.35rem !important;
-  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--color-text-primary, currentColor) 18%, transparent);
-}
-body.many-tweaks-better-folder-structure .directory-list .subdirectory .subdirectory,
-body.many-tweaks-better-folder-structure .directory .subdirectory .subdirectory,
-body.many-tweaks-better-folder-structure #sidebar .directory-list .subdirectory .subdirectory,
-body.many-tweaks-better-folder-structure #sidebar .directory .subdirectory .subdirectory,
-body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory .subdirectory {
-  border-inline-start-color: color-mix(in srgb, var(--color-text-primary, currentColor) 52%, transparent) !important;
-  border-block-end-color: color-mix(in srgb, var(--color-text-primary, currentColor) 38%, transparent) !important;
-}
-body.many-tweaks-better-folder-structure .subdirectory > .directory-item:last-child,
-body.many-tweaks-better-folder-structure #sidebar .subdirectory > .directory-item:last-child,
-body.many-tweaks-better-folder-structure .sidebar-tab .subdirectory > .directory-item:last-child,
-body.many-tweaks-better-folder-structure .tab .subdirectory > .directory-item:last-child {
-  border-block-end: 1px solid color-mix(in srgb, var(--color-text-primary, currentColor) 38%, transparent);
+  border-inline-start: var(--many-tweaks-folder-padding, 2px) solid
+    color-mix(in srgb, var(--many-tweaks-folder-accent, var(--color-text-secondary, currentColor)) 88%, transparent) !important;
+  border-block: 0 !important;
+  box-shadow: none !important;
+  margin-block: 0.12rem !important;
+  padding-inline-start: 0.3rem !important;
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import {
   applyPortraitAdjustmentToImage,
+  applyPortraitAdjustmentToActor,
   applyPortraitAdjustmentsToDirectory,
   betterThumbnailsDisplay,
   buildPortraitEditorContent,
@@ -100,6 +101,21 @@ describe("Actor Sidebar Portrait Adjustment — image framing", () => {
     assert.equal(image.style.getPropertyValue("clip-path"), "");
     assert.equal(snapshots.size, 0);
   });
+  it("applies live slider previews to the matching Actor row", () => {
+    const rowA = createRow("actor-a");
+    const rowB = createRow("actor-b");
+    const snapshots = new Map();
+    assert.equal(applyPortraitAdjustmentToActor(
+      { querySelectorAll: () => [rowA, rowB] },
+      "actor-a",
+      { zoom: 2, x: 10, y: 80 },
+      snapshots
+    ), 1);
+    assert.equal(rowA.image.style.getPropertyValue("transform"), "scale(2)");
+    assert.equal(rowA.image.style.getPropertyValue("object-position"), "10% 80%");
+    assert.equal(rowB.image.style.getPropertyValue("transform"), "");
+  });
+
   it("applies per-Actor settings only to matching directory rows", () => {
     actors.set("actor-a", { id: "actor-a", documentName: "Actor" });
     const rowA = createRow("actor-a");

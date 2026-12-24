@@ -1078,6 +1078,34 @@ button.many-tweaks-module-information-tag:hover {
 }
 
 
+/* Text Editor Layout — separate the frequent inline marks into a clean second row. */
+menu:has(.many-tweaks-pm-quick-format) {
+  display: flex !important;
+  flex-flow: row wrap !important;
+  align-items: center;
+  gap: 0.2rem 0.35rem;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+}
+menu:has(.many-tweaks-pm-quick-format)::after {
+  content: "";
+  display: block;
+  flex: 0 0 100%;
+  order: 1;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+menu:has(.many-tweaks-pm-quick-format) > * { order: 0; }
+menu:has(.many-tweaks-pm-quick-format) > :has(.many-tweaks-pm-quick-format) { order: 2; }
+menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format {
+  border-radius: 4px;
+  font-weight: 700;
+  margin-block-start: 0.1rem;
+}
+
 /* Text Editor: keep common formatting actions visually grouped and easy to reach. */
 .many-tweaks-pm-quick-format {
   border-radius: 4px;

@@ -96,6 +96,21 @@ export function applyPortraitAdjustmentsToDirectory(root, actors, settings, snap
   }
   return applied;
 }
+export function applyPortraitAdjustmentToActor(root, actorId, adjustment, snapshots = new Map()) {
+  if (!root?.querySelectorAll || !actorId) return 0;
+  let applied = 0;
+  for (const row of root.querySelectorAll(".directory-item.actor, .directory-item[data-entry-id], .directory-item[data-document-id]")) {
+    const rowActorId = row.dataset?.entryId ?? row.dataset?.documentId
+      ?? row.getAttribute?.("data-entry-id") ?? row.getAttribute?.("data-document-id");
+    if (rowActorId !== actorId) continue;
+    const image = findPortraitImage(row);
+    if (!image) continue;
+    applyPortraitAdjustmentToImage(image, adjustment, snapshots);
+    applied += 1;
+  }
+  return applied;
+}
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -131,7 +146,8 @@ export function buildPortraitEditorContent(actor, adjustment) {
 
 export async function promptPortraitAdjustment(actor, {
   DialogV2 = globalThis.foundry?.applications?.api?.DialogV2,
-  current = normalizePortraitAdjustment()
+  current = normalizePortraitAdjustment(),
+  onPreview = () => {}
 } = {}) {
   if (typeof DialogV2?.prompt !== "function") throw new Error("Foundry DialogV2 is unavailable.");
   const result = await DialogV2.prompt({
@@ -152,6 +168,7 @@ export async function promptPortraitAdjustment(actor, {
         const y = clamp(root.querySelector('[name="y"]')?.value, 0, 100, current.y);
         preview.style.objectPosition = `${x}% ${y}%`;
         preview.style.transform = `scale(${zoom})`;
+        onPreview({ zoom, x, y });
         for (const key of ["zoom", "x", "y"]) {
           const output = root.querySelector(`[data-value-for="${key}"]`);
           const input = root.querySelector(`[name="${key}"]`);
@@ -175,14 +192,19 @@ export async function promptPortraitAdjustment(actor, {
     },
     rejectClose: false
   });
-  return result ? normalizePortraitAdjustment(result) : null;
+  const normalized = result ? normalizePortraitAdjustment(result) : null;
+  onPreview(normalized);
+  return normalized;
 }
 
 export async function editActorSidebarPortrait(actor) {
   if (!actor?.id) return false;
   const currentSettings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
   const current = getPortraitAdjustment(currentSettings, actor.id);
-  const next = await promptPortraitAdjustment(actor, { current });
+  const next = await promptPortraitAdjustment(actor, {
+    current,
+    onPreview: (adjustment) => activeController?.preview?.(actor.id, adjustment)
+  });
   if (!next) return false;
   const settings = { ...currentSettings };
   if (next.zoom === 1 && next.x === 50 && next.y === 50) delete settings[actor.id];
@@ -221,10 +243,8 @@ export const betterThumbnailsDisplay = Object.freeze({
   enable({ logger, addCleanup } = {}) {
     const snapshots = new Map();
     const hookIds = [];
-    const applyToApplication = (application, element) => {
-      if (!isActorDirectoryApplication(application)) return;
-      const root = element?.querySelectorAll ? element : getApplicationElement(application);
-      if (!root) return;
+    const applyToRoot = (root) => {
+      if (!root?.querySelectorAll) return;
       for (const [image, snapshot] of snapshots) {
         if (image.isConnected === false) {
           restorePortraitImage(image, snapshot);
@@ -237,6 +257,11 @@ export const betterThumbnailsDisplay = Object.freeze({
       } catch (error) {
         logger?.warn?.("Could not apply Actor Sidebar portrait framing.", error);
       }
+    };
+    const applyToApplication = (application, element) => {
+      if (!isActorDirectoryApplication(application)) return;
+      const root = element?.querySelectorAll ? element : getApplicationElement(application);
+      applyToRoot(root);
     };
     const handleContextOptions = (_application, menuItems) => {
       if (!Array.isArray(menuItems) || menuItems.some((entry) => entry?.action === CONTEXT_ACTION)) return;
@@ -261,11 +286,25 @@ export const betterThumbnailsDisplay = Object.freeze({
         }
       });
     };
-    const refresh = () => {
+    const getDirectoryRoots = () => {
+      const roots = new Set();
+      const sidebarActors = globalThis.document?.querySelector?.("#actors");
+      if (sidebarActors) roots.add(sidebarActors);
       for (const application of getOpenApplications()) {
         if (!isActorDirectoryApplication(application)) continue;
         const root = getApplicationElement(application);
-        if (root) applyToApplication(application, root);
+        if (root) roots.add(root);
+      }
+      return roots;
+    };
+    const refresh = () => {
+      for (const root of getDirectoryRoots()) applyToRoot(root);
+    };
+    const preview = (actorId, adjustment) => {
+      const saved = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
+      const value = adjustment ?? getPortraitAdjustment(saved, actorId);
+      for (const root of getDirectoryRoots()) {
+        applyPortraitAdjustmentToActor(root, actorId, value, snapshots);
       }
     };
     const cleanup = () => {
@@ -276,7 +315,7 @@ export const betterThumbnailsDisplay = Object.freeze({
       if (activeController?.refresh === refresh) activeController = null;
     };
     addCleanup?.(cleanup);
-    activeController = { refresh };
+    activeController = { refresh, preview };
     hookIds.push(["getActorContextOptions", Hooks.on("getActorContextOptions", handleContextOptions)]);
     hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", applyToApplication)]);
     hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", applyToApplication)]);

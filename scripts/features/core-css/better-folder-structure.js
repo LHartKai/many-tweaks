@@ -4,9 +4,10 @@ import { getApplicationElement, getOpenApplications } from "../../core/applicati
 const SETTING_KEY = "folder-structure-padding";
 const BODY_CLASS = "many-tweaks-better-folder-structure";
 const CSS_VARIABLE = "--many-tweaks-folder-padding";
-const MIN_PADDING = 4;
-const MAX_PADDING = 12;
-const DEFAULT_PADDING = 6;
+const MIN_PADDING = 1;
+const MAX_PADDING = 3;
+const DEFAULT_PADDING = 2;
+const FOLDER_ACCENT_PROPERTY = "--many-tweaks-folder-accent";
 
 let activeController = null;
 
@@ -30,6 +31,43 @@ function applyToDocument(targetDocument, value) {
   if (!root?.style || !body?.classList) return;
   body.classList.add(BODY_CLASS);
   root.style.setProperty(CSS_VARIABLE, `${normalizePadding(value)}px`);
+}
+
+export function applyFolderAccentsToRoot(root, folders, snapshots = new Map()) {
+  if (!root?.querySelectorAll) return 0;
+  const rows = root.querySelectorAll(".directory-item.folder[data-folder-id], .directory-item.folder[data-document-id]");
+  let applied = 0;
+  for (const row of rows) {
+    const folderId = row.dataset?.folderId ?? row.dataset?.documentId
+      ?? row.getAttribute?.("data-folder-id") ?? row.getAttribute?.("data-document-id");
+    let subdirectory = null;
+    try { subdirectory = row.querySelector?.(":scope > .subdirectory") ?? row.querySelector?.(".subdirectory"); }
+    catch { subdirectory = row.querySelector?.(".subdirectory") ?? null; }
+    if (!folderId || !subdirectory?.style) continue;
+    const color = folders?.get?.(folderId)?.color;
+    if (!snapshots.has(subdirectory)) snapshots.set(subdirectory, {
+      value: subdirectory.style.getPropertyValue(FOLDER_ACCENT_PROPERTY),
+      priority: subdirectory.style.getPropertyPriority(FOLDER_ACCENT_PROPERTY)
+    });
+    if (typeof color === "string" && color.trim()) {
+      subdirectory.style.setProperty(FOLDER_ACCENT_PROPERTY, color.trim());
+      applied += 1;
+    } else subdirectory.style.removeProperty(FOLDER_ACCENT_PROPERTY);
+  }
+  return applied;
+}
+
+export function restoreFolderAccents(snapshots, targetDocument = null) {
+  if (!(snapshots instanceof Map)) return 0;
+  let restored = 0;
+  for (const [element, original] of [...snapshots]) {
+    if (targetDocument && element.ownerDocument && element.ownerDocument !== targetDocument) continue;
+    if (original.value) element.style.setProperty(FOLDER_ACCENT_PROPERTY, original.value, original.priority);
+    else element.style.removeProperty(FOLDER_ACCENT_PROPERTY);
+    snapshots.delete(element);
+    restored += 1;
+  }
+  return restored;
 }
 
 export function updateFolderStructurePadding(value) {
@@ -60,6 +98,7 @@ export const betterFolderStructure = Object.freeze({
   registerSettings: registerBetterFolderStructureSettings,
   enable({ addCleanup } = {}) {
     const originalValues = new Map();
+    const accentSnapshots = new Map();
     const applicationsByDocument = new Map();
     const documentByApplication = new Map();
     let active = true;
@@ -73,6 +112,7 @@ export const betterFolderStructure = Object.freeze({
       else rootStyle.removeProperty(CSS_VARIABLE);
       if (!original.hadClass) targetDocument.body?.classList.remove(BODY_CLASS);
       originalValues.delete(targetDocument);
+      restoreFolderAccents(accentSnapshots, targetDocument);
     };
 
     const trackDocument = (targetDocument, application = null) => {
@@ -114,6 +154,7 @@ export const betterFolderStructure = Object.freeze({
         if (targetDocument !== globalThis.document) restoreDocument(targetDocument);
       }
     };
+    const applyAccents = (root) => applyFolderAccentsToRoot(root, game.folders, accentSnapshots);
     const update = (value) => {
       if (!active) return;
       for (const targetDocument of originalValues.keys()) applyToDocument(targetDocument, value);
@@ -125,15 +166,18 @@ export const betterFolderStructure = Object.freeze({
       hookIds.length = 0;
       for (const targetDocument of [...originalValues.keys()]) restoreDocument(targetDocument);
       originalValues.clear();
+      restoreFolderAccents(accentSnapshots);
       applicationsByDocument.clear();
       documentByApplication.clear();
       if (activeController?.update === update) activeController = null;
     };
     addCleanup?.(cleanup);
     trackDocument(globalThis.document);
+    applyAccents(globalThis.document);
     const handleRender = (application, element) => {
       const root = element?.ownerDocument ? element : getApplicationElement(application);
       trackDocument(root?.ownerDocument ?? application?.element?.ownerDocument, application);
+      if (root) applyAccents(root);
     };
     hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", handleRender)]);
     hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", handleRender)]);
@@ -142,7 +186,10 @@ export const betterFolderStructure = Object.freeze({
 
     for (const application of getOpenApplications()) {
       const root = getApplicationElement(application);
-      if (root) trackDocument(root.ownerDocument, application);
+      if (root) {
+        trackDocument(root.ownerDocument, application);
+        applyAccents(root);
+      }
     }
     return cleanup;
   }

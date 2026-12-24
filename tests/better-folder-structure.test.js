@@ -51,13 +51,13 @@ before(async () => {
 });
 
 describe("Better Folder Structure — setting", () => {
-  it("registers a shared 4–12 px divider thickness setting with a 6 px default", () => {
+  it("registers a shared 1–3 px divider thickness setting with a 2 px default", () => {
     featureApi.registerBetterFolderStructureSettings();
     assert.equal(registeredSetting.moduleId, "many-tweaks");
     assert.equal(registeredSetting.key, "folder-structure-padding");
     assert.equal(registeredSetting.data.scope, "world");
-    assert.equal(registeredSetting.data.default, 6);
-    assert.deepEqual(registeredSetting.data.range, { min: 4, max: 12, step: 1 });
+    assert.equal(registeredSetting.data.default, 2);
+    assert.deepEqual(registeredSetting.data.range, { min: 1, max: 3, step: 1 });
     assert.equal(registeredSetting.data.type, Number);
   });
 
@@ -66,10 +66,27 @@ describe("Better Folder Structure — setting", () => {
     globalThis.document = doc;
     const cleanup = featureApi.betterFolderStructure.enable();
     registeredSetting.data.onChange(50);
-    assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "12px");
+    assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "3px");
     registeredSetting.data.onChange(-5);
-    assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "4px");
+    assert.equal(doc.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "1px");
     cleanup();
+  });
+});
+
+describe("Better Folder Structure — folder color accents", () => {
+  it("uses each Folder's own color for its nested divider and restores the original style", () => {
+    const style = createStyle({ "--many-tweaks-folder-accent": "purple" });
+    const subdirectory = { style };
+    const row = { dataset: { folderId: "folder-a" }, querySelector() { return subdirectory; } };
+    const root = { querySelectorAll: () => [row] };
+    const snapshots = new Map();
+    assert.equal(featureApi.applyFolderAccentsToRoot(root, {
+      get: (id) => id === "folder-a" ? { id, color: "#d20b0b" } : null
+    }, snapshots), 1);
+    assert.equal(style.getPropertyValue("--many-tweaks-folder-accent"), "#d20b0b");
+    assert.equal(featureApi.restoreFolderAccents(snapshots), 1);
+    assert.equal(style.getPropertyValue("--many-tweaks-folder-accent"), "purple");
+    assert.equal(snapshots.size, 0);
   });
 });
 

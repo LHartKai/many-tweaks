@@ -13,6 +13,7 @@ const SETTINGS = Object.freeze({
 const FLAG_KEY = "oneJournalHandout";
 const SHARE_ACTION = "manyTweaksShareCurrentHandout";
 const SHARE_BUTTON_CLASS = "many-tweaks-share-current-handout";
+const FRAME_BUTTON_PATCH = Symbol.for("many-tweaks.one-journal.frame-share-button");
 const VALID_SHARING_MODES = new Set(["keep", "archive", "delete"]);
 
 function localize(key, fallback = key) {
@@ -489,26 +490,48 @@ async function handleShareAction(sheet, logger) {
   }
 }
 
-export function addV2ShareButton(application, controls, logger) {
-  if (!Array.isArray(controls) || !game.user?.isGM) return;
-  if (controls.some((control) => control.action === SHARE_ACTION)) return;
-
+export function addV2FrameShareButton(application, buttons, logger) {
+  if (!Array.isArray(buttons) || !game.user?.isGM) return buttons;
+  if (buttons.some((button) => button.action === SHARE_ACTION)) return buttons;
   const journal = getJournalDocument(application);
-  if (!journal) return;
-
+  if (!journal) return buttons;
   const sourceJournalId = game.settings.get(MODULE_ID, SETTINGS.SOURCE_JOURNAL);
   const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
   const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
   if (!isJournalEligibleForSharing(journal, {
     sourceJournalId, playersJournalId, archiveJournalId
-  })) return;
-
-  controls.unshift({
+  })) return buttons;
+  buttons.unshift({
     action: SHARE_ACTION,
     icon: "fa-solid fa-share-nodes",
-    label: "MANY_TWEAKS.OneJournalHandout.ShareCurrentPage",
+    label: localize("MANY_TWEAKS.OneJournalHandout.ShareCurrentPage", "Share current page with players"),
     onClick: () => handleShareAction(application, logger)
   });
+  return buttons;
+}
+
+function installV2FrameShareButton(logger) {
+  const Sheet = globalThis.foundry?.applications?.sheets?.journal?.JournalEntrySheet;
+  const prototype = Sheet?.prototype;
+  const original = prototype?._getFrameButtons;
+  if (!prototype || typeof original !== "function" || original[FRAME_BUTTON_PATCH]) return () => {};
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, "_getFrameButtons");
+  const wrapped = function (...args) {
+    const buttons = original.apply(this, args);
+    return addV2FrameShareButton(this, buttons, logger);
+  };
+  Object.defineProperty(wrapped, FRAME_BUTTON_PATCH, { value: true });
+  Object.defineProperty(prototype, "_getFrameButtons", {
+    configurable: true,
+    enumerable: descriptor?.enumerable ?? false,
+    writable: true,
+    value: wrapped
+  });
+  return () => {
+    if (prototype._getFrameButtons !== wrapped) return;
+    if (descriptor) Object.defineProperty(prototype, "_getFrameButtons", descriptor);
+    else delete prototype._getFrameButtons;
+  };
 }
 
 function addV1ShareButton(sheet, buttons, logger) {
@@ -545,19 +568,13 @@ export const oneJournalHandout = Object.freeze({
 
   enable({ logger, addCleanup } = {}) {
     const hookIds = [];
+    const restoreFrameButtons = installV2FrameShareButton(logger);
     const cleanup = () => {
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
       hookIds.length = 0;
+      restoreFrameButtons();
     };
     addCleanup?.(cleanup);
-
-    const handleV2HeaderControls = (application, controls) => {
-      if (!getJournalDocument(application)) return;
-      addV2ShareButton(application, controls, logger);
-    };
-    for (const hookName of ["getHeaderControlsApplicationV2", "getHeaderControlsJournalEntrySheet"]) {
-      hookIds.push([hookName, Hooks.on(hookName, handleV2HeaderControls)]);
-    }
 
     const v1Hook = Hooks.on("getJournalSheetHeaderButtons", (sheet, buttons) => {
       addV1ShareButton(sheet, buttons, logger);

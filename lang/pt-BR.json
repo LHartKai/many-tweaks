@@ -117,10 +117,10 @@
       },
       "BetterFolderStructure": {
         "Name": "Estrutura de Pastas Aprimorada",
-        "Hint": "Adiciona divisórias fortes e de alto contraste entre pastas aninhadas na Sidebar. A espessura das guias pode ser ajustada nas configurações do módulo.",
+        "Hint": "Adiciona uma única guia vertical discreta às pastas aninhadas na Sidebar. Cada guia acompanha a cor configurada na pasta correspondente.",
         "Settings": {
-          "Padding": "Espessura das divisórias",
-          "PaddingHint": "Define a espessura da guia vertical de profundidade das pastas. As divisórias permanecem com alto contraste em temas claros e escuros."
+          "Padding": "Espessura do indicador de pasta",
+          "PaddingHint": "Define a espessura da única guia vertical. Cada guia acompanha a cor configurada na pasta correspondente."
         }
       },
       "AddedModuleInformation": {
@@ -143,6 +143,8 @@
         "Name": "Melhorias de Layout do Editor",
         "Hint": "Separa os estilos de cabeçalho em um menu próprio, agrupa os controles de formatação mais usados no início da barra e adiciona um seletor de tamanho da fonte.",
         "Headings": "Cabeçalhos",
+        "Format": "Formato",
+        "Font": "Fonte",
         "FontSize": "Tamanho da Fonte"
       }
     },

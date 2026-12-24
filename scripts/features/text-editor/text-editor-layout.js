@@ -154,6 +154,8 @@ function createHeadingDropdown(config) {
     if (entry.action) existingActions.add(entry.action);
   }
   config.headings = dropdown;
+  if (config.format) config.format.title = localize("MANY_TWEAKS.Features.TextEditorLayout.Format", "Format");
+  if (config.fonts) config.fonts.title = localize("MANY_TWEAKS.Features.TextEditorLayout.Font", "Font");
   return true;
 }
 
@@ -276,7 +278,9 @@ export function organizeQuickFormatItems(items) {
   for (let index = items.length - 1; index >= 0; index--) {
     if (String(items[index]?.action ?? "").startsWith("many-tweaks-inline-")) items.splice(index, 1);
   }
-  items.unshift(...quickItems);
+  // Keep Foundry's structural and insertion tools on row one; CSS creates
+  // a dedicated second row for these frequent inline-format actions.
+  items.push(...quickItems);
   return quickItems.length;
 }
 

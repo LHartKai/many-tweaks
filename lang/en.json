@@ -117,10 +117,10 @@
       },
       "BetterFolderStructure": {
         "Name": "Better Folder Structure",
-        "Hint": "Adds strong, high-contrast separators to nested folders in the Sidebar. The guide thickness can be adjusted in module settings.",
+        "Hint": "Adds one slim vertical guide to nested folders in the Sidebar. Each guide follows the color configured on its owning Folder.",
         "Settings": {
-          "Padding": "Folder divider thickness",
-          "PaddingHint": "Sets the thickness of the vertical folder-depth guide. Separators remain high contrast in both light and dark themes."
+          "Padding": "Folder guide thickness",
+          "PaddingHint": "Sets the thickness of the single vertical guide. Each guide follows its owning Folder's configured color."
         }
       },
       "AddedModuleInformation": {
@@ -143,6 +143,8 @@
         "Name": "Text Editor Layout",
         "Hint": "Separates heading styles into their own dropdown, groups common formatting controls at the start of the toolbar, and adds a font-size selector.",
         "Headings": "Headings",
+        "Format": "Format",
+        "Font": "Font",
         "FontSize": "Font Size"
       }
     },

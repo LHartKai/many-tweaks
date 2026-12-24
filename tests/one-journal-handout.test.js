@@ -29,17 +29,40 @@ before(async () => {
 });
 
 describe("One Journal Handout — header lifecycle", () => {
-  it("registers generic and JournalEntrySheet-specific V2 header hooks", () => {
-    const listeners = new Map();
+  it("adds the share icon directly to the JournalEntrySheet frame and restores the method", () => {
+    const originalGame = globalThis.game;
     const originalHooks = globalThis.Hooks;
+    const listeners = new Map();
     globalThis.Hooks = {
       on(name, callback) { listeners.set(name, callback); return name; },
       off(name) { listeners.delete(name); }
     };
+    class JournalEntrySheet {
+      _getFrameButtons() { return [{ action: "close", label: "Close" }]; }
+    }
+    const originalMethod = JournalEntrySheet.prototype._getFrameButtons;
+    globalThis.foundry.applications.sheets.journal.JournalEntrySheet = JournalEntrySheet;
+    globalThis.game = {
+      user: { isGM: true },
+      i18n: { localize: (key) => key },
+      settings: { get(_moduleId, key) {
+        if (key === "one-journal-source-journal") return "all";
+        return "";
+      } }
+    };
     const cleanup = featureApi.oneJournalHandout.enable();
-    assert.equal(listeners.has("getHeaderControlsApplicationV2"), true);
-    assert.equal(listeners.has("getHeaderControlsJournalEntrySheet"), true);
+    const sheet = new JournalEntrySheet();
+    sheet.document = { id: "source", documentName: "JournalEntry" };
+    const buttons = sheet._getFrameButtons({});
+    assert.equal(buttons.length, 2);
+    assert.equal(buttons[0].action, "manyTweaksShareCurrentHandout");
+    assert.equal(buttons[0].icon, "fa-solid fa-share-nodes");
+    assert.equal(typeof buttons[0].onClick, "function");
+    assert.equal(buttons[1].action, "close");
+    assert.equal(listeners.has("getHeaderControlsApplicationV2"), false);
     cleanup();
+    assert.equal(JournalEntrySheet.prototype._getFrameButtons, originalMethod);
+    globalThis.game = originalGame;
     globalThis.Hooks = originalHooks;
   });
 });
@@ -140,19 +163,7 @@ describe("One Journal Handout — Journal filtering", () => {
     ), true);
   });
 
-  it("adds a V2 header control before the Players Journal is configured", () => {
-    const originalGame = globalThis.game;
-    globalThis.game = {
-      user: { isGM: true },
-      settings: { get(_moduleId, key) { return key === "one-journal-source-journal" ? "all" : ""; } }
-    };
-    const controls = [];
-    featureApi.addV2ShareButton({ document: { id: "source", documentName: "JournalEntry" } }, controls, { warn() {} });
-    assert.equal(controls.length, 1);
-    assert.equal(controls[0].action, "manyTweaksShareCurrentHandout");
-    assert.equal(typeof controls[0].onClick, "function");
-    globalThis.game = originalGame;
-  });
+
 
   it("allows the configured source Journal", () => {
     assert.equal(featureApi.isJournalEligibleForSharing(
