@@ -8,6 +8,7 @@ const SETTINGS = Object.freeze({
   OPEN_FOR_GM: "one-journal-open-for-gm",
   EXCLUDED_USERS: "one-journal-excluded-users"
 });
+const VALID_SHARING_MODES = new Set(["keep", "archive", "delete"]);
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -40,8 +41,37 @@ function isChecked(value) {
   return value === true || value === "true" || value === "on" || value === 1;
 }
 
+export function validateOneJournalHandoutSettings(data = {}) {
+  const sourceJournal = data.sourceJournal ?? "all";
+  const playersJournal = data.playersJournal ?? "";
+  const sharingMode = data.sharingMode ?? "keep";
+  const archiveJournal = data.archiveJournal ?? "";
+
+  if (!VALID_SHARING_MODES.has(sharingMode)) return "invalid-sharing-mode";
+  if (playersJournal && sourceJournal !== "all" && playersJournal === sourceJournal) {
+    return "source-players-same";
+  }
+  if (sharingMode === "archive") {
+    if (!archiveJournal) return "archive-required";
+    if (
+      archiveJournal === playersJournal
+      || (sourceJournal !== "all" && archiveJournal === sourceJournal)
+    ) {
+      return "archive-must-differ";
+    }
+  }
+  return null;
+}
+
 export async function saveOneJournalHandoutSettings(formData = {}) {
   const data = formData?.object ?? formData ?? {};
+  const validationError = validateOneJournalHandoutSettings(data);
+  if (validationError) {
+    const error = new Error(validationError);
+    error.code = validationError;
+    throw error;
+  }
+
   const excludedValues = data.excludedUsers && typeof data.excludedUsers === "object"
     ? data.excludedUsers
     : {};
@@ -147,10 +177,27 @@ export class OneJournalHandoutSettingsApp extends HandlebarsApplicationMixin(App
       ));
     } catch (error) {
       globalThis.console?.error?.("Many Tweaks | Could not save One Journal Handout settings.", error);
-      ui.notifications.error(localize(
-        "MANY_TWEAKS.OneJournalHandout.Settings.SaveFailed",
-        "Could not save One Journal Handout settings."
-      ));
+      const validationMessages = {
+        "source-players-same": [
+          "MANY_TWEAKS.OneJournalHandout.Settings.Errors.SourcePlayersMustDiffer",
+          "The source and players Journals must be different."
+        ],
+        "archive-required": [
+          "MANY_TWEAKS.OneJournalHandout.Settings.Errors.ArchiveRequired",
+          "Select an archive Journal when using archive mode."
+        ],
+        "archive-must-differ": [
+          "MANY_TWEAKS.OneJournalHandout.Settings.Errors.ArchiveMustDiffer",
+          "The archive Journal must be different from the source and players Journals."
+        ],
+        "invalid-sharing-mode": [
+          "MANY_TWEAKS.OneJournalHandout.Settings.Errors.InvalidSharingMode",
+          "Select a valid action for the original page."
+        ]
+      };
+      const [key, fallback] = validationMessages[error?.code]
+        ?? ["MANY_TWEAKS.OneJournalHandout.Settings.SaveFailed", "Could not save One Journal Handout settings."];
+      ui.notifications.error(localize(key, fallback));
       throw error;
     }
   }
