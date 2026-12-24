@@ -160,3 +160,18 @@ export function buildConfigurationOrganizerGroups(
 
   return { folders, unorganized };
 }
+
+/**
+ * Return a normalized layout with one folder's collapsed state updated.
+ *
+ * @param {object} layout
+ * @param {string} folderId
+ * @param {boolean} collapsed
+ */
+export function setConfigurationFolderCollapsed(layout, folderId, collapsed) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  const folder = next.folders.find((candidate) => candidate.id === folderId);
+  if (folder) folder.collapsed = collapsed === true;
+  return next;
+}
+
