@@ -188,15 +188,17 @@ export function addFolderClearingContextOption(application, entries, logger) {
   if (!Array.isArray(entries) || game.user?.isGM !== true) return;
   if (entries.some((entry) => entry.action === CONTEXT_MENU_ACTION)) return;
 
+  // Foundry v14 ContextMenuEntry uses label/onClick/visible. The callback
+  // receives (event, target), where target is the folder HTMLElement.
   entries.splice(Math.min(4, entries.length), 0, {
     action: CONTEXT_MENU_ACTION,
-    name: localize(
+    label: localize(
       "MANY_TWEAKS.Features.FolderClearing.ContextMenuLabel",
       "Clear Folder Contents"
     ),
     icon: '<i class="fa-solid fa-broom"></i>',
-    condition: game.user.isGM,
-    callback: (element) => handleClearFolder(element, logger)
+    visible: () => game.user?.isGM === true,
+    onClick: (_event, target) => handleClearFolder(target, logger)
   });
 }
 
