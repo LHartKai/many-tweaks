@@ -77,18 +77,6 @@
         "Name": "One Journal Handout",
         "Hint": "Adiciona um botão ao cabeçalho do Journal para compartilhar a página atual em um Journal dedicado aos jogadores, preservando a ordem dos handouts."
       },
-      "FolderClearing": {
-        "Name": "Limpar Conteúdo de Pasta",
-        "Hint": "Adiciona uma opção ao menu de contexto das pastas para excluir, após confirmação, os documentos diretamente dentro dela. A pasta e suas subpastas são preservadas.",
-        "ContextMenuLabel": "Limpar conteúdo da pasta",
-        "ConfirmTitle": "Limpar pasta: {{folder}}",
-        "ConfirmMessage": "Esta ação excluirá permanentemente {{count}} documento(s) diretamente dentro de “{{folder}}”.",
-        "ConfirmDetail": "A pasta e todas as subpastas serão mantidas. Os documentos dentro das subpastas não serão excluídos.",
-        "Empty": "Esta pasta não contém documentos diretamente nela.",
-        "Success": "{{count}} documento(s) excluído(s) da pasta “{{folder}}”.",
-        "Failed": "Não foi possível excluir o conteúdo da pasta.",
-        "FolderNotFound": "Não foi possível identificar a pasta selecionada."
-      },
       "BetterThumbnailsDisplay": {
         "Name": "Enquadramento de Retratos de Atores",
         "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar e em outras áreas de interface que reutilizam actor.img. A ficha e as imagens de tokens permanecem intactas.",
