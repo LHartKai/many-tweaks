@@ -87,15 +87,19 @@ export function moveConfigurationModule(
   const reservedIds = new Set([...RESERVED_CATEGORY_IDS, ...fixedCategoryIds]);
   if (!id || reservedIds.has(id)) return next;
 
-  const destination = destinationFolderId === null || destinationFolderId === undefined || destinationFolderId === ""
-    ? next.unorganized
-    : next.folders.find((folder) => folder.id === destinationFolderId)?.modules;
-  if (!destination) return next;
+  const destinationExists = destinationFolderId === null || destinationFolderId === undefined || destinationFolderId === ""
+    || next.folders.some((folder) => folder.id === destinationFolderId);
+  if (!destinationExists) return next;
 
   for (const folder of next.folders) {
     folder.modules = folder.modules.filter((candidate) => candidate !== id);
   }
   next.unorganized = next.unorganized.filter((candidate) => candidate !== id);
+
+  const destination = destinationFolderId === null || destinationFolderId === undefined || destinationFolderId === ""
+    ? next.unorganized
+    : next.folders.find((folder) => folder.id === destinationFolderId)?.modules;
+  if (!destination) return next;
 
   const beforeIndex = beforeModuleId && beforeModuleId !== id
     ? destination.indexOf(beforeModuleId)
