@@ -345,9 +345,11 @@ describe("Batch Select — bulk context menu actions", () => {
     selection.toggle("actors", "document:actor-a");
     selection.toggle("actors", "document:actor-b");
 
-    let confirmationCount = 0;
-    const deleted = [];
-    const dialogV2 = {
+    const previousFoundry = globalThis.foundry;
+    try {
+      let confirmationCount = 0;
+      const deleted = [];
+      const dialogV2 = {
       async confirm(options) {
         confirmationCount += 1;
         assert.equal(options.title, "Delete Actor?");
@@ -375,7 +377,10 @@ describe("Batch Select — bulk context menu actions", () => {
     assert.equal(confirmationCount, 1);
     assert.deepEqual(deleted, ["actor-a", "actor-b"]);
     assert.notEqual(dialogV2.confirm.name, "sharedConfirm");
-    delete globalThis.foundry;
+    } finally {
+      if (previousFoundry === undefined) delete globalThis.foundry;
+      else globalThis.foundry = previousFoundry;
+    }
   });
 
   it("uses one negative answer to cancel deletion for every selected item", async () => {
@@ -386,8 +391,10 @@ describe("Batch Select — bulk context menu actions", () => {
     selection.toggle("actors", "document:actor-a");
     selection.toggle("actors", "document:actor-b");
 
-    let confirmationCount = 0;
-    const deleted = [];
+    const previousFoundry = globalThis.foundry;
+    try {
+      let confirmationCount = 0;
+      const deleted = [];
     const dialogV2 = {
       async confirm() {
         confirmationCount += 1;
@@ -410,7 +417,10 @@ describe("Batch Select — bulk context menu actions", () => {
     await option.callback(first);
     assert.equal(confirmationCount, 1);
     assert.deepEqual(deleted, []);
-    delete globalThis.foundry;
+    } finally {
+      if (previousFoundry === undefined) delete globalThis.foundry;
+      else globalThis.foundry = previousFoundry;
+    }
   });
 
   it("does not share confirmation dialogs for non-Delete context actions", async () => {
@@ -421,7 +431,9 @@ describe("Batch Select — bulk context menu actions", () => {
     selection.toggle("actors", "document:actor-a");
     selection.toggle("actors", "document:actor-b");
 
-    let confirmationCount = 0;
+    const previousFoundry = globalThis.foundry;
+    try {
+      let confirmationCount = 0;
     const dialogV2 = {
       async confirm() {
         confirmationCount += 1;
@@ -441,7 +453,10 @@ describe("Batch Select — bulk context menu actions", () => {
 
     await option.onClick({}, first);
     assert.equal(confirmationCount, 2);
-    delete globalThis.foundry;
+    } finally {
+      if (previousFoundry === undefined) delete globalThis.foundry;
+      else globalThis.foundry = previousFoundry;
+    }
   });
 
   it("checks each target's visibility condition before invoking the action", async () => {

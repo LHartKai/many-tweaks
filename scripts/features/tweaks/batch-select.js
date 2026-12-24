@@ -453,26 +453,20 @@ export async function withSharedDeleteConfirmation(callback, confirmationAPIs = 
   let confirmationPromise = null;
   const restore = [];
 
-  const sharedConfirm = function (...args) {
-    if (!confirmationPromise) {
-      try {
-        confirmationPromise = Promise.resolve(
-          originalConfirmByApi.get(this)?.apply(this, args)
-          ?? originalConfirmByApi.get(this)?.call(this, ...args)
-        );
-      } catch (error) {
-        confirmationPromise = Promise.reject(error);
-      }
-    }
-    return confirmationPromise;
-  };
-
-  const originalConfirmByApi = new Map();
   for (const api of apis) {
     const originalConfirm = api.confirm;
-    originalConfirmByApi.set(api, originalConfirm);
     const ownDescriptor = Object.getOwnPropertyDescriptor(api, "confirm");
-    restore.push({ api, ownDescriptor });
+    const sharedConfirm = function (...args) {
+      if (!confirmationPromise) {
+        try {
+          confirmationPromise = Promise.resolve(originalConfirm.apply(api, args));
+        } catch (error) {
+          confirmationPromise = Promise.reject(error);
+        }
+      }
+      return confirmationPromise;
+    };
+
     try {
       Object.defineProperty(api, "confirm", {
         configurable: true,
@@ -480,6 +474,7 @@ export async function withSharedDeleteConfirmation(callback, confirmationAPIs = 
         writable: true,
         value: sharedConfirm
       });
+      restore.push({ api, ownDescriptor, sharedConfirm });
     } catch (error) {
       globalThis.console?.warn?.("[Many Tweaks] Could not share the Delete confirmation dialog.", error);
     }
@@ -488,7 +483,7 @@ export async function withSharedDeleteConfirmation(callback, confirmationAPIs = 
   try {
     return await callback();
   } finally {
-    for (const { api, ownDescriptor } of restore.reverse()) {
+    for (const { api, ownDescriptor, sharedConfirm } of restore.reverse()) {
       if (api.confirm !== sharedConfirm) continue;
       try {
         if (ownDescriptor) Object.defineProperty(api, "confirm", ownDescriptor);
