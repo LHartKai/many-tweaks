@@ -1016,79 +1016,6 @@
 }
 
 
-/* Added Module Information — dependency badges in the v14 Module Management app. */
-.many-tweaks-module-info-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.35rem;
-  margin-block: 0.3rem 0.1rem;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-11, 0.75rem);
-  line-height: 1.4;
-}
-
-.many-tweaks-module-info-label {
-  margin-inline-end: 0.1rem;
-  color: var(--color-text-primary);
-  font-weight: 700;
-}
-
-.many-tweaks-module-information-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 1.25rem;
-  margin: 0;
-  padding: 0.08rem 0.4rem;
-  border: 1px solid var(--color-border-light-2);
-  border-radius: 3px;
-  box-shadow: none;
-  font: inherit;
-  font-size: 0.68rem;
-  line-height: 1.25;
-  text-decoration: none;
-  cursor: default;
-}
-
-button.many-tweaks-module-information-tag {
-  cursor: pointer;
-}
-
-.many-tweaks-module-information-tag.many-tweaks-module-status-active {
-  border-color: color-mix(in srgb, var(--color-level-success, #3ba55c) 55%, var(--color-border-light-2));
-  color: var(--color-level-success, #3ba55c);
-  background: color-mix(in srgb, var(--color-level-success, #3ba55c) 14%, transparent);
-}
-
-.many-tweaks-module-information-tag.many-tweaks-module-status-inactive {
-  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 55%, var(--color-border-light-2));
-  color: var(--color-level-info, #4c91d2);
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 14%, transparent);
-}
-
-.many-tweaks-module-information-tag.many-tweaks-module-status-missing {
-  border-color: color-mix(in srgb, var(--color-level-error, #d64f4f) 62%, var(--color-border-light-2));
-  color: var(--color-level-error, #d64f4f);
-  background: color-mix(in srgb, var(--color-level-error, #d64f4f) 14%, transparent);
-}
-
-.many-tweaks-module-information-tag.many-tweaks-module-status-dependent {
-  border-color: color-mix(in srgb, var(--color-level-warning, #d68c32) 55%, var(--color-border-light-2));
-  color: var(--color-level-warning, #d68c32);
-  background: color-mix(in srgb, var(--color-level-warning, #d68c32) 12%, transparent);
-}
-
-button.many-tweaks-module-information-tag:hover {
-  filter: brightness(1.12);
-}
-
-.many-tweaks-module-information-tag:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-
 /* Text Editor Layout — a real second ProseMirror toolbar row. */
 menu.many-tweaks-pm-toolbar-layout {
   display: flex !important;
@@ -1223,49 +1150,6 @@ menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
   display: flex;
   justify-content: flex-end;
   margin-top: 0.25rem;
-}
-
-
-/* Compact native settings: subtle Many Tweaks blue-gradient heading for Dual Monitor Support. */
-#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"]) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
-  gap: 0.42rem;
-  padding-block: 0.7rem;
-}
-
-#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
-  display: flex;
-  min-height: 2.15rem;
-  box-sizing: border-box;
-  grid-column: 1 / -1;
-  align-items: center;
-  margin: 0 0 0.15rem;
-  padding: 0.42rem 0.72rem;
-  border: 1px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 24%, var(--color-border-light-primary));
-  border-inline-start: 3px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 82%, var(--color-text-primary));
-  border-radius: 6px;
-  background: linear-gradient(
-    108deg,
-    color-mix(in srgb, var(--color-level-info, #4c91d2) 17%, var(--background)) 0%,
-    color-mix(in srgb, var(--color-level-info, #4c91d2) 8%, var(--background)) 58%,
-    color-mix(in srgb, var(--color-level-info, #4c91d2) 3%, var(--background)) 100%
-  );
-  color: var(--color-text-primary);
-  font-size: 0.8rem;
-  font-weight: 750;
-  letter-spacing: 0.035em;
-  line-height: 1.3;
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--background) 65%, transparent);
-}
-
-#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
-  content: "Dual Monitor Support";
-}
-
-html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
-  content: "Suporte a Dois Monitores";
 }
 
 
