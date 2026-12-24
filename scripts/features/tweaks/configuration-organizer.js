@@ -436,7 +436,12 @@ export function registerConfigurationOrganizerSettings() {
     scope: "client",
     config: false,
     type: Object,
-    default: { version: 1, folders: [], unorganized: [] }
+    default: {
+      version: 2,
+      folderOrderMode: "alphabetical",
+      folders: [],
+      unorganized: []
+    }
   });
 }
 
@@ -579,8 +584,9 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
     const folderPositionInput = event.target?.closest?.("[data-folder-position]");
     if (folderPositionInput) {
-      const position = Number(folderPositionInput.value);
-      if (!Number.isFinite(position)) {
+      const rawPosition = String(folderPositionInput.value ?? "").trim();
+      const position = Number(rawPosition);
+      if (!rawPosition || !Number.isFinite(position)) {
         await this.render({ force: true });
         return;
       }
