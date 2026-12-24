@@ -548,8 +548,13 @@ function applyModuleManagementGrouping(application, renderedElement = null) {
 
   restoreModuleManagementList(list, state);
   state.application = application;
+  const previousRoot = state.root;
+  const previousFrameRoot = state.frameRoot;
   state.root = root;
   state.frameRoot = getSettingsFrameRoot(application, root);
+  if (previousFrameRoot && previousFrameRoot !== state.frameRoot) {
+    previousFrameRoot.classList.remove("many-tweaks-module-management-organizer");
+  }
   state.frameRoot?.classList.add("many-tweaks-module-management-organizer");
   state.folderRecords.clear();
   registerOrganizerFrameAction(application);
@@ -611,7 +616,7 @@ function applyModuleManagementGrouping(application, renderedElement = null) {
     list.addEventListener("click", state.onClick);
   }
 
-  if (state.root !== root || !state.onFilter) {
+  if (previousRoot !== root || !state.onFilter) {
     state.root?.removeEventListener("input", state.onFilter);
     state.root?.removeEventListener("change", state.onFilter);
     state.root?.removeEventListener("click", state.onFilter);
