@@ -142,6 +142,10 @@
         "Format": "Formato",
         "Font": "Fonte",
         "FontSize": "Tamanho da Fonte"
+      },
+      "ConfigurationOrganizer": {
+        "Name": "Organizador de Configurações",
+        "Hint": "Cria pastas personalizadas para agrupar visualmente as categorias de módulos na janela nativa de Configurações do Foundry."
       }
     },
     "OneJournalHandout": {
@@ -205,6 +209,21 @@
         "Left": "Esquerda",
         "Right": "Direita"
       }
+    },
+    "ConfigurationOrganizer": {
+      "SettingName": "Layout do Organizador de Configurações",
+      "SettingHint": "Armazena a organização pessoal das categorias de módulos.",
+      "Title": "Organizador de Configurações",
+      "Description": "Crie pastas e organize as categorias dos módulos ativos na barra lateral de Configurações do Foundry.",
+      "OpenManager": "Organizar pastas de configurações",
+      "FolderNamePlaceholder": "Nome da pasta",
+      "CreateFolder": "Criar pasta",
+      "Unorganized": "Módulos sem pasta",
+      "EmptyFolder": "Arraste módulos para cá",
+      "NoModules": "Nenhuma categoria de módulo ativo foi encontrada.",
+      "DeleteFolder": "Excluir pasta",
+      "DragHint": "Arraste as categorias dos módulos para as pastas. Core e o sistema ativo não podem ser movidos.",
+      "SaveFailed": "Não foi possível salvar a organização das pastas."
     }
   }
 }
