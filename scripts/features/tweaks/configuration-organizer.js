@@ -68,6 +68,20 @@ function getSettingsFrameRoot(application, renderedRoot) {
     ?? renderedRoot;
 }
 
+function registerOrganizerFrameAction(application) {
+  const actions = application?.options?.actions;
+  if (!actions || typeof actions !== "object" || actions[HEADER_ACTION]) return;
+
+  try {
+    actions[HEADER_ACTION] = function (event) {
+      event?.preventDefault?.();
+      return openOrganizer(this);
+    };
+  } catch (error) {
+    console.warn("[Many Tweaks] Could not register the Configuration Organizer ApplicationV2 action.", error);
+  }
+}
+
 function attachOrganizerFrameClick(application, root, state) {
   const frameRoot = getSettingsFrameRoot(application, root);
   if (!frameRoot) return;
@@ -210,6 +224,7 @@ function applyNavigationGrouping(application, renderedElement = null) {
 
   restoreNavigation(nav, state);
   state.application = application;
+  registerOrganizerFrameAction(application);
   attachOrganizerFrameClick(application, root, state);
   if (state.searchRoot !== root) {
     state.searchRoot?.removeEventListener("input", state.onSearchInput);
@@ -735,6 +750,7 @@ export const configurationOrganizer = Object.freeze({
     const onRenderApplication = (application, element) => {
       if (!activeFeature || !isSettingsConfigApplication(application)) return;
       try {
+        registerOrganizerFrameAction(application);
         applyNavigationGrouping(application, element);
       } catch (error) {
         logger?.error?.("Could not organize the Game Settings navigation.", error);
