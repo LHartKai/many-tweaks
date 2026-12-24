@@ -59,6 +59,45 @@ function getSettingsNavigation(root) {
   return root?.querySelector?.("aside nav.tabs, .sidebar nav.tabs, nav.tabs") ?? null;
 }
 
+function getSettingsFrameRoot(application, renderedRoot) {
+  const applicationRoot = getApplicationElement(application);
+  if (applicationRoot?.matches?.(".application")) return applicationRoot;
+  if (renderedRoot?.matches?.(".application")) return renderedRoot;
+  return renderedRoot?.closest?.(".application")
+    ?? applicationRoot
+    ?? renderedRoot;
+}
+
+function attachOrganizerFrameClick(application, root, state) {
+  const frameRoot = getSettingsFrameRoot(application, root);
+  if (!frameRoot) return;
+
+  if (state.frameRoot === frameRoot && state.onFrameClick) return;
+
+  state.frameRoot?.removeEventListener("click", state.onFrameClick, true);
+  state.frameRoot = frameRoot;
+  state.onFrameClick = (event) => {
+    const button = event.target?.closest?.('[data-action="' + HEADER_ACTION + '"]');
+    if (!button || !frameRoot.contains(button)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    try {
+      openOrganizer(application);
+    } catch (error) {
+      console.error("[Many Tweaks] Could not open Configuration Organizer.", error);
+      ui.notifications?.error?.(localize(
+        "MANY_TWEAKS.ConfigurationOrganizer.OpenFailed",
+        "Could not open the Configuration Organizer."
+      ));
+    }
+  };
+  // Frame buttons use the ApplicationV2 data-action dispatcher. Capture this
+  // one action before the generic dispatcher so it opens the manager directly.
+  frameRoot.addEventListener("click", state.onFrameClick, true);
+}
+
 function getTabId(element) {
   const tab = element?.matches?.("[data-tab]") ? element : element?.querySelector?.("[data-tab]");
   const id = tab?.dataset?.tab ?? tab?.getAttribute?.("data-tab");
@@ -142,6 +181,9 @@ function applyNavigationGrouping(application, renderedElement = null) {
     if (!record.nav.isConnected) {
       record.nav.removeEventListener("click", record.state.onClick);
       record.state.searchRoot?.removeEventListener("input", record.state.onSearchInput);
+      record.state.frameRoot?.removeEventListener("click", record.state.onFrameClick, true);
+      record.state.frameRoot = null;
+      record.state.onFrameClick = null;
       record.state.onClick = null;
       record.state.onSearchInput = null;
       record.state.searchRoot = null;
@@ -151,7 +193,15 @@ function applyNavigationGrouping(application, renderedElement = null) {
 
   let state = navigationStates.get(nav);
   if (!state) {
-    state = { originalChildren: [...nav.children], onClick: null, onSearchInput: null, searchRoot: null, application };
+    state = {
+      originalChildren: [...nav.children],
+      onClick: null,
+      onSearchInput: null,
+      searchRoot: null,
+      frameRoot: null,
+      onFrameClick: null,
+      application
+    };
     navigationStates.set(nav, state);
   }
   if (![...trackedNavigationStates].some((record) => record.nav === nav)) {
@@ -160,6 +210,7 @@ function applyNavigationGrouping(application, renderedElement = null) {
 
   restoreNavigation(nav, state);
   state.application = application;
+  attachOrganizerFrameClick(application, root, state);
   if (state.searchRoot !== root) {
     state.searchRoot?.removeEventListener("input", state.onSearchInput);
     state.searchRoot = root;
@@ -611,8 +662,7 @@ function installSettingsFrameButtonPatch(logger) {
       label: localize(
         "MANY_TWEAKS.ConfigurationOrganizer.OpenManager",
         "Organize settings folders"
-      ),
-      onClick: () => openOrganizer(this)
+      )
     });
     return buttons;
   };
@@ -679,6 +729,9 @@ export const configurationOrganizer = Object.freeze({
         const { nav, state } = record;
         nav.removeEventListener("click", state.onClick);
         state.searchRoot?.removeEventListener("input", state.onSearchInput);
+        state.frameRoot?.removeEventListener("click", state.onFrameClick, true);
+        state.frameRoot = null;
+        state.onFrameClick = null;
         state.onClick = null;
         state.onSearchInput = null;
         state.searchRoot = null;
