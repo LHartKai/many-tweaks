@@ -190,8 +190,21 @@ export function handleBatchSelectionClick(event, selection, contexts = null) {
   return true;
 }
 
+export function isBatchContextMenuInteraction(event) {
+  const target = getContextMenuTargetElement(event?.target);
+  if (!target) return false;
+
+  // Foundry v14 renders ContextMenu as a menu element. Keep the selected
+  // directory rows while the user is interacting with that menu so that
+  // wrapped native actions can still resolve the complete batch.
+  return Boolean(target.closest?.(
+    ".context-menu, #context-menu, [role='menu'], [data-context-menu]"
+  ));
+}
+
 export function clearBatchSelectionOnOtherClick(event, selection) {
   if (!event || isBatchSelectionGesture(event) || selection?.size === 0) return false;
+  if (isBatchContextMenuInteraction(event)) return false;
   selection.clear();
   return true;
 }

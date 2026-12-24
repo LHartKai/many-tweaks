@@ -11,6 +11,8 @@ import {
   wrapBatchContextMenuOptions,
   handleBatchDragStart,
   handleBatchSelectionClick,
+  isBatchContextMenuInteraction,
+  clearBatchSelectionOnOtherClick,
   isBatchSelectionGesture,
   moveBatchDocuments,
   parseBatchDragPayload,
@@ -251,9 +253,10 @@ describe("Batch Select — bulk context menu actions", () => {
     selection.toggle("actors", "document:actor-a");
     selection.toggle("actors", "document:actor-b");
 
+    const third = makeRow({ entryId: "actor-c" });
     assert.deepEqual(
-      getSelectedContextMenuTargets(makeRow({ entryId: "actor-c" }), contexts, selection, application),
-      [makeRow({ entryId: "actor-c" })]
+      getSelectedContextMenuTargets(third, contexts, selection, application),
+      [third]
     );
   });
 
@@ -675,6 +678,34 @@ describe("Batch Select — rendering and lifecycle", () => {
 
 
 describe("Batch Select — automatic clearing", () => {
+  it("keeps the selected batch while clicking an option inside Foundry's context menu", () => {
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    const menu = {};
+    const menuItem = {
+      closest(selector) {
+        return selector.includes(".context-menu") ? menu : null;
+      }
+    };
+    const event = { target: menuItem, button: 0 };
+
+    assert.equal(isBatchContextMenuInteraction(event), true);
+    assert.equal(clearBatchSelectionOnOtherClick(event, selection), false);
+    assert.equal(selection.size, 2);
+    assert.deepEqual(selection.keys, ["document:actor-a", "document:actor-b"]);
+  });
+
+  it("still clears the selected batch when clicking outside the context menu", () => {
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    const outsideTarget = { closest: () => null };
+    assert.equal(clearBatchSelectionOnOtherClick({ target: outsideTarget, button: 0 }, selection), true);
+    assert.equal(selection.size, 0);
+  });
   it("clears the whole selection on an ordinary click", async () => {
     const { clearBatchSelectionOnOtherClick } = await import("../scripts/features/tweaks/batch-select.js");
     const selection = new BatchSelectionState();
