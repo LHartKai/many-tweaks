@@ -26,6 +26,7 @@ class ApplicationV2 {
       ownerDocument: {
         defaultView: {
           innerWidth: viewportWidth,
+          screen: { isExtended: false, width: viewportWidth },
           document: { documentElement: { clientWidth: viewportWidth } }
         }
       },
@@ -58,6 +59,14 @@ class SettingsConfig extends ApplicationV2 {
     this.position.left = left;
     this.element.style.left = left + "px";
     return this.position;
+  }
+
+  setScreenLayout({ isExtended = false, screenWidth = 2000, viewportWidth = screenWidth } = {}) {
+    const ownerWindow = this.element.ownerDocument.defaultView;
+    ownerWindow.screen.isExtended = isExtended;
+    ownerWindow.screen.width = screenWidth;
+    ownerWindow.innerWidth = viewportWidth;
+    ownerWindow.document.documentElement.clientWidth = viewportWidth;
   }
 }
 
@@ -138,6 +147,48 @@ describe("Dual Monitor Support — positioning calculation", () => {
   });
 });
 
+describe("Dual Monitor Support — multi-screen detection", () => {
+  it("requires the browser to report an extended display workspace", () => {
+    assert.equal(featureApi.isHorizontallyExpandedAcrossScreens({
+      screen: { isExtended: false, width: 1920 },
+      viewportWidth: 3840
+    }), false);
+    assert.equal(featureApi.isHorizontallyExpandedAcrossScreens({
+      screen: { isExtended: true, width: 1920 },
+      viewportWidth: 3840
+    }), true);
+  });
+
+  it("does not mistake an available second display for an expanded Foundry viewport", () => {
+    assert.equal(featureApi.isHorizontallyExpandedAcrossScreens({
+      screen: { isExtended: true, width: 1920 },
+      viewportWidth: 1600
+    }), false);
+  });
+
+  it("ignores small width differences caused by browser chrome or rounding", () => {
+    assert.equal(featureApi.isHorizontallyExpandedAcrossScreens({
+      screen: { isExtended: true, width: 1920 },
+      viewportWidth: 1940
+    }), false);
+    assert.equal(featureApi.isHorizontallyExpandedAcrossScreens({
+      screen: { isExtended: true, width: 1920 },
+      viewportWidth: 1953
+    }), true);
+  });
+
+  it("fails closed when display geometry is unavailable", () => {
+    assert.equal(featureApi.isHorizontallyExpandedAcrossScreens({
+      screen: { isExtended: true },
+      viewportWidth: 3840
+    }), false);
+    assert.equal(featureApi.isHorizontallyExpandedAcrossScreens({
+      screen: { isExtended: true, width: 1920 },
+      viewportWidth: 0
+    }), false);
+  });
+});
+
 describe("Dual Monitor Support — automatic positioning rules", () => {
   it("only targets new framed applications with no explicit position", () => {
     assert.equal(featureApi.shouldAutoPositionApplication({
@@ -179,19 +230,108 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
     }), false);
   });
 
-  it("never repositions Foundry's native SettingsConfig, even when Dual Monitor is set to left or right", () => {
+  it("keeps native SettingsConfig centered when only one screen is available", () => {
     for (const side of ["left", "right"]) {
       preferredSide = side;
       const cleanup = featureApi.dualMonitorSupport.enable();
       const application = new SettingsConfig({ width: 780, viewportWidth: 2000 });
+      application.setScreenLayout({ isExtended: false, screenWidth: 2000, viewportWidth: 2000 });
 
       application.setPosition({});
 
-      // Match Foundry's own ApplicationV2 centering: (2000 - 780) / 2.
       assert.equal(application.position.left, 610);
       assert.equal(application.element.style.left, "610px");
       cleanup();
     }
+  });
+
+  it("positions SettingsConfig in the selected half only when the renderer spans multiple screens", () => {
+    const expected = { left: 570, right: 2490 };
+    for (const side of ["left", "right"]) {
+      preferredSide = side;
+      const cleanup = featureApi.dualMonitorSupport.enable();
+      const application = new SettingsConfig({ width: 780, viewportWidth: 3840 });
+      application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 3840 });
+
+      application.setPosition({});
+
+      assert.equal(application.position.left, expected[side]);
+      assert.equal(application.element.style.left, expected[side] + "px");
+      cleanup();
+    }
+  });
+
+  it("does not reposition SettingsConfig merely because a second display is connected", () => {
+    preferredSide = "right";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new SettingsConfig({ width: 780, viewportWidth: 1600 });
+    application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 1600 });
+
+    application.setPosition({});
+
+    assert.equal(application.position.left, 410);
+    cleanup();
+  });
+
+  it("does not reposition SettingsConfig across a wide single-screen viewport", () => {
+    preferredSide = "right";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new SettingsConfig({ width: 780, viewportWidth: 3840 });
+    application.setScreenLayout({ isExtended: false, screenWidth: 3840, viewportWidth: 3840 });
+
+    application.setPosition({});
+
+    assert.equal(application.position.left, 1530);
+    cleanup();
+  });
+
+  it("adapts the cached native SettingsConfig when the renderer is expanded after its first opening", () => {
+    preferredSide = "left";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new SettingsConfig({ width: 780, viewportWidth: 1920 });
+    application.setScreenLayout({ isExtended: false, screenWidth: 1920, viewportWidth: 1920 });
+
+    application.setPosition({});
+    assert.equal(application.position.left, 570);
+
+    application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 3840 });
+    application.setPosition({ left: application.position.left });
+
+    assert.equal(application.position.left, 570);
+    cleanup();
+  });
+
+  it("restores native centering when the multi-screen workspace is no longer expanded", () => {
+    preferredSide = "right";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new SettingsConfig({ width: 780, viewportWidth: 3840 });
+    application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 3840 });
+
+    application.setPosition({});
+    assert.equal(application.position.left, 2490);
+
+    application.setScreenLayout({ isExtended: false, screenWidth: 1920, viewportWidth: 1920 });
+    application.setPosition({ left: application.position.left });
+
+    assert.equal(application.position.left, 570);
+    cleanup();
+  });
+
+  it("preserves a manually moved SettingsConfig while the workspace is expanded", () => {
+    preferredSide = "right";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new SettingsConfig({ width: 780, viewportWidth: 3840 });
+    application.setScreenLayout({ isExtended: true, screenWidth: 1920, viewportWidth: 3840 });
+
+    application.setPosition({});
+    assert.equal(application.position.left, 2490);
+
+    application.setPosition({ left: 777 });
+    assert.equal(application.position.left, 777);
+
+    application.setPosition({ top: 80 });
+    assert.equal(application.position.left, 777);
+    cleanup();
   });
 
   it("uses the application's own renderer viewport, not the global window", () => {
