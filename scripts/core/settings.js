@@ -1,7 +1,6 @@
 import { MODULE_ID } from "./constants.js";
 import { featureManager } from "./feature-manager.js";
 import { ManyTweaksSettingsApp } from "../apps/settings-app.js";
-import { registerCustomFontsSettingsMenu, registerCustomFontsRuntime } from "../features/text-editor/custom-fonts.js";
 
 function registerMainSettingsMenu() {
   try {
@@ -44,10 +43,4 @@ export function registerSettings() {
     }
   }
 
-  try {
-    registerCustomFontsSettingsMenu();
-    registerCustomFontsRuntime();
-  } catch (error) {
-    console.error("[Many Tweaks] Could not register Custom Fonts settings or runtime.", error);
-  }
 }
