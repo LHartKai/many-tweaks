@@ -86,7 +86,8 @@ export function disguiseUnreachableLinks(root, {
   packs,
   fromUuidSync,
   limitedPermission,
-  createTextNode = (text) => globalThis.document.createTextNode(text)
+  createTextNode = (text) => globalThis.document.createTextNode(text),
+  onReplace = null
 } = {}) {
   if (!root || typeof root.querySelectorAll !== "function") return 0;
 
@@ -107,7 +108,9 @@ export function disguiseUnreachableLinks(root, {
       ? link.innerText
       : (link.textContent ?? "");
 
-    link.replaceWith(createTextNode(visibleText));
+    const replacement = createTextNode(visibleText);
+    onReplace?.(link, replacement);
+    link.replaceWith(replacement);
     replaced += 1;
   }
 
@@ -150,6 +153,21 @@ function getRenderedRoot(rootLike) {
   return null;
 }
 
+/**
+ * Restore transformed anchors only while their replacement text node is still
+ * in the DOM. This avoids overwriting any subsequent edits made by other code.
+ */
+export function restoreDisguisedLinks(replacements) {
+  let restored = 0;
+  for (const { original, replacement } of [...(replacements ?? [])].reverse()) {
+    if (!original || !replacement?.parentNode) continue;
+    replacement.replaceWith(original);
+    restored += 1;
+  }
+  replacements?.splice?.(0, replacements.length);
+  return restored;
+}
+
 export const disguiseUnreachableLinksFeature = Object.freeze({
   id: "disguise-unreachable-links",
   category: "tweaks",
@@ -175,7 +193,8 @@ export const disguiseUnreachableLinksFeature = Object.freeze({
           user: game.user,
           packs: game.packs,
           fromUuidSync: globalThis.fromUuidSync,
-          limitedPermission: globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.LIMITED
+          limitedPermission: globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.LIMITED,
+          onReplace: (original, replacement) => replacements.push({ original, replacement })
         });
 
         if (replaced > 0) {
@@ -187,9 +206,11 @@ export const disguiseUnreachableLinksFeature = Object.freeze({
     };
 
     const hookIds = [];
+    const replacements = [];
     const cleanup = () => {
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
       hookIds.length = 0;
+      restoreDisguisedLinks(replacements);
     };
     addCleanup?.(cleanup);
     hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", processRender)]);
