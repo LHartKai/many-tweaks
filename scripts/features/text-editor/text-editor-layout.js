@@ -308,7 +308,9 @@ export function organizeQuickFormatItems(items) {
   if (!actionIds.length) return 0;
 
   const actionSet = new Set(actionIds);
-  const secondaryItems = items.filter((item) => actionSet.has(item.action));
+  const secondaryItems = actionIds
+    .map((action) => items.find((item) => item.action === action))
+    .filter(Boolean);
   for (const item of secondaryItems) {
     appendItemClass(item, "many-tweaks-pm-toolbar-row-two");
     if (String(item.action).startsWith("many-tweaks-inline-")) {
