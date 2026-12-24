@@ -172,6 +172,7 @@
         "MissingSourcePage": "Não foi possível identificar a página atual do Journal.",
         "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações.",
         "NoEligiblePlayers": "Nenhum dos jogadores selecionados tem permissão para visualizar o Diário dos Jogadores.",
+        "ShareInProgress": "Já existe um compartilhamento desta página do Diário em andamento.",
         "SourceCleanupFailed": "A página foi compartilhada, mas não foi possível arquivar ou excluir a original.",
         "GMOpenFailed": "A página foi compartilhada, mas não foi possível abri-la na janela de Diário do Mestre."
       }
