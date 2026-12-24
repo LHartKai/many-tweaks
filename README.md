@@ -71,7 +71,7 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Dual Monitor Support | Off | Client |
 | Tweaks | Folder Clearing | Off | World |
 | Tweaks | Disguise Unreachable Links | Off | World |
-| Tweaks | Added Module Information | Off | Client |
+| Tweaks | Added Module Information | Off | Client |\n| Tweaks | Configuration Organizer | Off | Client |
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | One Journal Handout | Off | World |
 | Core CSS | Better Thumbnails Display | Off | Client |
@@ -122,6 +122,10 @@ A dedicated **Manage fonts…** button appears in the Foundry module settings al
 ### Text Editor Layout
 
 The H1–H6 styles are moved out of the general **Format** dropdown into a dedicated **Headings** dropdown. Structural, font, and insertion controls stay on the first row; bold, italic, underline, strike-through, and code are grouped on a second row. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
+
+### Configuration Organizer
+
+When enabled, a folder-tree control is added to the native Game Settings window header. It opens a separate manager where each client can create, rename, and delete folders, then drag active module categories into folders or back into the unorganized list. The native category buttons and their original settings forms are kept; this feature changes only their visual order in the Settings sidebar. Core and the active game system remain fixed outside user folders. Folder assignments are stored as a client preference, so a temporarily inactive module keeps its saved location and returns to it when active again. The native settings search temporarily expands collapsed folders so matching module categories remain reachable.
 
 ### Added Module Information
 
