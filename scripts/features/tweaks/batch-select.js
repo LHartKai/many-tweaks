@@ -556,7 +556,7 @@ function notifyBatchDeleteError() {
     : "The batch delete operation could not be completed.");
 }
 
-function updateSelectionAfterBatchDelete(rows, result, selection, application, tabId) {
+export function updateSelectionAfterBatchDelete(rows, result, selection, application, tabId) {
   const deletedIds = new Set(result?.deletedIds ?? []);
   for (const row of rows ?? []) {
     const identity = getDirectoryItemIdentity(row, { application });
