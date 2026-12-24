@@ -52,14 +52,6 @@
       "JournalSidebarHint": "Journal thumbnails and navigation improvements."
     },
     "Features": {
-      "ChatTimeTooltip": {
-        "Name": "Chat Message Date and Time Tooltip",
-        "Hint": "Shows the full date and time when hovering over a chat message timestamp."
-      },
-      "ClickAnywhereCloseMainMenu": {
-        "Name": "Click Anywhere to Close Main Menu",
-        "Hint": "Closes the Main Menu when you click the screen, as long as it was already open before the click. The hotbar's menu button can still open it normally."
-      },
       "DisguiseUnreachableLinks": {
         "Name": "Disguise Unreachable Links",
         "Hint": "For players, replaces Actor and Journal links without LIMITED permission with plain text, removing the icon and link."
@@ -84,10 +76,6 @@
       "OneJournalHandout": {
         "Name": "One Journal Handout",
         "Hint": "Adds a button to Journal headers to share the current page to a dedicated players Journal, preserving handout order."
-      },
-      "DualMonitorSupport": {
-        "Name": "Dual Monitor Support",
-        "Hint": "Centers new dialogs and popups in the left or right half of the Foundry window. Works in both the browser and the desktop application. To use both displays, stretch the Foundry window across the monitors."
       },
       "FolderClearing": {
         "Name": "Folder Clearing",
@@ -117,16 +105,6 @@
           "PortraitAdjustments": "Actor Sidebar portrait adjustments",
           "PortraitAdjustmentsHint": "Personal settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Actor sheets and token images are excluded."
         }
-      },
-      "AddedModuleInformation": {
-        "Name": "Added Module Information",
-        "Hint": "Adds dependency status tags to Manage Modules: active (green), installed but inactive (blue), or missing (red). Each required module also lists which other modules depend on it, with clickable links between entries.",
-        "Requires": "Requires",
-        "Supports": "Supports",
-        "DependencyActive": "Required module is installed and active",
-        "DependencyInactive": "Required module is installed but inactive",
-        "DependencyMissing": "Required module is not installed",
-        "JumpToDependent": "Jump to a module that requires this package"
       },
       "CustomFonts": {
         "Name": "Custom Fonts",
@@ -199,15 +177,6 @@
         "ShareInProgress": "A share operation for this Journal page is already in progress.",
         "SourceCleanupFailed": "The handout was shared, but the original page could not be archived or deleted.",
         "GMOpenFailed": "The handout was shared, but could not be opened in the GM's Journal window."
-      }
-    },
-    "DualMonitorSupport": {
-      "Settings": {
-        "Side": "Side for new dialogs and popups",
-        "SideHint": "Choose which half of the Foundry window should center new dialogs and popups. Select None to keep the default positioning.",
-        "None": "None — default positioning",
-        "Left": "Left",
-        "Right": "Right"
       }
     },
     "ConfigurationOrganizer": {
