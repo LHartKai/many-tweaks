@@ -58,6 +58,35 @@ describe("Better Thumbnails Display — scene artwork", () => {
       src: "maps/old-town.webp", uuid: scene.uuid, shareable: true, window: { title: "Old Town" }
     });
   });
+  it("loads a world Scene from a normal Collection.get method", async () => {
+    const scene = { uuid: "Scene.world-scene", name: "World Scene", background: { src: "maps/world.webp" } };
+    let requestedId = null;
+    const app = {
+      collection: {
+        documentName: "Scene",
+        get(id) { requestedId = id; return scene; }
+      }
+    };
+    const { addSceneArtworkButtons } = featureApi;
+    const button = {
+      dataset: {},
+      addEventListener(type, callback) { this.listener = callback; },
+      setAttribute(name, value) { this[name] = value; },
+      innerHTML: "",
+      remove() {}
+    };
+    const row = {
+      dataset: { entryId: "world-scene" },
+      ownerDocument: { createElement: () => button },
+      classList: { contains: () => false, add() {}, remove() {} },
+      querySelector: () => null,
+      append() {}
+    };
+    addSceneArtworkButtons(app, { querySelectorAll: () => [row] }, { error() {} });
+    await button.listener({ preventDefault() {}, stopPropagation() {} });
+    assert.equal(requestedId, "world-scene");
+    assert.equal(renderOptions.src, "maps/world.webp");
+  });
 
   it("generates a thumbnail before opening a video background", async () => {
     let thumbnailOptions = null;
@@ -82,6 +111,32 @@ describe("Better Thumbnails Display — scene artwork", () => {
 
 describe("Better Thumbnails Display — rendering lifecycle", () => {
   it("adds the visual class, decorates Scene compendium rows, and cleans up", async () => {
+  it("applies the styling class to detached V2 FilePicker documents and releases it on close", () => {
+    const mainDocument = globalThis.document;
+    const detachedDocument = {
+      body: {
+        classes: new Set(),
+        classList: {
+          contains(value) { return detachedDocument.body.classes.has(value); },
+          add(value) { detachedDocument.body.classes.add(value); },
+          remove(value) { detachedDocument.body.classes.delete(value); }
+        }
+      }
+    };
+    const cleanup = featureApi.betterThumbnailsDisplay.enable({ logger: { error() {} } });
+    const renderHook = hooks.get("renderApplicationV2");
+    const closeHook = hooks.get("closeApplicationV2");
+    const picker = { element: { ownerDocument: detachedDocument }, collection: null };
+
+    renderHook(picker, { ownerDocument: detachedDocument, querySelectorAll: () => [] });
+    assert.equal(detachedDocument.body.classes.has("many-tweaks-better-thumbnails"), true);
+    closeHook(picker);
+    assert.equal(detachedDocument.body.classes.has("many-tweaks-better-thumbnails"), false);
+    cleanup();
+    assert.equal(mainDocument.body.classes.has("many-tweaks-better-thumbnails"), false);
+  });
+
+
     const bodyClasses = globalThis.document.body.classes;
     const cleanup = featureApi.betterThumbnailsDisplay.enable({ logger: { error() {} } });
     assert.equal(bodyClasses.has("many-tweaks-better-thumbnails"), true);

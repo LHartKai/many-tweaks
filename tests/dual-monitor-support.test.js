@@ -190,6 +190,22 @@ describe("Dual Monitor Support — automatic positioning rules", () => {
     assert.equal(existing.position.left, 250);
     cleanup();
   });
+  it("preserves an explicit zero left after the application's first positioning", () => {
+    preferredSide = "right";
+    const cleanup = featureApi.dualMonitorSupport.enable();
+    const application = new ApplicationV2({ width: 600 });
+    application.setPosition({});
+    assert.equal(application.position.left, 1200);
+
+    application.setPosition({ left: 0 });
+    assert.equal(application.position.left, 0);
+
+    application.setPosition({ top: 80 });
+    assert.equal(application.position.left, 0);
+    cleanup();
+  });
+
+
 
   it("becomes inert after deactivation even if another module wrapped it later", () => {
     preferredSide = "left";

@@ -138,9 +138,16 @@ export const dualMonitorSupport = Object.freeze({
     }
 
     let active = true;
+    const explicitlyPositioned = new WeakSet();
+    const automaticallyPositioned = new WeakSet();
     const wrappedSetPosition = function (...args) {
       if (!active) return originalSetPosition.apply(this, args);
       const options = args[0] ?? {};
+      const hasExplicitLeft = Object.hasOwn(options, "left") && options.left !== undefined && options.left !== null;
+      if (hasExplicitLeft) explicitlyPositioned.add(this);
+      if (explicitlyPositioned.has(this) || automaticallyPositioned.has(this)) {
+        return originalSetPosition.apply(this, args);
+      }
       const previousPosition = this.position;
       const side = readPreferredSide();
       const shouldAutoPosition = shouldAutoPositionApplication({
@@ -181,6 +188,7 @@ export const dualMonitorSupport = Object.freeze({
       if (left === null || !element?.style) return result;
 
       element.style.left = `${left}px`;
+      automaticallyPositioned.add(this);
 
       // ApplicationV2 exposes its current position as a mutable object. Keep
       // it in sync with the element style so later position updates retain it.

@@ -61,7 +61,10 @@ async function handleArtworkClick(application, entryId, event, logger) {
   event?.stopPropagation?.();
   event?.stopImmediatePropagation?.();
   try {
-    const scene = await application.collection.getDocument(entryId);
+    const collection = application?.collection;
+    const scene = typeof collection?.getDocument === "function"
+      ? await collection.getDocument(entryId)
+      : collection?.get?.(entryId);
     if (!scene) throw new Error("The selected compendium Scene could not be loaded.");
     const result = await openSceneArtwork(scene);
     if (result.status === "missing-image") {
@@ -115,13 +118,29 @@ export const betterThumbnailsDisplay = Object.freeze({
   hint: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Hint",
   enable({ logger, addCleanup } = {}) {
     const documentStates = new Map();
+    const documentApplications = new Map();
     const insertedButtons = new Map();
     const hookIds = [];
-    const addDocumentClass = (targetDocument) => {
-      if (!targetDocument?.body || documentStates.has(targetDocument)) return;
-      const hadClass = targetDocument.body.classList.contains?.(BODY_CLASS) === true;
-      documentStates.set(targetDocument, { hadClass });
-      targetDocument.body.classList.add(BODY_CLASS);
+    const addDocumentClass = (targetDocument, application = null) => {
+      if (!targetDocument?.body) return;
+      if (!documentStates.has(targetDocument)) {
+        const hadClass = targetDocument.body.classList.contains?.(BODY_CLASS) === true;
+        documentStates.set(targetDocument, { hadClass });
+        targetDocument.body.classList.add(BODY_CLASS);
+      }
+      if (application) {
+        if (!documentApplications.has(targetDocument)) documentApplications.set(targetDocument, new Set());
+        documentApplications.get(targetDocument).add(application);
+      }
+    };
+    const releaseApplicationDocument = (application) => {
+      for (const [targetDocument, applications] of documentApplications) {
+        if (!applications.delete(application) || applications.size > 0 || targetDocument === globalThis.document) continue;
+        const state = documentStates.get(targetDocument);
+        if (state && !state.hadClass) targetDocument.body?.classList.remove(BODY_CLASS);
+        documentStates.delete(targetDocument);
+        documentApplications.delete(targetDocument);
+      }
     };
     const cleanup = () => {
       for (const [row, state] of insertedButtons) {
@@ -129,6 +148,7 @@ export const betterThumbnailsDisplay = Object.freeze({
         if (!state.hadEntryClass) row.classList?.remove?.("many-tweaks-scene-entry");
       }
       insertedButtons.clear();
+      documentApplications.clear();
       for (const [targetDocument, state] of documentStates) {
         if (!state.hadClass) targetDocument.body?.classList.remove(BODY_CLASS);
       }
@@ -140,14 +160,15 @@ export const betterThumbnailsDisplay = Object.freeze({
 
     addDocumentClass(globalThis.document);
     hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", (application, element) => {
+      // FilePicker and other V2 popouts can live in their own Document. Apply
+      // the CSS scope to every rendered window, not just Scene directories.
+      addDocumentClass(element?.ownerDocument ?? application?.element?.ownerDocument, application);
       if (application?.collection?.documentName !== "Scene") return;
-      addDocumentClass(element?.ownerDocument ?? application?.element?.ownerDocument);
       addSceneArtworkButtons(application, element, logger, (row, button, hadEntryClass) => {
         insertedButtons.set(row, { button, hadEntryClass, application });
       });
     })]);
     hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", (application) => {
-      if (application?.collection?.documentName !== "Scene") return;
       for (const [row, state] of insertedButtons) {
         if (state.application === application) {
           state.button.remove?.();
@@ -155,6 +176,7 @@ export const betterThumbnailsDisplay = Object.freeze({
           insertedButtons.delete(row);
         }
       }
+      releaseApplicationDocument(application);
     })]);
 
     return cleanup;
