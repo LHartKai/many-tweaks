@@ -12,6 +12,8 @@ const LAYOUT_SETTING = "configuration-organizer-layout";
 const HEADER_ACTION = "many-tweaks-configuration-organizer";
 const HEADER_ATTRIBUTE = "data-many-tweaks-folder-header";
 const COLLAPSED_CLASS = "many-tweaks-configuration-module-collapsed";
+const FOLDER_MEMBER_CLASS = "many-tweaks-configuration-module-in-folder";
+const FOLDER_ID_ATTRIBUTE = "data-many-tweaks-folder-id";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 let activeFeature = false;
@@ -62,7 +64,8 @@ function getRoot(application, renderedElement) {
 }
 
 function getSettingsNavigation(root) {
-  return root?.querySelector?.("aside nav.tabs, .sidebar nav.tabs, nav.tabs") ?? null;
+  const sidebar = root?.querySelector?.('aside[data-application-part="sidebar"]');
+  return sidebar?.querySelector?.("nav.tabs") ?? null;
 }
 
 function getSettingsFrameRoot(application, renderedRoot) {
@@ -132,7 +135,9 @@ function getModuleNavigationEntries(nav) {
   const fixedIds = new Set(getFixedCategoryIds());
   const entries = new Map();
 
-  for (const tabElement of nav.querySelectorAll("[data-tab]")) {
+  // CategoryBrowser v14 renders one direct tab button per category.
+  // Avoid matching any secondary tabs that might exist in another part.
+  for (const tabElement of nav.querySelectorAll(":scope > button[data-tab]")) {
     const id = getTabId(tabElement);
     if (!id || fixedIds.has(id)) continue;
     const module = game.modules?.get?.(id);
@@ -163,6 +168,10 @@ function restoreNavigation(nav, state) {
   nav.querySelectorAll("[" + HEADER_ATTRIBUTE + "]").forEach((element) => element.remove());
   nav.querySelectorAll("." + COLLAPSED_CLASS).forEach((element) => {
     element.classList.remove(COLLAPSED_CLASS);
+  });
+  nav.querySelectorAll("." + FOLDER_MEMBER_CLASS).forEach((element) => {
+    element.classList.remove(FOLDER_MEMBER_CLASS);
+    element.removeAttribute(FOLDER_ID_ATTRIBUTE);
   });
 
   const known = new Set(state.originalChildren);
@@ -310,6 +319,8 @@ function applyNavigationGrouping(application, renderedElement = null) {
 
     for (const item of folderEntries) {
       item.entry.style.order = String(visualOrder++);
+      item.entry.classList.add(FOLDER_MEMBER_CLASS);
+      item.entry.setAttribute(FOLDER_ID_ATTRIBUTE, folder.id);
       item.entry.classList.toggle(COLLAPSED_CLASS, collapsed);
     }
   }
@@ -318,6 +329,8 @@ function applyNavigationGrouping(application, renderedElement = null) {
     const item = entries.get(module.id);
     if (!item) continue;
     item.entry.style.order = String(visualOrder++);
+    item.entry.classList.remove(FOLDER_MEMBER_CLASS);
+    item.entry.removeAttribute(FOLDER_ID_ATTRIBUTE);
   }
 
   if (!state.onClick) {
