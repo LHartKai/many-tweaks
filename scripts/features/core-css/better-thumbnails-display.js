@@ -53,6 +53,20 @@ function restorePortraitImage(image, state) {
   if (!state.hadClass) image.classList?.remove?.(ADJUSTED_CLASS);
 }
 
+export function getPortraitTransformStyles(adjustment = {}) {
+  const { zoom, x, y } = normalizePortraitAdjustment(adjustment);
+  const overflow = (1 - 1 / zoom) * 100;
+  const percent = (value) => `${Math.round(value * 100) / 100}%`;
+  return {
+    objectPosition: `${x}% ${y}%`,
+    transform: `scale(${zoom})`,
+    transformOrigin: `${x}% ${y}%`,
+    // Move the clipped viewport with the focal point. Combined with the same
+    // transform origin, this makes the visible crop reach all four image edges.
+    clipPath: `inset(${percent(y * overflow)} ${percent((100 - x) * overflow)} ${percent((100 - y) * overflow)} ${percent(x * overflow)})`
+  };
+}
+
 export function applyPortraitAdjustmentToImage(image, adjustment, snapshots = new Map()) {
   if (!image?.style) return false;
   const normalized = normalizePortraitAdjustment(adjustment);
@@ -71,11 +85,11 @@ export function applyPortraitAdjustmentToImage(image, adjustment, snapshots = ne
       hadClass: image.classList?.contains?.(ADJUSTED_CLASS) === true
     });
   }
-  image.style.setProperty("object-position", `${normalized.x}% ${normalized.y}%`);
-  image.style.setProperty("transform", `scale(${normalized.zoom})`);
-  image.style.setProperty("transform-origin", "center center");
-  const inset = Math.round(((1 - 1 / normalized.zoom) / 2) * 10_000) / 100;
-  image.style.setProperty("clip-path", `inset(${inset}% ${inset}% ${inset}% ${inset}%)`);
+  const styles = getPortraitTransformStyles(normalized);
+  image.style.setProperty("object-position", styles.objectPosition);
+  image.style.setProperty("transform", styles.transform);
+  image.style.setProperty("transform-origin", styles.transformOrigin);
+  image.style.setProperty("clip-path", styles.clipPath);
   image.classList?.add?.(ADJUSTED_CLASS);
   return true;
 }
@@ -166,8 +180,11 @@ export async function promptPortraitAdjustment(actor, {
         const zoom = clamp(root.querySelector('[name="zoom"]')?.value, 1, 3, current.zoom);
         const x = clamp(root.querySelector('[name="x"]')?.value, 0, 100, current.x);
         const y = clamp(root.querySelector('[name="y"]')?.value, 0, 100, current.y);
-        preview.style.objectPosition = `${x}% ${y}%`;
-        preview.style.transform = `scale(${zoom})`;
+        const styles = getPortraitTransformStyles({ zoom, x, y });
+        preview.style.objectPosition = styles.objectPosition;
+        preview.style.transform = styles.transform;
+        preview.style.transformOrigin = styles.transformOrigin;
+        preview.style.clipPath = styles.clipPath;
         onPreview({ zoom, x, y });
         for (const key of ["zoom", "x", "y"]) {
           const output = root.querySelector(`[data-value-for="${key}"]`);

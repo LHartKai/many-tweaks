@@ -8,6 +8,7 @@ import {
   buildPortraitEditorContent,
   getActorIdFromContextTarget,
   getPortraitAdjustment,
+  getPortraitTransformStyles,
   normalizePortraitAdjustment,
   promptPortraitAdjustment
 } from "../scripts/features/core-css/better-thumbnails-display.js";
@@ -84,12 +85,29 @@ describe("Actor Sidebar Portrait Adjustment — image framing", () => {
     applyPortraitAdjustmentToImage(image, { zoom: 1.8, x: 35, y: 65 }, snapshots);
     assert.equal(image.style.getPropertyValue("object-position"), "35% 65%");
     assert.equal(image.style.getPropertyValue("transform"), "scale(1.8)");
+    assert.equal(image.style.getPropertyValue("transform-origin"), "35% 65%");
     assert.equal(image.style.getPropertyValue("object-fit"), "");
-    // Shrink the clip region in local coordinates so the transformed image
-    // remains inside the original thumbnail box instead of covering its label.
-    assert.equal(image.style.getPropertyValue("clip-path"), "inset(22.22% 22.22% 22.22% 22.22%)");
+    assert.equal(image.style.getPropertyValue("clip-path"), "inset(28.89% 28.89% 15.56% 15.56%)");
     assert.equal(image.classList.contains("many-tweaks-actor-portrait-adjusted"), true);
   });
+  it("lets horizontal and vertical focal controls reach all four image edges while zoomed", () => {
+    const topLeft = getPortraitTransformStyles({ zoom: 2, x: 0, y: 0 });
+    assert.equal(topLeft.transformOrigin, "0% 0%");
+    assert.equal(topLeft.clipPath, "inset(0% 50% 50% 0%)");
+
+    const bottomRight = getPortraitTransformStyles({ zoom: 2, x: 100, y: 100 });
+    assert.equal(bottomRight.transformOrigin, "100% 100%");
+    assert.equal(bottomRight.clipPath, "inset(50% 0% 0% 50%)");
+
+    const topRight = getPortraitTransformStyles({ zoom: 2, x: 100, y: 0 });
+    assert.equal(topRight.transformOrigin, "100% 0%");
+    assert.equal(topRight.clipPath, "inset(0% 0% 50% 50%)");
+
+    const bottomLeft = getPortraitTransformStyles({ zoom: 2, x: 0, y: 100 });
+    assert.equal(bottomLeft.transformOrigin, "0% 100%");
+    assert.equal(bottomLeft.clipPath, "inset(50% 50% 0% 0%)");
+  });
+
   it("restores pre-existing styles when reset to native framing", () => {
     const image = createImage();
     image.style.setProperty("object-position", "right center");
@@ -195,6 +213,8 @@ describe("Actor Sidebar Portrait Adjustment — v14 context menu and dialog", ()
     assert.equal(result, null);
     assert.equal(preview.style.transform, "scale(2.1)");
     assert.equal(preview.style.objectPosition, "30% 70%");
+    assert.equal(preview.style.transformOrigin, "30% 70%");
+    assert.equal(preview.style.clipPath, "inset(36.67% 36.67% 15.71% 15.71%)");
     assert.deepEqual(previewValues, [
       { zoom: 1.4, x: 30, y: 70 },
       { zoom: 2.1, x: 30, y: 70 },
