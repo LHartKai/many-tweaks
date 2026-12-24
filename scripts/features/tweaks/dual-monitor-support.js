@@ -200,6 +200,7 @@ export const dualMonitorSupport = Object.freeze({
     let active = true;
     const explicitlyPositioned = new WeakSet();
     const automaticallyPositioned = new WeakSet();
+    const automaticallyPositionedSettings = new Set();
     const wrappedSetPosition = function (...args) {
       if (!active) return originalSetPosition.apply(this, args);
 
@@ -216,6 +217,8 @@ export const dualMonitorSupport = Object.freeze({
       // reposition; an unchanged cached value may adapt to a newly expanded view.
       if (hasExplicitLeft && (!isSettingsConfig || options.left !== previousLeft)) {
         explicitlyPositioned.add(this);
+        automaticallyPositioned.delete(this);
+        if (isSettingsConfig) automaticallyPositionedSettings.delete(this);
       }
 
       if (explicitlyPositioned.has(this)) {
@@ -231,14 +234,20 @@ export const dualMonitorSupport = Object.freeze({
           viewportWidth
         });
 
-      if (isSettingsConfig && !isExpandedAcrossScreens) {
-        // Restore native centering when a previously expanded workspace returns
-        // to a single display. Do not leave the cached singleton at a half-screen
-        // coordinate from the old viewport.
-        if (automaticallyPositioned.has(this)) {
+      if (isSettingsConfig && (!isExpandedAcrossScreens || side === "none")) {
+        // Restore native centering when the renderer returns to one display or
+        // the user disables left/right placement. Do not leave the cached
+        // singleton at a half-screen coordinate from the old viewport.
+        if (automaticallyPositionedSettings.has(this)) {
           automaticallyPositioned.delete(this);
-          const resetOptions = { ...options, left: undefined };
-          return originalSetPosition.call(this, resetOptions);
+          automaticallyPositionedSettings.delete(this);
+          if (this.element) {
+            return originalSetPosition.call(this, { ...options, left: undefined });
+          }
+          if (this.position && typeof this.position === "object") {
+            this.position.left = undefined;
+          }
+          return this.position;
         }
         return originalSetPosition.apply(this, args);
       }
@@ -287,6 +296,7 @@ export const dualMonitorSupport = Object.freeze({
 
       element.style.left = String(left) + "px";
       automaticallyPositioned.add(this);
+      if (isSettingsConfig) automaticallyPositionedSettings.add(this);
 
       // ApplicationV2 exposes its current position as a mutable object. Keep
       // it in sync with the element style so later position updates retain it.
@@ -307,6 +317,24 @@ export const dualMonitorSupport = Object.freeze({
       if (prototype.setPosition === wrappedSetPosition) {
         prototype.setPosition = originalSetPosition;
       }
+
+      // SettingsConfig is cached by Foundry. Restore only instances that this
+      // feature actually moved, so disabling the feature cannot leave the
+      // singleton in a stale half-screen position. A manually moved instance
+      // is removed from this set when its explicit position is detected.
+      for (const application of automaticallyPositionedSettings) {
+        try {
+          automaticallyPositioned.delete(application);
+          if (application.element) {
+            originalSetPosition.call(application, { left: undefined });
+          } else if (application.position && typeof application.position === "object") {
+            application.position.left = undefined;
+          }
+        } catch (error) {
+          logger?.warn?.("Could not restore native Game Settings positioning after disabling Dual Monitor Support.", error);
+        }
+      }
+      automaticallyPositionedSettings.clear();
     };
   }
 });
