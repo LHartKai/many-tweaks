@@ -161,7 +161,8 @@ function applyNavigationGrouping(application, renderedElement = null) {
   if (state.searchRoot !== root) {
     state.searchRoot?.removeEventListener("input", state.onSearchInput);
     state.searchRoot = root;
-    state.onSearchInput = () => {
+    state.onSearchInput = (event) => {
+      if (!event.target?.matches?.('input[type="search"]')) return;
       const searchInput = root?.querySelector?.('input[type="search"]');
       const searching = Boolean(String(searchInput?.value ?? "").trim());
       if (searching) {
