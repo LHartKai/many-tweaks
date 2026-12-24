@@ -1,0 +1,161 @@
+const RESERVED_CATEGORY_IDS = new Set(["core", "system"]);
+
+function normalizeId(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function normalizeModuleIds(values, reservedIds, assignedIds = new Set()) {
+  if (!Array.isArray(values)) return [];
+  const result = [];
+
+  for (const rawId of values) {
+    const id = normalizeId(rawId);
+    if (!id || reservedIds.has(id) || assignedIds.has(id)) continue;
+    assignedIds.add(id);
+    result.push(id);
+  }
+
+  return result;
+}
+
+/**
+ * Normalize the client-side folder layout while preserving assignments for
+ * temporarily inactive modules. Core and the active game system are reserved
+ * categories and can never be placed in a user folder.
+ *
+ * @param {unknown} value
+ * @param {Iterable<string>} [fixedCategoryIds]
+ * @returns {{version: number, folders: Array<{id: string, name: string, modules: string[], collapsed: boolean}>, unorganized: string[]}}
+ */
+export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = []) {
+  const reservedIds = new Set(RESERVED_CATEGORY_IDS);
+  for (const id of fixedCategoryIds ?? []) {
+    if (typeof id === "string" && id.trim()) reservedIds.add(id.trim());
+  }
+
+  const source = value && typeof value === "object" ? value : {};
+  const sourceFolders = Array.isArray(source.folders) ? source.folders : [];
+  const folderIds = new Set();
+  const assignedIds = new Set();
+  const folders = [];
+
+  for (const rawFolder of sourceFolders) {
+    if (!rawFolder || typeof rawFolder !== "object") continue;
+    const id = normalizeId(rawFolder.id);
+    const name = typeof rawFolder.name === "string" ? rawFolder.name.trim().slice(0, 48) : "";
+    if (!id || id.length > 128 || folderIds.has(id) || !name) continue;
+
+    folderIds.add(id);
+    const modules = normalizeModuleIds(rawFolder.modules, reservedIds, assignedIds);
+    folders.push({
+      id,
+      name,
+      modules,
+      collapsed: rawFolder.collapsed === true
+    });
+  }
+
+  const unorganized = normalizeModuleIds(source.unorganized, reservedIds, assignedIds);
+
+  return {
+    version: 1,
+    folders,
+    unorganized
+  };
+}
+
+/**
+ * Move a module category into a folder or back to the unorganized list.
+ * Supplying beforeModuleId reorders it relative to another item in the
+ * destination. Passing null/empty destinationFolderId means unorganized.
+ *
+ * @param {object} layout
+ * @param {string} moduleId
+ * @param {string|null} destinationFolderId
+ * @param {string|null} [beforeModuleId]
+ * @param {Iterable<string>} [fixedCategoryIds]
+ */
+export function moveConfigurationModule(
+  layout,
+  moduleId,
+  destinationFolderId = null,
+  beforeModuleId = null,
+  fixedCategoryIds = []
+) {
+  const next = normalizeConfigurationOrganizerLayout(layout, fixedCategoryIds);
+  const id = normalizeId(moduleId);
+  const reservedIds = new Set([...RESERVED_CATEGORY_IDS, ...fixedCategoryIds]);
+  if (!id || reservedIds.has(id)) return next;
+
+  for (const folder of next.folders) {
+    folder.modules = folder.modules.filter((candidate) => candidate !== id);
+  }
+  next.unorganized = next.unorganized.filter((candidate) => candidate !== id);
+
+  let destination;
+  if (destinationFolderId === null || destinationFolderId === undefined || destinationFolderId === "") {
+    destination = next.unorganized;
+  } else {
+    destination = next.folders.find((folder) => folder.id === destinationFolderId)?.modules;
+  }
+  if (!destination) return next;
+
+  const beforeIndex = beforeModuleId && beforeModuleId !== id
+    ? destination.indexOf(beforeModuleId)
+    : -1;
+  if (beforeIndex >= 0) destination.splice(beforeIndex, 0, id);
+  else destination.push(id);
+
+  return normalizeConfigurationOrganizerLayout(next, fixedCategoryIds);
+}
+
+/**
+ * Build the visible groups from the current SettingsConfig category entries.
+ * Modules no longer active remain stored in the layout but are not rendered.
+ *
+ * @param {Array<{id: string, name: string}>} availableModules
+ * @param {object} layout
+ * @param {Iterable<string>} [fixedCategoryIds]
+ */
+export function buildConfigurationOrganizerGroups(
+  availableModules,
+  layout,
+  fixedCategoryIds = []
+) {
+  const normalized = normalizeConfigurationOrganizerLayout(layout, fixedCategoryIds);
+  const available = Array.isArray(availableModules)
+    ? availableModules.filter((module) => module && typeof module.id === "string")
+    : [];
+  const byId = new Map(available.map((module) => [module.id, module]));
+  const assigned = new Set();
+
+  const folders = normalized.folders.map((folder) => {
+    const modules = folder.modules
+      .map((id) => byId.get(id))
+      .filter(Boolean);
+    for (const module of modules) assigned.add(module.id);
+    return {
+      id: folder.id,
+      name: folder.name,
+      collapsed: folder.collapsed,
+      modules
+    };
+  }).filter((folder) => folder.modules.length > 0);
+
+  const unorganized = [];
+  for (const id of normalized.unorganized) {
+    const module = byId.get(id);
+    if (module && !assigned.has(id)) {
+      unorganized.push(module);
+      assigned.add(id);
+    }
+  }
+  for (const module of available) {
+    if (!assigned.has(module.id)) {
+      unorganized.push(module);
+      assigned.add(module.id);
+    }
+  }
+
+  return { folders, unorganized };
+}
