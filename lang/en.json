@@ -52,10 +52,6 @@
       "JournalSidebarHint": "Journal thumbnails and navigation improvements."
     },
     "Features": {
-      "DisguiseUnreachableLinks": {
-        "Name": "Disguise Unreachable Links",
-        "Hint": "For players, replaces Actor and Journal links without LIMITED permission with plain text, removing the icon and link."
-      },
       "BatchSelect": {
         "Name": "Batch Select",
         "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar. Drag selected documents onto folders or the tab root to move them together. Drag selected Items onto a character sheet to add them all at once. Drag selected Actors onto the canvas to create their tokens. A normal click anywhere else clears the selection.",
@@ -72,10 +68,6 @@
         "DeleteBatchUnavailable": "Could not resolve every selected document. Nothing was deleted.",
         "DeleteBatchPartial": "Deleted {{deleted}} item(s); {{failed}} could not be deleted.",
         "DeleteBatchError": "The batch delete operation could not be completed."
-      },
-      "OneJournalHandout": {
-        "Name": "One Journal Handout",
-        "Hint": "Adds a button to Journal headers to share the current page to a dedicated players Journal, preserving handout order."
       },
       "BetterThumbnailsDisplay": {
         "Name": "Actor Portrait Framing",
@@ -94,78 +86,9 @@
           "PortraitAdjustmentsHint": "Personal settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Actor sheets and token images are excluded."
         }
       },
-      "CustomFonts": {
-        "Name": "Custom Fonts",
-        "Hint": "Lets the GM add local font files through Foundry's native font manager and expose fonts marked for the Text Editor to everyone in the world.",
-        "ManageFonts": "Manage fonts…",
-        "FontManagerUnavailable": "The Foundry font manager is not available in this version.",
-        "SettingsMenuHint": "Opens Foundry's native font manager. New or changed fonts are loaded into the current session without restarting Foundry."
-      },
-      "TextEditorLayout": {
-        "Name": "Text Editor Layout",
-        "Hint": "Separates heading styles into their own dropdown, keeps structural and insertion controls on the first row, and groups common formatting controls on a second row.",
-        "Headings": "Headings",
-        "Format": "Format",
-        "Font": "Font",
-        "FontSize": "Font Size"
-      },
       "ConfigurationOrganizer": {
         "Name": "Configuration Organizer",
         "Hint": "Creates custom folders to visually group module categories in Foundry's native Game Settings window."
-      }
-    },
-    "OneJournalHandout": {
-      "ShareCurrentPage": "Share page with players",
-      "Settings": {
-        "SourceJournal": "Source Journal",
-        "SourceJournalHint": "Journal used to organize original pages. 'All Journals' allows sharing from any Journal except the configured destinations.",
-        "PlayersJournal": "Players Journal",
-        "PlayersJournalHint": "Journal that receives copies of shared pages. Share this Journal with players using Foundry's normal ownership permissions.",
-        "SharingMode": "What to do with the original page",
-        "SharingModeHint": "Keep leaves the page in its source Journal. Archive creates a copy in the archive Journal and removes the original. Delete removes the original after the players' copy has been created and shared.",
-        "KeepOriginal": "Keep in source Journal",
-        "ArchiveOriginal": "Move to archive Journal",
-        "DeleteOriginal": "Delete from source Journal",
-        "ArchiveJournal": "Archive Journal",
-        "ArchiveJournalHint": "Destination for archived copies. Required when the sharing mode is Archive.",
-        "OpenForGM": "Open the shared page for the GM",
-        "OpenForGMHint": "After sharing, also opens the newly created page in the players Journal for the GM.",
-        "ExcludedUsers": "Players excluded from automatic opening",
-        "ConfigureExcludedUsers": "Configure excluded players",
-        "ExcludedUsersHint": "Choose players who should not have shared handouts opened automatically.",
-        "ExcludedUsersDescription": "Excluded players will still have normal access to the Journal if they have permission, but the shared page will not be opened automatically for them.",
-        "NoPlayers": "There are no players in this world.",
-        "Players": "Players",
-        "SaveBlacklist": "Save exclusions",
-        "AllJournals": "All Journals",
-        "SelectJournal": "Select a Journal",
-        "MenuName": "One Journal Handout Settings",
-        "MenuLabel": "Configure page sharing",
-        "MenuHint": "Configure source and destination Journals, original-page handling, GM opening, and excluded players in one window.",
-        "SaveSettings": "Save settings",
-        "Saved": "One Journal Handout settings saved.",
-        "SaveFailed": "Could not save One Journal Handout settings.",
-        "Errors": {
-          "SourcePlayersMustDiffer": "The source and players Journals must be different.",
-          "ArchiveRequired": "Select an archive Journal when using archive mode.",
-          "ArchiveMustDiffer": "The archive Journal must be different from the source and players Journals.",
-          "InvalidSharingMode": "Select a valid action for the original page."
-        },
-        "Close": "Close"
-      },
-      "Messages": {
-        "Shared": "Page shared with players.",
-        "AlreadyShared": "This page has already been shared. The existing copy was opened again."
-      },
-      "Errors": {
-        "MissingPlayersJournal": "Choose a players Journal in the module settings first.",
-        "MissingArchiveJournal": "Choose an archive Journal before using the Archive sharing mode.",
-        "MissingSourcePage": "The current Journal page could not be identified.",
-        "ShareFailed": "The page could not be shared. Check permissions and settings.",
-        "NoEligiblePlayers": "No selected players have permission to view the players Journal.",
-        "ShareInProgress": "A share operation for this Journal page is already in progress.",
-        "SourceCleanupFailed": "The handout was shared, but the original page could not be archived or deleted.",
-        "GMOpenFailed": "The handout was shared, but could not be opened in the GM's Journal window."
       }
     },
     "ConfigurationOrganizer": {
