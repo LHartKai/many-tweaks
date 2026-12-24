@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import {
   buildConfigurationOrganizerGroups,
   moveConfigurationModule,
-  normalizeConfigurationOrganizerLayout
+  normalizeConfigurationOrganizerLayout,
+  setConfigurationFolderCollapsed
 } from "../scripts/features/tweaks/configuration-organizer-state.js";
 
 const FIXED = ["core", "ordem-paranormal-2"];
@@ -120,5 +121,35 @@ test("dropping a module onto itself does not change its position", () => {
   };
 
   const unchanged = moveConfigurationModule(initial, "module-a", "interface", "module-a");
+  assert.deepEqual(unchanged, normalizeConfigurationOrganizerLayout(initial));
+});
+
+test("folder collapsed state can be toggled independently of its active modules", () => {
+  const initial = {
+    folders: [{
+      id: "interface",
+      name: "Interface",
+      modules: ["module-a", "module-b"],
+      collapsed: false
+    }],
+    unorganized: []
+  };
+
+  const collapsed = setConfigurationFolderCollapsed(initial, "interface", true);
+  assert.equal(collapsed.folders[0].collapsed, true);
+  assert.deepEqual(collapsed.folders[0].modules, ["module-a", "module-b"]);
+
+  const expanded = setConfigurationFolderCollapsed(collapsed, "interface", false);
+  assert.equal(expanded.folders[0].collapsed, false);
+  assert.deepEqual(expanded.folders[0].modules, ["module-a", "module-b"]);
+});
+
+test("setting collapse state for an unknown folder does not alter the layout", () => {
+  const initial = {
+    folders: [{ id: "interface", name: "Interface", modules: ["module-a"] }],
+    unorganized: []
+  };
+
+  const unchanged = setConfigurationFolderCollapsed(initial, "missing-folder", true);
   assert.deepEqual(unchanged, normalizeConfigurationOrganizerLayout(initial));
 });
