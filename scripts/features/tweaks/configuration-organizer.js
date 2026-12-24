@@ -139,6 +139,10 @@ function applyNavigationGrouping(application, renderedElement = null) {
   for (const record of trackedNavigationStates) {
     if (!record.nav.isConnected) {
       record.nav.removeEventListener("click", record.state.onClick);
+      record.state.searchRoot?.removeEventListener("input", record.state.onSearchInput);
+      record.state.onClick = null;
+      record.state.onSearchInput = null;
+      record.state.searchRoot = null;
       trackedNavigationStates.delete(record);
     }
   }
