@@ -190,7 +190,7 @@ export function addInlineFormatButtons(menu, items) {
       icon: button.icon,
       scope: menu?.constructor?._MENU_ITEM_SCOPES?.TEXT ?? "text",
       mark: button.markType,
-      cssClass: "many-tweaks-pm-quick-format",
+      class: "many-tweaks-pm-quick-format",
       cmd: globalThis.foundry.prosemirror.commands.toggleMark(button.markType)
     });
     existing.add(action);
@@ -270,9 +270,9 @@ export function organizeQuickFormatItems(items) {
   for (const action of order) {
     const item = items.find((candidate) => candidate?.action === action);
     if (!item) continue;
-    const classes = new Set(String(item.cssClass ?? "").split(/\s+/).filter(Boolean));
+    const classes = new Set(String(item.class ?? "").split(/\s+/).filter(Boolean));
     classes.add("many-tweaks-pm-quick-format");
-    item.cssClass = [...classes].join(" ");
+    item.class = [...classes].join(" ");
     quickItems.push(item);
   }
   for (let index = items.length - 1; index >= 0; index--) {

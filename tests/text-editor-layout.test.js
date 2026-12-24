@@ -191,8 +191,8 @@ describe("Text Editor Layout — toolbar organization and lifecycle", () => {
 
     assert.equal(organizeQuickFormatItems(items), 3);
     assert.deepEqual(items, [clear, source, bold, italic, underline]);
-    assert.equal(bold.cssClass, "existing many-tweaks-pm-quick-format");
-    assert.equal(italic.cssClass, "many-tweaks-pm-quick-format");
+    assert.equal(bold.class, "existing many-tweaks-pm-quick-format");
+    assert.equal(italic.class, "many-tweaks-pm-quick-format");
   });
 
   it("moves inline marks into toolbar buttons using native ProseMirror commands", () => {
@@ -222,6 +222,7 @@ describe("Text Editor Layout — toolbar organization and lifecycle", () => {
     ]);
     assert.equal(items[2].mark, marks.strong);
     assert.equal(typeof items[2].cmd, "function");
+    assert.equal(items[2].class, "many-tweaks-pm-quick-format");
     globalThis.foundry = previousFoundry;
   });
 
