@@ -9,6 +9,8 @@ import {
   getDirectoryDropTarget,
   getSelectedContextMenuTargets,
   wrapBatchContextMenuOptions,
+  isDeleteContextMenuOption,
+  withSharedDeleteConfirmation,
   handleBatchDragStart,
   handleBatchSelectionClick,
   isBatchContextMenuInteraction,
@@ -208,6 +210,35 @@ describe("Batch Select — click handling", () => {
   });
 });
 
+describe("Batch Select — shared Delete confirmation", () => {
+  it("recognizes only Delete-labelled context actions", () => {
+    assert.equal(isDeleteContextMenuOption({ name: "DOCUMENT.Delete" }), true);
+    assert.equal(isDeleteContextMenuOption({ label: "Delete" }), true);
+    assert.equal(isDeleteContextMenuOption({ title: "Excluir" }), true);
+    assert.equal(isDeleteContextMenuOption({ name: "DOCUMENT.Export" }), false);
+    assert.equal(isDeleteContextMenuOption({ label: "Toggle hidden" }), false);
+  });
+
+  it("calls the native confirmation once and reuses its answer within one operation", async () => {
+    let count = 0;
+    const dialogV2 = {
+      async confirm() {
+        count += 1;
+        return true;
+      }
+    };
+    const result = await withSharedDeleteConfirmation(async () => {
+      const first = await dialogV2.confirm();
+      const second = await dialogV2.confirm();
+      return [first, second];
+    }, [dialogV2]);
+
+    assert.deepEqual(result, [true, true]);
+    assert.equal(count, 1);
+    assert.notEqual(dialogV2.confirm.name, "sharedConfirm");
+  });
+});
+
 describe("Batch Select — bulk context menu actions", () => {
   function makeDirectoryContext(rows, application = null) {
     const root = {
@@ -304,6 +335,113 @@ describe("Batch Select — bulk context menu actions", () => {
       { event, id: "actor-a" },
       { event, id: "actor-b" }
     ]);
+  });
+
+  it("shares one native confirmation across all selected items for the Delete option", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    let confirmationCount = 0;
+    const deleted = [];
+    const dialogV2 = {
+      async confirm(options) {
+        confirmationCount += 1;
+        assert.equal(options.title, "Delete Actor?");
+        return true;
+      }
+    };
+    globalThis.foundry = {
+      applications: { api: { DialogV2: dialogV2 } }
+    };
+
+    const option = {
+      name: "DOCUMENT.Delete",
+      onClick: async (_event, target) => {
+        const confirmed = await dialogV2.confirm({ title: "Delete Actor?" });
+        if (confirmed) deleted.push(target.dataset.entryId);
+      }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.onClick({}, first);
+
+    assert.equal(confirmationCount, 1);
+    assert.deepEqual(deleted, ["actor-a", "actor-b"]);
+    assert.notEqual(dialogV2.confirm.name, "sharedConfirm");
+    delete globalThis.foundry;
+  });
+
+  it("uses one negative answer to cancel deletion for every selected item", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    let confirmationCount = 0;
+    const deleted = [];
+    const dialogV2 = {
+      async confirm() {
+        confirmationCount += 1;
+        return false;
+      }
+    };
+    globalThis.foundry = { applications: { api: { DialogV2: dialogV2 } } };
+
+    const option = {
+      label: "Delete",
+      callback: async (target) => {
+        if (await dialogV2.confirm()) deleted.push(target.dataset.entryId);
+      }
+    };
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+
+    await option.callback(first);
+    assert.equal(confirmationCount, 1);
+    assert.deepEqual(deleted, []);
+    delete globalThis.foundry;
+  });
+
+  it("does not share confirmation dialogs for non-Delete context actions", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    let confirmationCount = 0;
+    const dialogV2 = {
+      async confirm() {
+        confirmationCount += 1;
+        return true;
+      }
+    };
+    globalThis.foundry = { applications: { api: { DialogV2: dialogV2 } } };
+
+    const option = {
+      name: "DOCUMENT.Export",
+      onClick: () => dialogV2.confirm()
+    };
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+
+    await option.onClick({}, first);
+    assert.equal(confirmationCount, 2);
+    delete globalThis.foundry;
   });
 
   it("checks each target's visibility condition before invoking the action", async () => {

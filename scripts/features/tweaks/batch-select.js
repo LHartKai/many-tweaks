@@ -424,6 +424,82 @@ function isContextMenuOptionVisible(option, target) {
   }
 }
 
+export function isDeleteContextMenuOption(option) {
+  const values = [option?.action, option?.name, option?.label, option?.title, option?.id]
+    .filter((value) => typeof value === "string" && value.trim())
+    .flatMap((value) => {
+      const localized = globalThis.game?.i18n?.localize?.(value);
+      return [value, ...(localized && localized !== value ? [localized] : [])];
+    });
+
+  return values.some((value) =>
+    /(?:^|[.\s:_-])(?:delete|deletar|excluir|apagar)(?:$|[.\s:_-])/i.test(value.trim())
+  );
+}
+
+function getDeleteConfirmationAPIs() {
+  const apis = [
+    globalThis.foundry?.applications?.api?.DialogV2,
+    globalThis.Dialog
+  ];
+  return [...new Set(apis.filter((api) => typeof api?.confirm === "function"))];
+}
+
+export async function withSharedDeleteConfirmation(callback, confirmationAPIs = getDeleteConfirmationAPIs()) {
+  if (typeof callback !== "function") return undefined;
+  const apis = [...new Set((confirmationAPIs ?? []).filter((api) => typeof api?.confirm === "function"))];
+  if (!apis.length) return callback();
+
+  let confirmationPromise = null;
+  const restore = [];
+
+  const sharedConfirm = function (...args) {
+    if (!confirmationPromise) {
+      try {
+        confirmationPromise = Promise.resolve(
+          originalConfirmByApi.get(this)?.apply(this, args)
+          ?? originalConfirmByApi.get(this)?.call(this, ...args)
+        );
+      } catch (error) {
+        confirmationPromise = Promise.reject(error);
+      }
+    }
+    return confirmationPromise;
+  };
+
+  const originalConfirmByApi = new Map();
+  for (const api of apis) {
+    const originalConfirm = api.confirm;
+    originalConfirmByApi.set(api, originalConfirm);
+    const ownDescriptor = Object.getOwnPropertyDescriptor(api, "confirm");
+    restore.push({ api, ownDescriptor });
+    try {
+      Object.defineProperty(api, "confirm", {
+        configurable: true,
+        enumerable: ownDescriptor?.enumerable ?? false,
+        writable: true,
+        value: sharedConfirm
+      });
+    } catch (error) {
+      globalThis.console?.warn?.("[Many Tweaks] Could not share the Delete confirmation dialog.", error);
+    }
+  }
+
+  try {
+    return await callback();
+  } finally {
+    for (const { api, ownDescriptor } of restore.reverse()) {
+      if (api.confirm !== sharedConfirm) continue;
+      try {
+        if (ownDescriptor) Object.defineProperty(api, "confirm", ownDescriptor);
+        else delete api.confirm;
+      } catch (error) {
+        globalThis.console?.warn?.("[Many Tweaks] Could not restore the native confirmation dialog.", error);
+      }
+    }
+  }
+}
+
 export function wrapBatchContextMenuOptions(menuItems, resolveTargets, wrappedEntries = new WeakSet()) {
   if (!Array.isArray(menuItems) || typeof resolveTargets !== "function") return 0;
   let wrapped = 0;
@@ -451,11 +527,17 @@ export function wrapBatchContextMenuOptions(menuItems, resolveTargets, wrappedEn
 
       // Keep the native callback and its original receiver. Running sequentially
       // avoids overlapping dialogs and preserves the action order across selection.
-      return eligibleTargets.reduce((pending, target) => pending.then(() => (
+      const executeForEveryTarget = () => eligibleTargets.reduce((pending, target) => pending.then(() => (
         callbackKey === "onClick"
           ? originalCallback.call(this, event, target)
           : originalCallback.call(this, target)
       )), Promise.resolve());
+
+      // Only the Delete context-menu option shares Foundry's confirmation prompt.
+      // The first native DialogV2.confirm answer is reused for every selected item.
+      return isDeleteContextMenuOption(option)
+        ? withSharedDeleteConfirmation(executeForEveryTarget)
+        : executeForEveryTarget();
     };
 
     wrappedEntries.add(option);
