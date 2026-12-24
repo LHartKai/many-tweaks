@@ -59,17 +59,60 @@ export const betterFolderStructure = Object.freeze({
   registerSettings: registerBetterFolderStructureSettings,
   enable({ addCleanup } = {}) {
     const originalValues = new Map();
+    const applicationsByDocument = new Map();
+    const documentByApplication = new Map();
     let active = true;
     let renderHook = null;
-    const trackDocument = (targetDocument) => {
-      if (!active || !targetDocument?.documentElement?.style || originalValues.has(targetDocument)) return;
+    let closeHook = null;
+
+    const restoreDocument = (targetDocument) => {
+      const original = originalValues.get(targetDocument);
+      if (!original) return;
       const rootStyle = targetDocument.documentElement.style;
-      originalValues.set(targetDocument, {
-        value: rootStyle.getPropertyValue(CSS_VARIABLE),
-        priority: rootStyle.getPropertyPriority(CSS_VARIABLE),
-        hadClass: targetDocument.body?.classList.contains(BODY_CLASS) === true
-      });
-      applyToDocument(targetDocument, getSettingValue());
+      if (original.value) rootStyle.setProperty(CSS_VARIABLE, original.value, original.priority);
+      else rootStyle.removeProperty(CSS_VARIABLE);
+      if (!original.hadClass) targetDocument.body?.classList.remove(BODY_CLASS);
+      originalValues.delete(targetDocument);
+    };
+
+    const trackDocument = (targetDocument, application = null) => {
+      if (!active || !targetDocument?.documentElement?.style) return;
+      if (!originalValues.has(targetDocument)) {
+        const rootStyle = targetDocument.documentElement.style;
+        originalValues.set(targetDocument, {
+          value: rootStyle.getPropertyValue(CSS_VARIABLE),
+          priority: rootStyle.getPropertyPriority(CSS_VARIABLE),
+          hadClass: targetDocument.body?.classList.contains(BODY_CLASS) === true
+        });
+        applyToDocument(targetDocument, getSettingValue());
+      }
+
+      if (!application) return;
+      const previousDocument = documentByApplication.get(application);
+      if (previousDocument && previousDocument !== targetDocument) {
+        const previousApplications = applicationsByDocument.get(previousDocument);
+        previousApplications?.delete(application);
+        if (previousApplications?.size === 0) {
+          applicationsByDocument.delete(previousDocument);
+          if (previousDocument !== globalThis.document) restoreDocument(previousDocument);
+        }
+      }
+
+      documentByApplication.set(application, targetDocument);
+      if (!applicationsByDocument.has(targetDocument)) applicationsByDocument.set(targetDocument, new Set());
+      applicationsByDocument.get(targetDocument).add(application);
+    };
+
+    const releaseApplication = (application) => {
+      const targetDocument = documentByApplication.get(application);
+      if (!targetDocument) return;
+      documentByApplication.delete(application);
+      const applications = applicationsByDocument.get(targetDocument);
+      applications?.delete(application);
+      if (applications?.size === 0) {
+        applicationsByDocument.delete(targetDocument);
+        if (targetDocument !== globalThis.document) restoreDocument(targetDocument);
+      }
     };
     const update = (value) => {
       if (!active) return;
@@ -79,20 +122,19 @@ export const betterFolderStructure = Object.freeze({
     const cleanup = () => {
       active = false;
       if (renderHook !== null) Hooks.off("renderApplicationV2", renderHook);
-      for (const [targetDocument, original] of originalValues) {
-        const rootStyle = targetDocument.documentElement.style;
-        if (original.value) rootStyle.setProperty(CSS_VARIABLE, original.value, original.priority);
-        else rootStyle.removeProperty(CSS_VARIABLE);
-        if (!original.hadClass) targetDocument.body?.classList.remove(BODY_CLASS);
-      }
+      if (closeHook !== null) Hooks.off("closeApplicationV2", closeHook);
+      for (const targetDocument of [...originalValues.keys()]) restoreDocument(targetDocument);
       originalValues.clear();
+      applicationsByDocument.clear();
+      documentByApplication.clear();
       if (activeController?.update === update) activeController = null;
     };
     addCleanup?.(cleanup);
     trackDocument(globalThis.document);
     renderHook = Hooks.on("renderApplicationV2", (application, element) => {
-      trackDocument(element?.ownerDocument ?? application?.element?.ownerDocument);
+      trackDocument(element?.ownerDocument ?? application?.element?.ownerDocument, application);
     });
+    closeHook = Hooks.on("closeApplicationV2", releaseApplication);
     return cleanup;
   }
 });

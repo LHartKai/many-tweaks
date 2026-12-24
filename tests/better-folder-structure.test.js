@@ -81,15 +81,20 @@ describe("Better Folder Structure — document styling lifecycle", () => {
     const cleanup = featureApi.betterFolderStructure.enable();
     assert.equal(mainDocument.body.classList.contains("many-tweaks-better-folder-structure"), true);
     assert.equal(mainDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "4px");
-    hookCallbacks.get("renderApplicationV2")({}, { ownerDocument: detachedDocument });
+    const detachedApplication = {};
+    hookCallbacks.get("renderApplicationV2")(detachedApplication, { ownerDocument: detachedDocument });
     assert.equal(detachedDocument.body.classList.contains("many-tweaks-better-folder-structure"), true);
     assert.equal(detachedDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "4px");
+    hookCallbacks.get("closeApplicationV2")(detachedApplication);
+    assert.equal(detachedDocument.body.classList.contains("many-tweaks-better-folder-structure"), false);
+    assert.equal(detachedDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "");
     cleanup();
     assert.equal(mainDocument.body.classList.contains("many-tweaks-better-folder-structure"), false);
     assert.equal(mainDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "2px");
     assert.equal(detachedDocument.body.classList.contains("many-tweaks-better-folder-structure"), false);
     assert.equal(detachedDocument.documentElement.style.getPropertyValue("--many-tweaks-folder-padding"), "");
     assert.equal(hookCallbacks.has("renderApplicationV2"), false);
+    assert.equal(hookCallbacks.has("closeApplicationV2"), false);
   });
 
   it("preserves an existing body class", () => {
