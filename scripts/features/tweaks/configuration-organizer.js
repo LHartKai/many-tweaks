@@ -507,6 +507,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       folderOrderMode: groups.folderOrderMode,
       isFolderOrderAlphabetical: groups.folderOrderMode === "alphabetical",
       isFolderOrderManual: groups.folderOrderMode === "manual",
+      folderCount: groups.folders.length,
       unorganized: groups.unorganized,
       hasModules: this.#modules.length > 0 || groups.folders.length > 0
     };
