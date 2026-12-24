@@ -107,7 +107,7 @@ export class OneJournalHandoutSettingsApp extends HandlebarsApplicationMixin(App
       resizable: true,
       contentClasses: ["standard-form"]
     },
-    position: { width: 640, height: 650 },
+    position: { width: 620, height: 650 },
     actions: {
       closeSettings: OneJournalHandoutSettingsApp.#onCloseSettings
     },
