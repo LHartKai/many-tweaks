@@ -835,8 +835,11 @@
    ApplicationV2 manages scrolling on the category content container only. */
 #many-tweaks-settings .window-content {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
+  max-height: 100%;
   padding: 0;
   overflow: hidden;
 }
@@ -863,12 +866,20 @@
 }
 
 #many-tweaks-settings .many-tweaks-settings-panels {
-  flex: 1 1 auto;
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  height: 0;
+  min-width: 0;
   min-height: 0;
+  max-height: 100%;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: auto !important;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-secondary) transparent;
+  -webkit-overflow-scrolling: touch;
 }
 
 #many-tweaks-settings .many-tweaks-category-panel {
@@ -1078,16 +1089,26 @@ button.many-tweaks-module-information-tag:hover {
 }
 
 
-/* Text Editor Layout — separate the frequent inline marks into a clean second row. */
+/* Text Editor Layout — Journal Styler-inspired two-row ProseMirror header. */
 menu:has(.many-tweaks-pm-quick-format) {
   display: flex !important;
   flex-flow: row wrap !important;
+  align-content: flex-start;
   align-items: center;
-  gap: 0.2rem 0.35rem;
+  gap: 0.18rem 0.28rem;
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
+  margin: 0;
+  padding: 0.32rem 0.48rem !important;
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--background, #302a32) 88%, var(--color-text-primary) 5%);
+  color: var(--color-text-primary);
+  list-style: none;
   white-space: normal;
 }
+
 menu:has(.many-tweaks-pm-quick-format)::after {
   content: "";
   display: block;
@@ -1098,27 +1119,77 @@ menu:has(.many-tweaks-pm-quick-format)::after {
   padding: 0;
   border: 0;
 }
-menu:has(.many-tweaks-pm-quick-format) > * { order: 0; }
-menu:has(.many-tweaks-pm-quick-format) > :has(.many-tweaks-pm-quick-format) { order: 2; }
-menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format {
-  border-radius: 4px;
-  font-weight: 700;
-  margin-block-start: 0.1rem;
+
+menu:has(.many-tweaks-pm-quick-format) > * {
+  order: 0;
+  flex: 0 0 auto;
+  margin: 0 !important;
+  list-style: none;
 }
 
-/* Text Editor: keep common formatting actions visually grouped and easy to reach. */
+menu:has(.many-tweaks-pm-quick-format) > :has(.many-tweaks-pm-quick-format) {
+  order: 2;
+  margin-block-start: 0.12rem !important;
+}
+
+menu:has(.many-tweaks-pm-quick-format) .pm-dropdown {
+  min-height: 2rem;
+  padding: 0.28rem 0.52rem;
+  border: 0 !important;
+  border-radius: 4px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+menu:has(.many-tweaks-pm-quick-format) .pm-dropdown:hover,
+menu:has(.many-tweaks-pm-quick-format) .pm-dropdown:focus-visible {
+  background: color-mix(in srgb, var(--color-text-primary) 9%, transparent) !important;
+}
+
+menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format {
+  display: inline-grid;
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 4px;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+  font-weight: 700;
+}
+
+menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format:hover,
+menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format.active,
+menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format:focus-visible {
+  background: color-mix(in srgb, var(--color-text-primary) 11%, transparent) !important;
+}
+
+menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .many-tweaks-pm-quick-format {
   border-radius: 4px;
   font-weight: 700;
 }
 
-.many-tweaks-pm-quick-format:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+.many-tweaks-pm-headings,
+.many-tweaks-pm-font-size {
+  white-space: nowrap;
 }
 
-.many-tweaks-pm-quick-format:hover {
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 12%, transparent);
+.many-tweaks-pm-font-size-entry {
+  min-width: 4.5rem;
+  text-align: center;
 }
 
 .many-tweaks-pm-headings,
@@ -1139,11 +1210,35 @@ menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format {
 
 
 /* One Journal Handout — single grouped settings window. */
+.many-tweaks-one-journal-settings .window-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
 .many-tweaks-one-journal-settings-form {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 0.85rem;
-  padding: 0.5rem;
+  width: 100%;
+  height: 0;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  padding: 0.75rem;
+  overflow-x: hidden;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-secondary) transparent;
+  -webkit-overflow-scrolling: touch;
   color: var(--color-text-primary);
 }
 .many-tweaks-one-journal-settings-form .form-group {
@@ -1178,8 +1273,7 @@ menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 0.25rem 0.75rem;
-  max-height: 190px;
-  overflow: auto;
+  min-width: 0;
   padding: 0.25rem;
 }
 .many-tweaks-one-journal-users .checkbox,
@@ -1195,4 +1289,45 @@ menu:has(.many-tweaks-pm-quick-format) .many-tweaks-pm-quick-format {
   display: flex;
   justify-content: flex-end;
   margin-top: 0.25rem;
+}
+
+
+/* Compact native settings: give each small control a clear feature heading. */
+#settings-config .form-group:has([name="many-tweaks.folder-structure-padding"]),
+#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.35rem;
+  padding-block: 0.65rem;
+}
+
+#settings-config .form-group:has([name="many-tweaks.folder-structure-padding"])::before,
+#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
+  display: block;
+  grid-column: 1 / -1;
+  margin: 0 0 0.15rem;
+  padding: 0 0 0.35rem;
+  border-bottom: 1px solid var(--color-border-light-primary);
+  color: var(--color-text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  line-height: 1.3;
+}
+
+#settings-config .form-group:has([name="many-tweaks.folder-structure-padding"])::before {
+  content: "Better Folder Structure";
+}
+
+#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
+  content: "Dual Monitor Support";
+}
+
+html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.folder-structure-padding"])::before {
+  content: "Estrutura de Pastas Aprimorada";
+}
+
+html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
+  content: "Suporte a Dois Monitores";
 }

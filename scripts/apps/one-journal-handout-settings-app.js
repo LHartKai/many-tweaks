@@ -87,7 +87,8 @@ export class OneJournalHandoutSettingsApp extends HandlebarsApplicationMixin(App
   static PARTS = {
     form: {
       template: "modules/many-tweaks/templates/one-journal-handout-settings.hbs",
-      root: true
+      root: true,
+      scrollable: [".many-tweaks-one-journal-settings-form"]
     }
   };
 

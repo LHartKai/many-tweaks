@@ -46,10 +46,28 @@ body.many-tweaks-better-folder-structure #sidebar .directory .subdirectory,
 body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory,
 body.many-tweaks-better-folder-structure .sidebar-tab .directory .subdirectory,
 body.many-tweaks-better-folder-structure .tab .directory-list .subdirectory {
-  border-inline-start: var(--many-tweaks-folder-padding, 2px) solid
-    color-mix(in srgb, var(--many-tweaks-folder-accent, var(--color-text-secondary, currentColor)) 88%, transparent) !important;
+  position: relative;
+  border-inline-start: 0 !important;
   border-block: 0 !important;
   box-shadow: none !important;
   margin-block: 0.12rem !important;
   padding-inline-start: 0.3rem !important;
+}
+
+body.many-tweaks-better-folder-structure .directory-list .subdirectory::before,
+body.many-tweaks-better-folder-structure .directory .subdirectory::before,
+body.many-tweaks-better-folder-structure #sidebar .directory-list .subdirectory::before,
+body.many-tweaks-better-folder-structure #sidebar .directory .subdirectory::before,
+body.many-tweaks-better-folder-structure .sidebar-tab .directory-list .subdirectory::before,
+body.many-tweaks-better-folder-structure .sidebar-tab .directory .subdirectory::before,
+body.many-tweaks-better-folder-structure .tab .directory-list .subdirectory::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--many-tweaks-folder-padding, 2px) + 2px);
+  box-sizing: border-box;
+  border-inline: 1px solid rgb(0 0 0 / 78%);
+  background: var(--many-tweaks-folder-accent, var(--color-text-secondary, currentColor));
+  content: "";
+  pointer-events: none;
 }
