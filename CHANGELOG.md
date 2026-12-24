@@ -19,12 +19,12 @@
 
 - Added multi-Item drag-and-drop into character sheets, creating all selected Items as embedded owned Items.
 - Expanded directory-root drop recognition beyond the list area so dropping in the header/root area also moves the entire selection out of folders.
-- Restored feature cards under category tabs and constrained vertical scrolling to the category content pane.
+- Removed the custom Many Tweaks settings popup; feature activation now uses native Boolean checkboxes in Foundry's module settings.
 
 ## 0.1.0 — Foundation
 
 - Added the Foundry VTT v14 module manifest and ES module entry point.
-- Added independent feature settings and a grouped ApplicationV2 settings window.
+- Added independent Boolean activation settings for each feature in Foundry's native module settings.
 - Added the feature registry, lifecycle manager, compatibility check, and logger.
 - Added Portuguese (Brazilian) and English localization.
 - Added the Chat timestamp tooltip as the first opt-in feature.
