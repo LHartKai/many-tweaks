@@ -253,8 +253,8 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
       return;
     }
 
-    const current = game.settings.get(MODULE_ID, feature.settingKey);
     try {
+      const current = game.settings.get(MODULE_ID, feature.settingKey);
       await game.settings.set(MODULE_ID, feature.settingKey, !current);
       if (feature.requiresReload) {
         ui.notifications.info(

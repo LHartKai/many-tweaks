@@ -241,7 +241,7 @@ export async function openHandoutForGM(journal, pageId) {
   return true;
 }
 
-export async function shareJournalPage({
+async function performShareJournalPage({
   sourceJournal,
   sourcePage,
   playersJournal,
@@ -364,6 +364,32 @@ export async function shareJournalPage({
   };
 }
 
+
+const activeShareKeys = new Set();
+
+/**
+ * Serialize share operations for the same source page. This avoids two rapid
+ * header clicks racing through the "find existing copy" check and creating
+ * duplicate destination pages or deleting the source twice.
+ */
+export async function shareJournalPage(options = {}) {
+  const sourceJournalId = options?.sourceJournal?.id;
+  const sourcePageId = options?.sourcePage?.id;
+  if (!sourceJournalId || !sourcePageId) return performShareJournalPage(options);
+
+  const key = `${sourceJournalId}:${sourcePageId}`;
+  if (activeShareKeys.has(key)) {
+    throw new Error("A share operation for this Journal page is already in progress.");
+  }
+
+  activeShareKeys.add(key);
+  try {
+    return await performShareJournalPage(options);
+  } finally {
+    activeShareKeys.delete(key);
+  }
+}
+
 function notifyError(error) {
   const key = error?.message === "The players Journal is not configured."
     ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingPlayersJournal"
@@ -373,7 +399,9 @@ function notifyError(error) {
         ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal"
         : error?.message === "The handout was not delivered to any eligible players."
           ? "MANY_TWEAKS.OneJournalHandout.Errors.NoEligiblePlayers"
-          : "MANY_TWEAKS.OneJournalHandout.Errors.ShareFailed";
+          : error?.message === "A share operation for this Journal page is already in progress."
+            ? "MANY_TWEAKS.OneJournalHandout.Errors.ShareInProgress"
+            : "MANY_TWEAKS.OneJournalHandout.Errors.ShareFailed";
   ui.notifications.error(localize(key, "The handout could not be shared."));
 }
 
@@ -391,28 +419,28 @@ async function handleShareAction(sheet, logger) {
     return;
   }
 
-  const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
-  const playersJournal = playersJournalId ? game.journal.get(playersJournalId) : null;
-  if (!playersJournal) {
-    ui.notifications.error(localize(
-      "MANY_TWEAKS.OneJournalHandout.Errors.MissingPlayersJournal",
-      "Choose a players Journal in Many Tweaks settings first."
-    ));
-    return;
-  }
-
-  const sharingMode = game.settings.get(MODULE_ID, SETTINGS.SHARING_MODE);
-  const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
-  const archiveJournal = archiveJournalId ? game.journal.get(archiveJournalId) : null;
-  if (sharingMode === "archive" && !archiveJournal) {
-    ui.notifications.error(localize(
-      "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal",
-      "Choose an archive Journal before using the archive sharing mode."
-    ));
-    return;
-  }
-
   try {
+    const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
+    const playersJournal = playersJournalId ? game.journal.get(playersJournalId) : null;
+    if (!playersJournal) {
+      ui.notifications.error(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.MissingPlayersJournal",
+        "Choose a players Journal in Many Tweaks settings first."
+      ));
+      return;
+    }
+
+    const sharingMode = game.settings.get(MODULE_ID, SETTINGS.SHARING_MODE);
+    const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
+    const archiveJournal = archiveJournalId ? game.journal.get(archiveJournalId) : null;
+    if (sharingMode === "archive" && !archiveJournal) {
+      ui.notifications.error(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal",
+        "Choose an archive Journal before using the archive sharing mode."
+      ));
+      return;
+    }
+
     const excludedUserIds = game.settings.get(MODULE_ID, SETTINGS.EXCLUDED_USERS) ?? [];
     const recipients = getEligiblePlayerIds(game.users, excludedUserIds);
     if (recipients.length === 0) {

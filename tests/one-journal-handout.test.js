@@ -231,6 +231,44 @@ describe("One Journal Handout — sharing lifecycle", () => {
     assert.equal(events[1][1], result.page.id);
   });
 
+  it("serializes concurrent share requests for the same source page", async () => {
+    const sourcePage = createPage("page-concurrent");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    let releaseDelivery;
+    let deliveryStarted;
+    const started = new Promise((resolve) => { deliveryStarted = resolve; });
+    const deliveryGate = new Promise((resolve) => { releaseDelivery = resolve; });
+
+    const firstShare = featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      showPage: async () => {
+        deliveryStarted();
+        await deliveryGate;
+        return true;
+      }
+    });
+    await started;
+
+    await assert.rejects(
+      featureApi.shareJournalPage({
+        sourceJournal: source,
+        sourcePage,
+        playersJournal: players,
+        showPage: async () => true
+      }),
+      /already in progress/
+    );
+
+    assert.equal(players.pages.length, 1);
+    releaseDelivery();
+    const result = await firstShare;
+    assert.equal(result.alreadyShared, false);
+    assert.equal(players.pages.length, 1);
+  });
+
   it("does not create duplicate player pages when the source page is shared again", async () => {
     const sourcePage = createPage("page-a");
     const source = createJournal("source", [sourcePage]);
