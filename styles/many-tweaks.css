@@ -1089,8 +1089,8 @@ button.many-tweaks-module-information-tag:hover {
 }
 
 
-/* Text Editor Layout — keep Foundry's native controls and mirror Journal Styler's two rows. */
-menu:has(.many-tweaks-pm-toolbar-row-two) {
+/* Text Editor Layout — a real second ProseMirror toolbar row. */
+menu.many-tweaks-pm-toolbar-layout {
   display: flex !important;
   flex-flow: row wrap !important;
   align-items: center;
@@ -1101,36 +1101,33 @@ menu:has(.many-tweaks-pm-toolbar-row-two) {
   min-width: 0;
 }
 
-menu:has(.many-tweaks-pm-toolbar-row-two) > * {
-  order: 0;
-  flex: 0 0 auto;
-}
-
-menu:has(.many-tweaks-pm-toolbar-row-two)::after {
-  content: "";
-  display: block;
-  order: 1;
-  flex: 0 0 100%;
+menu.many-tweaks-pm-toolbar-layout > .many-tweaks-pm-toolbar-secondary {
+  display: flex !important;
+  flex: 0 0 100% !important;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.12rem 0.28rem;
   width: 100%;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0.08rem 0 0 !important;
+  border: 0 !important;
+  list-style: none;
+  order: 99;
 }
 
-/* ProseMirror may apply an item class to the LI or to its button; support both. */
-menu:has(.many-tweaks-pm-toolbar-row-two) > .many-tweaks-pm-toolbar-row-two,
-menu:has(.many-tweaks-pm-toolbar-row-two) > li:has(> .many-tweaks-pm-toolbar-row-two),
-menu:has(.many-tweaks-pm-toolbar-row-two) > li:has(.many-tweaks-pm-toolbar-row-two) {
-  order: 2 !important;
+menu.many-tweaks-pm-toolbar-layout > .many-tweaks-pm-toolbar-secondary > button {
+  flex: 0 0 auto;
+  margin: 0 !important;
 }
 
-menu:has(.many-tweaks-pm-toolbar-row-two) .many-tweaks-pm-quick-format {
+menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format {
   min-width: 2rem;
   border-radius: 4px;
 }
 
-menu:has(.many-tweaks-pm-toolbar-row-two) .many-tweaks-pm-quick-format:focus-visible {
+menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

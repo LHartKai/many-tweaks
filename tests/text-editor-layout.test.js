@@ -3,6 +3,7 @@ import { before, describe, it } from "node:test";
 import {
   addInlineFormatButtons,
   configureTextEditorDropdowns,
+  getSecondaryToolbarActions,
   createFontSizeCommand,
   organizeQuickFormatItems,
   textEditorLayout,
@@ -180,8 +181,40 @@ describe("Text Editor Layout — font-size style handling", () => {
   });
 });
 
+describe("Text Editor Layout — rendered toolbar grouping", () => {
+  it("selects the clear, matches, source, bold, italic and underline controls in order", () => {
+    const items = [
+      { action: "save", title: "Save" },
+      { action: "insert-table", title: "Insert Table" },
+      { action: "clear-formatting", title: "Clear Formatting" },
+      { action: "toggle-matches", title: "Toggle Matches" },
+      { action: "edit-source", title: "Edit Source" },
+      { action: "many-tweaks-inline-bold", title: "Bold" },
+      { action: "many-tweaks-inline-italic", title: "Italic" },
+      { action: "many-tweaks-inline-underline", title: "Underline" }
+    ];
+    assert.deepEqual(getSecondaryToolbarActions(items), [
+      "clear-formatting",
+      "toggle-matches",
+      "edit-source",
+      "many-tweaks-inline-bold",
+      "many-tweaks-inline-italic",
+      "many-tweaks-inline-underline"
+    ]);
+  });
+
+  it("recognizes equivalent core action names from item title or icon", () => {
+    const items = [
+      { action: "clear", title: "Clear formatting", icon: '<i class="fa-eraser"></i>' },
+      { action: "suggestions", title: "Toggle recommendations", icon: '<i class="fa-wand-magic"></i>' },
+      { action: "editHTML", title: "Source", icon: '<i class="fa-code"></i>' }
+    ];
+    assert.deepEqual(getSecondaryToolbarActions(items), ["clear", "suggestions", "editHTML"]);
+  });
+});
+
 describe("Text Editor Layout — toolbar organization and lifecycle", () => {
-  it("moves clear, match, source and inline formatting controls into the Journal Styler second row", () => {
+  it("orders the clear, match, source and inline controls after primary toolbar items", () => {
     const table = { action: "insert-table", title: "Table" };
     const save = { action: "save", title: "Save" };
     const clear = { action: "clear-formatting", title: "Clear" };

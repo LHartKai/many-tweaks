@@ -255,14 +255,46 @@ export function configureTextEditorDropdowns(menu, config) {
   return { headingsAdded, inlineButtonsRemoved, fontSizesAdded };
 }
 
-const SECOND_ROW_ACTION_GROUPS = Object.freeze([
-  ["clear-formatting"],
-  ["toggle-matches"],
-  ["source-code", "edit-source", "toggle-source"],
-  ["many-tweaks-inline-bold"],
-  ["many-tweaks-inline-italic"],
-  ["many-tweaks-inline-underline"]
+const SECOND_ROW_ORDER = Object.freeze([
+  "clear-formatting",
+  "toggle-matches",
+  "source-code",
+  "many-tweaks-inline-bold",
+  "many-tweaks-inline-italic",
+  "many-tweaks-inline-underline"
 ]);
+
+function classifyToolbarItem(item) {
+  const action = String(item?.action ?? "").toLowerCase();
+  const title = String(item?.title ?? "").toLowerCase();
+  const icon = String(item?.icon ?? "").toLowerCase();
+  const description = `${action} ${title} ${icon}`;
+
+  if (action.startsWith("many-tweaks-inline-")) {
+    return ["many-tweaks-inline-bold", "many-tweaks-inline-italic", "many-tweaks-inline-underline"].includes(action)
+      ? action
+      : null;
+  }
+  if (/clear.{0,20}(format|mark)|(?:format|mark).{0,20}clear/.test(description)
+    || /fa-eraser/.test(icon)) return "clear-formatting";
+  if (/toggle.{0,20}match|match.{0,20}toggle|suggestion/.test(description)
+    || /fa-wand|fa-magic/.test(icon)) return "toggle-matches";
+  if (/source|edit-html|html-source/.test(description)
+    || /fa-code/.test(icon)) return "source-code";
+  return null;
+}
+
+export function getSecondaryToolbarActions(items) {
+  if (!Array.isArray(items)) return [];
+  const byKind = new Map();
+  for (const item of items) {
+    const kind = classifyToolbarItem(item);
+    if (kind && !byKind.has(kind)) byKind.set(kind, item.action);
+  }
+  return SECOND_ROW_ORDER
+    .filter((kind) => byKind.has(kind))
+    .map((kind) => byKind.get(kind));
+}
 
 function appendItemClass(item, className) {
   const classes = new Set(String(item?.class ?? "").split(/\s+/).filter(Boolean));
@@ -272,27 +304,99 @@ function appendItemClass(item, className) {
 
 export function organizeQuickFormatItems(items) {
   if (!Array.isArray(items)) return 0;
+  const actionIds = getSecondaryToolbarActions(items);
+  if (!actionIds.length) return 0;
 
-  const secondaryItems = [];
-  const secondarySet = new Set();
-  for (const actionGroup of SECOND_ROW_ACTION_GROUPS) {
-    const item = items.find((candidate) =>
-      actionGroup.includes(candidate?.action) && !secondarySet.has(candidate)
-    );
-    if (!item) continue;
-
+  const actionSet = new Set(actionIds);
+  const secondaryItems = items.filter((item) => actionSet.has(item.action));
+  for (const item of secondaryItems) {
     appendItemClass(item, "many-tweaks-pm-toolbar-row-two");
     if (String(item.action).startsWith("many-tweaks-inline-")) {
       appendItemClass(item, "many-tweaks-pm-quick-format");
     }
-    secondaryItems.push(item);
-    secondarySet.add(item);
   }
-
-  if (!secondaryItems.length) return 0;
-  const primaryItems = items.filter((item) => !secondarySet.has(item));
+  const primaryItems = items.filter((item) => !actionSet.has(item.action));
   items.splice(0, items.length, ...primaryItems, ...secondaryItems);
   return secondaryItems.length;
+}
+
+function getRenderedActionElement(menuInstance, root, action) {
+  try {
+    const element = menuInstance?.getActionElement?.(action);
+    if (element && root.contains(element)) return element;
+  } catch { /* The action may not be rendered in the current editor scope. */ }
+
+  return [...root.querySelectorAll("[data-action]")].find((element) =>
+    element.dataset?.action === action || element.getAttribute?.("data-action") === action
+  ) ?? null;
+}
+
+export function organizeRenderedToolbar(menuInstance) {
+  const root = globalThis.document?.getElementById?.(menuInstance?.id);
+  if (!root) return 0;
+
+  const actions = menuInstance?._manyTweaksSecondaryToolbarActions
+    ?? getSecondaryToolbarActions(menuInstance?.items ?? []);
+  if (!actions.length) return 0;
+
+  root.classList?.add("many-tweaks-pm-toolbar-layout");
+  let row = root.querySelector?.(":scope > .many-tweaks-pm-toolbar-secondary");
+  if (!row) {
+    row = root.ownerDocument.createElement("li");
+    row.className = "text many-tweaks-pm-toolbar-secondary";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Text formatting tools");
+  }
+
+  let moved = 0;
+  for (const action of actions) {
+    const visible = getRenderedActionElement(menuInstance, root, action);
+    if (!visible) continue;
+
+    const control = visible.matches?.("button, select")
+      ? visible
+      : visible.closest?.("button, select") ?? visible.querySelector?.("button, select");
+    if (!control || control === row || row.contains(control)) continue;
+
+    const oldItem = control.closest?.("li");
+    row.append(control);
+    if (oldItem && oldItem !== row && oldItem !== root
+      && oldItem.children.length === 0 && !oldItem.textContent?.trim()) {
+      oldItem.remove();
+    }
+    moved += 1;
+  }
+
+  if (row.children.length) {
+    root.append(row);
+  } else if (row.parentElement) {
+    row.remove();
+  }
+  return moved;
+}
+
+function installProseMirrorRenderPatch() {
+  const prototype = globalThis.foundry?.prosemirror?.ProseMirrorMenu?.prototype;
+  if (!prototype || typeof prototype.render !== "function") return null;
+
+  const originalRender = prototype.render;
+  let active = true;
+  const patchedRender = function (...args) {
+    const result = originalRender.apply(this, args);
+    if (active) {
+      try { organizeRenderedToolbar(this); }
+      catch (error) {
+        globalThis.console?.warn?.("[Many Tweaks] Could not arrange the ProseMirror toolbar.", error);
+      }
+    }
+    return result;
+  };
+
+  prototype.render = patchedRender;
+  return () => {
+    active = false;
+    if (prototype.render === patchedRender) prototype.render = originalRender;
+  };
 }
 
 export const textEditorLayout = Object.freeze({
@@ -305,9 +409,25 @@ export const textEditorLayout = Object.freeze({
   hint: "MANY_TWEAKS.Features.TextEditorLayout.Hint",
   enable({ addCleanup } = {}) {
     const hookIds = [];
+    let renderCleanup = installProseMirrorRenderPatch();
+    let readyHookId = null;
+    if (!renderCleanup) {
+      readyHookId = Hooks.on("ready", () => {
+        renderCleanup = installProseMirrorRenderPatch();
+        if (renderCleanup && readyHookId !== null) {
+          Hooks.off("ready", readyHookId);
+          readyHookId = null;
+        }
+      });
+    }
+
     const cleanup = () => {
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
       hookIds.length = 0;
+      if (readyHookId !== null) Hooks.off("ready", readyHookId);
+      readyHookId = null;
+      renderCleanup?.();
+      renderCleanup = null;
     };
     addCleanup?.(cleanup);
     hookIds.push(["getProseMirrorMenuDropDowns", Hooks.on("getProseMirrorMenuDropDowns", (menu, config) => {
@@ -315,6 +435,7 @@ export const textEditorLayout = Object.freeze({
     })]);
     hookIds.push(["getProseMirrorMenuItems", Hooks.on("getProseMirrorMenuItems", (menu, items) => {
       addInlineFormatButtons(menu, items);
+      menu._manyTweaksSecondaryToolbarActions = getSecondaryToolbarActions(items);
       organizeQuickFormatItems(items);
     })]);
     return cleanup;
