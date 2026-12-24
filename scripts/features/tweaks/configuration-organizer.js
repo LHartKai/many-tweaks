@@ -354,12 +354,32 @@ function collectAvailableModules(application) {
 }
 
 function openOrganizer(application) {
-  if (organizerWindow?.rendered) organizerWindow.close();
-  organizerWindow = new ConfigurationOrganizerApp({
-    modules: collectAvailableModules(application),
-    fixedCategoryIds: getFixedCategoryIds()
-  });
-  organizerWindow.render({ force: true });
+  try {
+    if (organizerWindow?.rendered) organizerWindow.close();
+    organizerWindow = new ConfigurationOrganizerApp({
+      modules: collectAvailableModules(application),
+      fixedCategoryIds: getFixedCategoryIds()
+    });
+
+    const rendering = organizerWindow.render({ force: true });
+    if (rendering && typeof rendering.catch === "function") {
+      rendering.catch((error) => {
+        console.error("[Many Tweaks] Configuration Organizer failed to render.", error);
+        ui.notifications?.error?.(localize(
+          "MANY_TWEAKS.ConfigurationOrganizer.OpenFailed",
+          "Could not open the Configuration Organizer."
+        ));
+      });
+    }
+    return rendering;
+  } catch (error) {
+    console.error("[Many Tweaks] Could not open Configuration Organizer.", error);
+    ui.notifications?.error?.(localize(
+      "MANY_TWEAKS.ConfigurationOrganizer.OpenFailed",
+      "Could not open the Configuration Organizer."
+    ));
+    return null;
+  }
 }
 
 export function registerConfigurationOrganizerSettings() {
@@ -644,6 +664,7 @@ function installSettingsFrameButtonPatch(logger) {
   const SettingsConfig = foundry.applications?.settings?.SettingsConfig;
   const prototype = SettingsConfig?.prototype;
   const originalMethod = prototype?._getFrameButtons;
+  const originalActionMethod = prototype?._onClickAction;
 
   if (typeof originalMethod !== "function") {
     logger?.warn?.("Configuration Organizer could not find SettingsConfig._getFrameButtons.");
@@ -651,6 +672,7 @@ function installSettingsFrameButtonPatch(logger) {
   }
 
   const originalDescriptor = Object.getOwnPropertyDescriptor(prototype, "_getFrameButtons");
+  const originalActionDescriptor = Object.getOwnPropertyDescriptor(prototype, "_onClickAction");
   const wrappedMethod = function (...args) {
     const buttons = originalMethod.apply(this, args);
     if (!Array.isArray(buttons) || !activeFeature || !isSettingsConfigApplication(this)) return buttons;
@@ -667,14 +689,32 @@ function installSettingsFrameButtonPatch(logger) {
     return buttons;
   };
 
+  const wrappedActionMethod = function (event, target) {
+    const action = target?.dataset?.action ?? target?.getAttribute?.("data-action");
+    if (activeFeature && isSettingsConfigApplication(this) && action === HEADER_ACTION) {
+      event?.preventDefault?.();
+      return openOrganizer(this);
+    }
+    return originalActionMethod?.call(this, event, target);
+  };
+
   prototype._getFrameButtons = wrappedMethod;
+  prototype._onClickAction = wrappedActionMethod;
 
   return () => {
-    if (prototype._getFrameButtons !== wrappedMethod) return;
-    if (originalDescriptor) {
-      Object.defineProperty(prototype, "_getFrameButtons", originalDescriptor);
-    } else {
-      delete prototype._getFrameButtons;
+    if (prototype._getFrameButtons === wrappedMethod) {
+      if (originalDescriptor) {
+        Object.defineProperty(prototype, "_getFrameButtons", originalDescriptor);
+      } else {
+        delete prototype._getFrameButtons;
+      }
+    }
+    if (prototype._onClickAction === wrappedActionMethod) {
+      if (originalActionDescriptor) {
+        Object.defineProperty(prototype, "_onClickAction", originalActionDescriptor);
+      } else {
+        delete prototype._onClickAction;
+      }
     }
   };
 }
