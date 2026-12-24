@@ -332,6 +332,7 @@ describe("Batch Select — batch Delete", () => {
     const { contexts } = makeDirectoryContext([first, second, third], application);
     const selection = new BatchSelectionState();
     for (const id of ["actor-a", "actor-b", "actor-c"]) selection.toggle("actors", `document:${id}`);
+    for (const row of [first, second, third]) row.classList.add("many-tweaks-batch-selected");
 
     const option = { label: "Delete", onClick() {} };
     wrapBatchContextMenuOptions(
