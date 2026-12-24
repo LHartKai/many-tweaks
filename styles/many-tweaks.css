@@ -1487,12 +1487,27 @@ html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monito
 .many-tweaks-organizer-module.is-dragging {
   opacity: 0.4;
 }
-.many-tweaks-organizer-module.is-drop-target,
 .many-tweaks-organizer-folder.is-drop-target,
 .many-tweaks-organizer-unorganized.is-drop-target {
-  outline: 2px solid var(--color-level-success, #4b9b68);
-  outline-offset: -2px;
-  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 10%, var(--background));
+  outline: 2px dashed color-mix(in srgb, var(--color-level-success, #4b9b68) 72%, var(--color-border-light-primary));
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 4%, var(--background));
+}
+.many-tweaks-organizer-module.is-insertion-target {
+  position: relative;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 3%, var(--background));
+}
+.many-tweaks-organizer-module.is-insertion-target::before {
+  position: absolute;
+  top: -0.22rem;
+  right: 0.35rem;
+  left: 0.35rem;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--color-level-success, #4b9b68);
+  content: "";
+  pointer-events: none;
 }
 .many-tweaks-organizer-drop-empty,
 .many-tweaks-configuration-organizer-empty {
@@ -1514,5 +1529,45 @@ html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monito
   .many-tweaks-configuration-organizer-create {
     align-items: stretch;
     flex-direction: column;
+  }
+}
+
+
+/* Configuration Organizer — per-folder sorting and clearer drag targets. */
+
+.many-tweaks-organizer-folder-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+}
+.many-tweaks-organizer-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  white-space: nowrap;
+}
+.many-tweaks-organizer-sort select {
+  width: auto;
+  min-width: 7.2rem;
+  max-width: 9.5rem;
+  height: 1.85rem;
+  margin: 0;
+  padding: 0.12rem 1.55rem 0.12rem 0.4rem;
+  font-size: var(--font-size-11);
+}
+.many-tweaks-organizer-module {
+  position: relative;
+}
+@media (max-width: 560px) {
+  .many-tweaks-organizer-folder-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .many-tweaks-organizer-folder-controls {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
