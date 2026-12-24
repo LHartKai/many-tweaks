@@ -150,7 +150,8 @@
           "ArchiveRequired": "Selecione um Journal de arquivo ao usar o modo de arquivamento.",
           "ArchiveMustDiffer": "O Journal de arquivo precisa ser diferente dos Journals de origem e dos jogadores.",
           "InvalidSharingMode": "Selecione uma ação válida para a página original."
-        }
+        },
+        "Close": "Fechar"
       },
       "Messages": {
         "Shared": "Página compartilhada com os jogadores.",
