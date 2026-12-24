@@ -4,7 +4,8 @@ import {
   buildConfigurationOrganizerGroups,
   moveConfigurationModule,
   normalizeConfigurationOrganizerLayout,
-  setConfigurationFolderCollapsed
+  setConfigurationFolderCollapsed,
+  setConfigurationFolderSortMode
 } from "./configuration-organizer-state.js";
 
 const LAYOUT_SETTING = "configuration-organizer-layout";
@@ -190,7 +191,8 @@ function applyNavigationGrouping(application, renderedElement = null) {
   const groups = buildConfigurationOrganizerGroups(
     [...entries.values()].map(({ id, name }) => ({ id, name })),
     layout,
-    getFixedCategoryIds()
+    getFixedCategoryIds(),
+    game.i18n?.lang
   );
   const moduleEntryElements = new Set([...entries.values()].map(({ entry }) => entry));
   const fixedChildren = state.originalChildren.filter((child) => !moduleEntryElements.has(child));
@@ -207,10 +209,7 @@ function applyNavigationGrouping(application, renderedElement = null) {
     fragment.appendChild(createFolderHeader(nav, folder, collapsed));
 
     for (const item of folderEntries) {
-      // Keep the currently selected category visible so its settings panel
-      // remains represented in the sidebar while the rest of the folder folds.
-      const keepActiveVisible = hasActiveTab(item.entry);
-      item.entry.classList.toggle(COLLAPSED_CLASS, collapsed && !keepActiveVisible);
+      item.entry.classList.toggle(COLLAPSED_CLASS, collapsed);
       fragment.appendChild(item.entry);
     }
   }
@@ -372,9 +371,14 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       emptyFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.EmptyFolder", "Drop modules here"),
       noModulesLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoModules", "No active module categories were found."),
       deleteFolderLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.DeleteFolder", "Delete folder"),
-      dragHint: localize("MANY_TWEAKS.ConfigurationOrganizer.DragHint", "Drag module categories into folders. Core and the active game system cannot be moved."),
+      dragHint: localize("MANY_TWEAKS.ConfigurationOrganizer.DragHint", "Drag modules by the grip handle. In manual folders, drop on a module to insert before it; drop on a folder to move to the end."),
+      sortModeLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortMode", "Order"),
+      sortManualLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortManual", "Manual"),
+      sortAlphabeticalLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortAlphabetical", "Alphabetical"),
       folders: groups.folders.map((folder) => ({
         ...folder,
+        isManual: folder.sortMode === "manual",
+        isAlphabetical: folder.sortMode === "alphabetical",
         modules: folder.modules.map((module) => ({ ...module, folderId: folder.id }))
       })),
       unorganized: groups.unorganized,
@@ -434,6 +438,21 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleChange = async (event) => {
+    const sortSelect = event.target?.closest?.("[data-folder-sort]");
+    if (sortSelect) {
+      const folder = this.#layout.folders.find(
+        (candidate) => candidate.id === sortSelect.dataset.folderSort
+      );
+      if (!folder) return;
+      this.#layout = setConfigurationFolderSortMode(
+        this.#layout,
+        folder.id,
+        sortSelect.value
+      );
+      await this.#persist();
+      return;
+    }
+
     const input = event.target?.closest?.("[data-folder-name]");
     if (!input) return;
     const folder = this.#layout.folders.find((candidate) => candidate.id === input.dataset.folderName);
@@ -457,15 +476,38 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("application/x-many-tweaks-module-id", moduleId);
     event.dataTransfer.setData("text/plain", moduleId);
+    this.#root.dataset.draggingModuleId = moduleId;
     moduleEntry.classList.add("is-dragging");
   };
 
   #handleDragOver = (event) => {
-    const target = event.target?.closest?.("[data-drop-folder-id], [data-drop-unorganized], [data-module-drop-before]");
-    if (!target || !event.dataTransfer) return;
+    if (!event.dataTransfer || !this.#root?.dataset.draggingModuleId) return;
+    const moduleTarget = event.target?.closest?.(".many-tweaks-organizer-module");
+    const folderTarget = event.target?.closest?.("[data-drop-folder-id]");
+    const unorganizedTarget = event.target?.closest?.("[data-drop-unorganized]");
+
+    this.#root.querySelectorAll(".is-drop-target, .is-insertion-target").forEach((element) => {
+      element.classList.remove("is-drop-target", "is-insertion-target");
+    });
+
+    if (!moduleTarget && !folderTarget && !unorganizedTarget) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
-    target.classList.add("is-drop-target");
+
+    const draggedId = this.#root.dataset.draggingModuleId;
+    if (moduleTarget && moduleTarget.dataset.moduleId !== draggedId) {
+      const containingFolder = moduleTarget.closest("[data-drop-folder-id]");
+      const folderSortMode = containingFolder?.dataset.folderSort;
+      if (!containingFolder || folderSortMode === "manual") {
+        moduleTarget.classList.add("is-insertion-target");
+      } else {
+        containingFolder.classList.add("is-drop-target");
+      }
+      return;
+    }
+
+    if (folderTarget) folderTarget.classList.add("is-drop-target");
+    else if (unorganizedTarget) unorganizedTarget.classList.add("is-drop-target");
   };
 
   #handleDrop = async (event) => {
@@ -473,19 +515,31 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       || event.dataTransfer?.getData("text/plain");
     if (!moduleId || !this.#modules.some((module) => module.id === moduleId)) return;
 
-    const target = event.target?.closest?.("[data-drop-folder-id], [data-drop-unorganized], [data-module-drop-before]");
-    if (!target) return;
+    const moduleTarget = event.target?.closest?.(".many-tweaks-organizer-module");
+    const folderTarget = event.target?.closest?.("[data-drop-folder-id]");
+    const unorganizedTarget = event.target?.closest?.("[data-drop-unorganized]");
+    if (!moduleTarget && !folderTarget && !unorganizedTarget) return;
     event.preventDefault();
 
     let destinationFolderId = null;
     let beforeModuleId = null;
-    if (target.hasAttribute("data-drop-folder-id")) {
-      destinationFolderId = target.dataset.dropFolderId;
-    } else if (target.hasAttribute("data-module-drop-before")) {
-      beforeModuleId = target.dataset.moduleDropBefore;
-      destinationFolderId = target.dataset.folderId || null;
+    if (moduleTarget && moduleTarget.dataset.moduleId !== moduleId) {
+      const containingFolder = moduleTarget.closest("[data-drop-folder-id]");
+      if (containingFolder) {
+        destinationFolderId = containingFolder.dataset.dropFolderId;
+        if (containingFolder.dataset.folderSort === "manual") {
+          beforeModuleId = moduleTarget.dataset.moduleId;
+        }
+      } else {
+        beforeModuleId = moduleTarget.dataset.moduleId;
+      }
+    } else if (folderTarget) {
+      destinationFolderId = folderTarget.dataset.dropFolderId;
+    } else if (!unorganizedTarget) {
+      return;
     }
 
+    this.#clearDragState();
     this.#layout = moveConfigurationModule(
       this.#layout,
       moduleId,
@@ -496,11 +550,15 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     await this.#persist();
   };
 
-  #handleDragEnd = () => {
-    this.#root?.querySelectorAll(".is-dragging, .is-drop-target").forEach((element) => {
-      element.classList.remove("is-dragging", "is-drop-target");
+  #handleDragEnd = () => this.#clearDragState();
+
+  #clearDragState() {
+    if (!this.#root) return;
+    delete this.#root.dataset.draggingModuleId;
+    this.#root.querySelectorAll(".is-dragging, .is-drop-target, .is-insertion-target").forEach((element) => {
+      element.classList.remove("is-dragging", "is-drop-target", "is-insertion-target");
     });
-  };
+  }
 
   async #persist() {
     await saveLayout(this.#layout);
@@ -516,6 +574,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#root.removeEventListener("dragover", this.#handleDragOver);
     this.#root.removeEventListener("drop", this.#handleDrop);
     this.#root.removeEventListener("dragend", this.#handleDragEnd);
+    this.#clearDragState();
     this.#root = null;
   }
 }
