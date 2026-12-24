@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 
 let registerSettings;
+let registerFeatures;
 let featureManager;
+let registeredSettings;
 let registeredMenus;
 
 before(async () => {
@@ -11,16 +13,19 @@ before(async () => {
 
   globalThis.foundry = {
     applications: {
-      api: { ApplicationV2, HandlebarsApplicationMixin },
+      api: { ApplicationV2, HandlebarsApplicationMixin }
     }
   };
+  registeredSettings = [];
   registeredMenus = [];
   globalThis.game = {
     settings: {
-      registerMenu(_moduleId, key, definition) {
-        registeredMenus.push({ key, definition });
+      register(moduleId, key, definition) {
+        registeredSettings.push({ moduleId, key, definition });
       },
-      register() {}
+      registerMenu(moduleId, key, definition) {
+        registeredMenus.push({ moduleId, key, definition });
+      }
     }
   };
   globalThis.Hooks = {
@@ -29,34 +34,51 @@ before(async () => {
   };
 
   ({ featureManager } = await import("../scripts/core/feature-manager.js"));
+  ({ registerFeatures } = await import("../scripts/features/index.js"));
   ({ registerSettings } = await import("../scripts/core/settings.js"));
+
+  registerFeatures(featureManager);
+  registerSettings();
 });
 
-describe("Many Tweaks settings menu registration order", () => {
-  it("registers Configure Features before feature-specific settings", () => {
-    featureManager.register({
-      id: "settings-order-test",
-      name: "Test feature",
-      hint: "Test",
-      scope: "world",
-      defaultEnabled: false,
-      enable() {},
-      registerSettings() {
-        game.settings.registerMenu("many-tweaks", "feature-specific-test", {
-          name: "Feature-specific settings",
-          label: "Configure",
-          type: class FeatureSettings {}
-        });
-      }
-    });
+describe("Many Tweaks native module settings", () => {
+  it("does not register a custom settings window or menu", () => {
+    assert.deepEqual(registeredMenus, []);
+  });
 
-    registerSettings();
+  it("registers every feature activation as a native Boolean setting", () => {
+    const features = featureManager.getFeatures();
+    assert.deepEqual(
+      features.map((feature) => feature.id).sort(),
+      ["batch-select", "better-thumbnails-display", "configuration-organizer"]
+    );
 
-    assert.deepEqual(registeredMenus.map(({ key }) => key), [
-      "settings",
-      "feature-specific-test"
-    ]);
-    assert.equal(registeredMenus[0].definition.type.name, "ManyTweaksSettingsApp");
-    assert.equal(registeredMenus[0].definition.restricted, false);
+    for (const feature of features) {
+      const registration = registeredSettings.find(({ moduleId, key }) =>
+        moduleId === "many-tweaks" && key === feature.settingKey
+      );
+      assert.ok(registration, `missing setting for ${feature.id}`);
+      assert.equal(registration.definition.config, true, `${feature.id} must appear in native settings`);
+      assert.equal(registration.definition.type, Boolean, `${feature.id} must remain Boolean`);
+      assert.equal(registration.definition.default, false, `${feature.id} must default to false`);
+      assert.equal(registration.definition.scope, "client");
+      assert.equal(typeof registration.definition.onChange, "function");
+    }
+  });
+
+  it("keeps feature-specific data settings hidden from the native activation list", () => {
+    const featureSettingKeys = new Set(
+      featureManager.getFeatures().map((feature) => feature.settingKey)
+    );
+    const auxiliarySettings = registeredSettings.filter(({ key }) => !featureSettingKeys.has(key));
+
+    assert.deepEqual(
+      auxiliarySettings.map(({ key }) => key).sort(),
+      ["actor-sidebar-portrait-adjustments", "configuration-organizer-layout"]
+    );
+    for (const registration of auxiliarySettings) {
+      assert.equal(registration.definition.config, false);
+      assert.equal(registration.definition.type, Object);
+    }
   });
 });
