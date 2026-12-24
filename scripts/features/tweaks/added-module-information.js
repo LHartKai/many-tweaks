@@ -24,6 +24,10 @@ function getModuleList(source) {
 }
 
 function getRelationshipId(relationship) {
+  // Foundry treats an omitted relationship type as "module".
+  // Ignore explicit system/world requirements: they are not rows in this manager.
+  if (relationship && typeof relationship === "object"
+    && relationship.type && relationship.type !== "module") return null;
   const id = typeof relationship === "string" ? relationship : relationship?.id;
   return typeof id === "string" && id.length > 0 ? id : null;
 }
@@ -80,12 +84,17 @@ function findPackageRows(root) {
 }
 
 function findMetadataContainer(row, document, createdNodes) {
-  const existing = row.querySelector?.(".package-metadata");
+  const existing = row.querySelector?.(".package-metadata")
+    ?? row.querySelector?.(".many-tweaks-module-metadata");
   if (existing) return existing;
 
+  // v14 module cards expose a stable overview region even when no metadata list exists.
+  const host = row.querySelector?.(".package-overview")
+    ?? row.querySelector?.(".package-description")
+    ?? row;
   const container = document.createElement("div");
   container.className = "many-tweaks-module-metadata";
-  row.appendChild(container);
+  host.appendChild(container);
   createdNodes.push(container);
   return container;
 }

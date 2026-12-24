@@ -189,9 +189,12 @@ describe("Added Module Information — dependency analysis", () => {
     assert.deepEqual(result.dependentsByModule.get("beta").map((module) => module.id), ["alpha"]);
   });
 
-  it("accepts either relationship IDs or relationship objects and removes duplicates", () => {
+  it("accepts module relationships and ignores explicit system/world dependencies", () => {
     const result = analyzeModuleRelationships([
-      { id: "alpha", relationships: { requires: ["beta", { id: "beta" }, null, {}] } },
+      { id: "alpha", relationships: { requires: [
+        "beta", { id: "beta" }, { id: "external-system", type: "system" },
+        { id: "external-world", type: "world" }, null, {}
+      ] } },
       { id: "beta", relationships: { requires: [] } }
     ]);
     assert.deepEqual(result.requiredByModule.get("alpha"), ["beta"]);
@@ -270,6 +273,27 @@ describe("Added Module Information — rendered module manager", () => {
     assert.equal(missingBadge.classList.contains("danger"), true);
     assert.equal(missingBadge.hasAttribute("data-many-tweaks-module-target"), false);
     cleanup();
+  });
+
+  it("places supplemental module information in the visible package overview when metadata is absent", () => {
+    const document = new FakeDocument();
+    const root = document.createElement("section");
+    const source = document.createElement("li");
+    source.setAttribute("data-module-id", "alpha");
+    const overview = document.createElement("div");
+    overview.classList.add("package-overview");
+    source.appendChild(overview);
+    root.appendChild(source);
+
+    const cleanup = enhanceModuleManagement(root, [
+      { id: "alpha", relationships: { requires: [{ id: "missing" }] } }
+    ]);
+
+    const line = overview.querySelector(".many-tweaks-module-info-requires");
+    assert.ok(line);
+    assert.equal(line.children[1].textContent, "missing");
+    cleanup();
+    assert.equal(overview.querySelector(".many-tweaks-module-metadata"), null);
   });
 
   it("does not duplicate decorations when a render is cleaned and applied again", () => {
