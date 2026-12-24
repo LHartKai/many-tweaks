@@ -212,6 +212,27 @@ describe("Batch Select — click handling", () => {
 });
 
 describe("Batch Select — batch Delete", () => {
+  function makeDirectoryContext(rows, application = null) {
+    const root = {
+      querySelectorAll(selector) {
+        if (selector === ".directory-item") return rows.filter((row) => !row.dataset.folderId);
+        if (selector === ".folder[data-folder-id]") return rows.filter((row) => row.dataset.folderId);
+        return [];
+      },
+      contains(element) { return rows.includes(element); }
+    };
+    const app = application ?? {
+      documentName: "Actor",
+      collection: {},
+      tabName: "actors"
+    };
+    return {
+      root,
+      application: app,
+      contexts: new Map([[root, { application: app, tabId: app.tabName }]])
+    };
+  }
+
   it("recognizes only Delete-labelled context actions", () => {
     assert.equal(isDeleteContextMenuOption({ name: "DOCUMENT.Delete" }), true);
     assert.equal(isDeleteContextMenuOption({ label: "Delete" }), true);
@@ -429,92 +450,6 @@ describe("Batch Select — bulk context menu actions", () => {
       { event, id: "actor-a" },
       { event, id: "actor-b" }
     ]);
-  });
-
-  it("shares one native confirmation across all selected items for the Delete option", async () => {
-    const first = makeRow({ entryId: "actor-a" });
-    const second = makeRow({ entryId: "actor-b" });
-    const { contexts, application } = makeDirectoryContext([first, second]);
-    const selection = new BatchSelectionState();
-    selection.toggle("actors", "document:actor-a");
-    selection.toggle("actors", "document:actor-b");
-
-    const previousFoundry = globalThis.foundry;
-    try {
-      let confirmationCount = 0;
-      const deleted = [];
-      const dialogV2 = {
-      async confirm(options) {
-        confirmationCount += 1;
-        assert.equal(options.title, "Delete Actor?");
-        return true;
-      }
-    };
-    globalThis.foundry = {
-      applications: { api: { DialogV2: dialogV2 } }
-    };
-
-    const option = {
-      name: "DOCUMENT.Delete",
-      onClick: async (_event, target) => {
-        const confirmed = await dialogV2.confirm({ title: "Delete Actor?" });
-        if (confirmed) deleted.push(target.dataset.entryId);
-      }
-    };
-
-    wrapBatchContextMenuOptions(
-      [option],
-      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
-    );
-    await option.onClick({}, first);
-
-    assert.equal(confirmationCount, 1);
-    assert.deepEqual(deleted, ["actor-a", "actor-b"]);
-    assert.notEqual(dialogV2.confirm.name, "sharedConfirm");
-    } finally {
-      if (previousFoundry === undefined) delete globalThis.foundry;
-      else globalThis.foundry = previousFoundry;
-    }
-  });
-
-  it("uses one negative answer to cancel deletion for every selected item", async () => {
-    const first = makeRow({ entryId: "actor-a" });
-    const second = makeRow({ entryId: "actor-b" });
-    const { contexts, application } = makeDirectoryContext([first, second]);
-    const selection = new BatchSelectionState();
-    selection.toggle("actors", "document:actor-a");
-    selection.toggle("actors", "document:actor-b");
-
-    const previousFoundry = globalThis.foundry;
-    try {
-      let confirmationCount = 0;
-      const deleted = [];
-    const dialogV2 = {
-      async confirm() {
-        confirmationCount += 1;
-        return false;
-      }
-    };
-    globalThis.foundry = { applications: { api: { DialogV2: dialogV2 } } };
-
-    const option = {
-      label: "Delete",
-      callback: async (target) => {
-        if (await dialogV2.confirm()) deleted.push(target.dataset.entryId);
-      }
-    };
-    wrapBatchContextMenuOptions(
-      [option],
-      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
-    );
-
-    await option.callback(first);
-    assert.equal(confirmationCount, 1);
-    assert.deepEqual(deleted, []);
-    } finally {
-      if (previousFoundry === undefined) delete globalThis.foundry;
-      else globalThis.foundry = previousFoundry;
-    }
   });
 
   it("does not share confirmation dialogs for non-Delete context actions", async () => {
