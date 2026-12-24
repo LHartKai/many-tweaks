@@ -793,6 +793,9 @@ export const configurationOrganizer = Object.freeze({
         if (actions?.[HEADER_ACTION] === organizerFrameAction) {
           delete actions[HEADER_ACTION];
         }
+        getApplicationElement(application)
+          ?.querySelectorAll?.('[data-action="' + HEADER_ACTION + '"]')
+          .forEach((button) => button.remove());
       }
       organizerActionApplications.clear();
 
