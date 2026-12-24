@@ -11,6 +11,7 @@ import {
   wrapBatchContextMenuOptions,
   getSelectedContextMenuDocuments,
   deleteSelectedDocumentsWithOneConfirmation,
+  updateSelectionAfterBatchDelete,
   isDeleteContextMenuOption,
   handleBatchDragStart,
   handleBatchSelectionClick,
@@ -338,15 +339,9 @@ describe("Batch Select — batch Delete", () => {
       (target) => getSelectedContextMenuTargets(target, contexts, selection, application),
       new WeakSet(),
       (target, rows) => getSelectedContextMenuDocuments(target, rows, contexts, application),
-      (rows, result) => {
-        const deleted = new Set(result.deletedIds);
-        for (const row of rows) {
-          const id = row.dataset.entryId;
-          if (!deleted.has(id)) continue;
-          selection.remove("actors", `document:${id}`);
-          row.classList.remove("many-tweaks-batch-selected");
-        }
-      }
+      (rows, result) => updateSelectionAfterBatchDelete(
+        rows, result, selection, application, "actors"
+      )
     );
 
     const result = await option.onClick({}, first);
