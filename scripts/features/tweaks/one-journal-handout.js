@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../../core/constants.js";
-import { OneJournalHandoutBlacklistApp } from "../../apps/one-journal-handout-blacklist-app.js";
+import { OneJournalHandoutSettingsApp } from "../../apps/one-journal-handout-settings-app.js";
 
 const SETTINGS = Object.freeze({
   SOURCE_JOURNAL: "one-journal-source-journal",
@@ -13,6 +13,7 @@ const SETTINGS = Object.freeze({
 const FLAG_KEY = "oneJournalHandout";
 const SHARE_ACTION = "manyTweaksShareCurrentHandout";
 const SHARE_BUTTON_CLASS = "many-tweaks-share-current-handout";
+const FRAME_BUTTON_PATCH = Symbol.for("many-tweaks.one-journal.frame-share-button");
 const VALID_SHARING_MODES = new Set(["keep", "archive", "delete"]);
 
 function localize(key, fallback = key) {
@@ -39,7 +40,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.SourceJournal",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.SourceJournalHint",
     scope: "world",
-    config: true,
+    config: false,
     default: "all",
     type: new StringField({
       blank: false,
@@ -51,7 +52,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.PlayersJournal",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.PlayersJournalHint",
     scope: "world",
-    config: true,
+    config: false,
     default: "",
     type: new StringField({
       blank: true,
@@ -63,7 +64,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.SharingMode",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.SharingModeHint",
     scope: "world",
-    config: true,
+    config: false,
     default: "keep",
     type: new StringField({
       blank: false,
@@ -79,7 +80,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.ArchiveJournal",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.ArchiveJournalHint",
     scope: "world",
-    config: true,
+    config: false,
     default: "",
     type: new StringField({
       blank: true,
@@ -91,7 +92,7 @@ export function registerOneJournalHandoutSettings() {
     name: "MANY_TWEAKS.OneJournalHandout.Settings.OpenForGM",
     hint: "MANY_TWEAKS.OneJournalHandout.Settings.OpenForGMHint",
     scope: "world",
-    config: true,
+    config: false,
     default: true,
     type: Boolean
   });
@@ -103,13 +104,13 @@ export function registerOneJournalHandoutSettings() {
     type: new ArrayField(new StringField(), { initial: [] })
   });
 
-  game.settings.registerMenu(MODULE_ID, SETTINGS.EXCLUDED_USERS, {
-    name: "MANY_TWEAKS.OneJournalHandout.Settings.ExcludedUsers",
-    label: "MANY_TWEAKS.OneJournalHandout.Settings.ConfigureExcludedUsers",
-    hint: "MANY_TWEAKS.OneJournalHandout.Settings.ExcludedUsersHint",
-    icon: "fa-solid fa-user-slash",
+  game.settings.registerMenu(MODULE_ID, "one-journal-handout", {
+    name: "MANY_TWEAKS.OneJournalHandout.Settings.MenuName",
+    label: "MANY_TWEAKS.OneJournalHandout.Settings.MenuLabel",
+    hint: "MANY_TWEAKS.OneJournalHandout.Settings.MenuHint",
+    icon: "fa-solid fa-book-open",
     restricted: true,
-    type: OneJournalHandoutBlacklistApp
+    type: OneJournalHandoutSettingsApp
   });
 }
 
@@ -119,10 +120,18 @@ function getJournalDocument(application) {
 }
 
 export function getCurrentJournalPageId(sheet) {
-  const visiblePage = [...(sheet?.pagesInView ?? [])]
+  const currentPageId = sheet?.pageId;
+  if (typeof currentPageId === "string" && currentPageId.length > 0) return currentPageId;
+  const visiblePages = [...(sheet?.pagesInView ?? [])];
+  const activePage = visiblePages.find((element) =>
+    element?.classList?.contains?.("active")
+    || element?.classList?.contains?.("is-active")
+    || element?.getAttribute?.("aria-current") === "page"
+  );
+  const candidates = activePage ? [activePage, ...visiblePages] : visiblePages;
+  return candidates
     .map((element) => element?.dataset?.pageId ?? element?.getAttribute?.("data-page-id"))
-    .find((pageId) => typeof pageId === "string" && pageId.length > 0);
-  return visiblePage ?? sheet?.pageId ?? null;
+    .find((pageId) => typeof pageId === "string" && pageId.length > 0) ?? null;
 }
 
 export function isJournalEligibleForSharing(journal, {
@@ -130,7 +139,7 @@ export function isJournalEligibleForSharing(journal, {
   playersJournalId,
   archiveJournalId = ""
 } = {}) {
-  if (!journal?.id || !playersJournalId || journal.id === playersJournalId) return false;
+  if (!journal?.id || (playersJournalId && journal.id === playersJournalId)) return false;
   if (archiveJournalId && journal.id === archiveJournalId) return false;
   return sourceJournalId === "all" || journal.id === sourceJournalId;
 }
@@ -198,7 +207,21 @@ export async function showHandoutToPlayers(page, userIds, showPage) {
   const show = showPage ?? journalCollection?.show?.bind(journalCollection);
   if (typeof show !== "function") throw new Error("The Foundry Journal.show API is unavailable.");
 
-  await show(page, { users: userIds });
+  let eligibleUserIds = userIds;
+  const observerPermission = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OBSERVER;
+  if (observerPermission !== undefined
+    && typeof page?.testUserPermission === "function"
+    && typeof game.users?.get === "function") {
+    eligibleUserIds = userIds.filter((userId) => {
+      const user = game.users.get(userId);
+      return Boolean(user && page.testUserPermission(user, observerPermission));
+    });
+  }
+
+  // Journal.show silently filters users without Observer permission unless force is used.
+  // Never treat that as a successful handout, especially before archiving/deleting the source.
+  if (eligibleUserIds.length === 0) return false;
+  await show(page, { users: eligibleUserIds });
   return true;
 }
 
@@ -208,8 +231,8 @@ export async function openHandoutForGM(journal, pageId) {
 
   const JournalEntrySheet = foundry.applications?.sheets?.journal?.JournalEntrySheet;
   if (JournalEntrySheet && sheet instanceof JournalEntrySheet) {
-    if (sheet.rendered) await sheet.goToPage(pageId);
-    else await sheet.render({ force: true, pageId });
+    if (!sheet.rendered) await sheet.render({ force: true });
+    await sheet.goToPage(pageId);
     return true;
   }
 
@@ -219,13 +242,13 @@ export async function openHandoutForGM(journal, pageId) {
   return true;
 }
 
-export async function shareJournalPage({
+async function performShareJournalPage({
   sourceJournal,
   sourcePage,
   playersJournal,
   archiveJournal = null,
   sharingMode = "keep",
-  showPage = async () => {},
+  showPage,
   openForGM = false,
   openPageForGM = async () => {}
 }) {
@@ -244,6 +267,8 @@ export async function shareJournalPage({
       throw new Error("The archive Journal must be different from the source and players Journals.");
     }
   }
+
+  if (typeof showPage !== "function") throw new TypeError("A player handout delivery function is required.");
 
   const existingSharedPage = findLinkedHandoutPage(
     playersJournal, sourceJournal.id, sourcePage.id, "shared"
@@ -287,7 +312,8 @@ export async function shareJournalPage({
   }
 
   try {
-    await showPage(sharedPage);
+    const delivered = await showPage(sharedPage);
+    if (delivered === false) throw new Error("The handout was not delivered to any eligible players.");
   } catch (error) {
     if (createdArchivePage) {
       const archivePage = findLinkedHandoutPage(
@@ -306,19 +332,63 @@ export async function shareJournalPage({
   }
 
   let sourceDeleted = false;
+  let sourceCleanupError = null;
   if (sharingMode === "archive" || sharingMode === "delete") {
-    await sourceJournal.deleteEmbeddedDocuments("JournalEntryPage", [sourcePage.id]);
-    sourceDeleted = true;
+    try {
+      await sourceJournal.deleteEmbeddedDocuments("JournalEntryPage", [sourcePage.id]);
+      sourceDeleted = true;
+    } catch (error) {
+      // Delivery already succeeded. Keep reporting it as shared, but expose the
+      // cleanup failure so the GM knows the original is still in the source Journal.
+      sourceCleanupError = error;
+    }
   }
 
-  if (openForGM) await openPageForGM(playersJournal, sharedPage.id);
+  let gmOpenError = null;
+  if (openForGM) {
+    try {
+      await openPageForGM(playersJournal, sharedPage.id);
+    } catch (error) {
+      // A GM-only navigation failure must not turn a successful player handout
+      // into a false "sharing failed" message.
+      gmOpenError = error;
+    }
+  }
 
   return {
     page: sharedPage,
     alreadyShared: !createdSharedPage,
     sourceDeleted,
+    sourceCleanupError,
+    gmOpenError,
     archived: sharingMode === "archive"
   };
+}
+
+
+const activeShareKeys = new Set();
+
+/**
+ * Serialize share operations for the same source page. This avoids two rapid
+ * header clicks racing through the "find existing copy" check and creating
+ * duplicate destination pages or deleting the source twice.
+ */
+export async function shareJournalPage(options = {}) {
+  const sourceJournalId = options?.sourceJournal?.id;
+  const sourcePageId = options?.sourcePage?.id;
+  if (!sourceJournalId || !sourcePageId) return performShareJournalPage(options);
+
+  const key = `${sourceJournalId}:${sourcePageId}`;
+  if (activeShareKeys.has(key)) {
+    throw new Error("A share operation for this Journal page is already in progress.");
+  }
+
+  activeShareKeys.add(key);
+  try {
+    return await performShareJournalPage(options);
+  } finally {
+    activeShareKeys.delete(key);
+  }
 }
 
 function notifyError(error) {
@@ -328,7 +398,11 @@ function notifyError(error) {
       ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingSourcePage"
       : error?.message === "The archive Journal is not configured."
         ? "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal"
-        : "MANY_TWEAKS.OneJournalHandout.Errors.ShareFailed";
+        : error?.message === "The handout was not delivered to any eligible players."
+          ? "MANY_TWEAKS.OneJournalHandout.Errors.NoEligiblePlayers"
+          : error?.message === "A share operation for this Journal page is already in progress."
+            ? "MANY_TWEAKS.OneJournalHandout.Errors.ShareInProgress"
+            : "MANY_TWEAKS.OneJournalHandout.Errors.ShareFailed";
   ui.notifications.error(localize(key, "The handout could not be shared."));
 }
 
@@ -346,30 +420,37 @@ async function handleShareAction(sheet, logger) {
     return;
   }
 
-  const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
-  const playersJournal = playersJournalId ? game.journal.get(playersJournalId) : null;
-  if (!playersJournal) {
-    ui.notifications.error(localize(
-      "MANY_TWEAKS.OneJournalHandout.Errors.MissingPlayersJournal",
-      "Choose a players Journal in Many Tweaks settings first."
-    ));
-    return;
-  }
-
-  const sharingMode = game.settings.get(MODULE_ID, SETTINGS.SHARING_MODE);
-  const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
-  const archiveJournal = archiveJournalId ? game.journal.get(archiveJournalId) : null;
-  if (sharingMode === "archive" && !archiveJournal) {
-    ui.notifications.error(localize(
-      "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal",
-      "Choose an archive Journal before using the archive sharing mode."
-    ));
-    return;
-  }
-
   try {
+    const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
+    const playersJournal = playersJournalId ? game.journal.get(playersJournalId) : null;
+    if (!playersJournal) {
+      ui.notifications.error(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.MissingPlayersJournal",
+        "Choose a players Journal in Many Tweaks settings first."
+      ));
+      return;
+    }
+
+    const sharingMode = game.settings.get(MODULE_ID, SETTINGS.SHARING_MODE);
+    const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
+    const archiveJournal = archiveJournalId ? game.journal.get(archiveJournalId) : null;
+    if (sharingMode === "archive" && !archiveJournal) {
+      ui.notifications.error(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.MissingArchiveJournal",
+        "Choose an archive Journal before using the archive sharing mode."
+      ));
+      return;
+    }
+
     const excludedUserIds = game.settings.get(MODULE_ID, SETTINGS.EXCLUDED_USERS) ?? [];
     const recipients = getEligiblePlayerIds(game.users, excludedUserIds);
+    if (recipients.length === 0) {
+      ui.notifications.warn(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.NoEligiblePlayers",
+        "No eligible players are available to receive this handout."
+      ));
+      return;
+    }
     const result = await shareJournalPage({
       sourceJournal,
       sourcePage,
@@ -389,32 +470,68 @@ async function handleShareAction(sheet, logger) {
         ? "This handout was already shared; the existing page was opened."
         : "Journal page shared with players."
     ));
+    if (result.sourceCleanupError) {
+      logger?.warn?.("The handout was delivered, but the original Journal page could not be removed.", result.sourceCleanupError);
+      ui.notifications.warn(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.SourceCleanupFailed",
+        "The handout was shared, but the original page could not be archived or deleted."
+      ));
+    }
+    if (result.gmOpenError) {
+      logger?.warn?.("The handout was delivered, but its GM view could not be opened.", result.gmOpenError);
+      ui.notifications.warn(localize(
+        "MANY_TWEAKS.OneJournalHandout.Errors.GMOpenFailed",
+        "The handout was shared, but could not be opened in the GM's Journal window."
+      ));
+    }
   } catch (error) {
     logger?.error?.("Could not share the current Journal page.", error);
     notifyError(error);
   }
 }
 
-function addV2ShareButton(application, controls, logger) {
-  if (!Array.isArray(controls) || !game.user?.isGM) return;
-  if (controls.some((control) => control.action === SHARE_ACTION)) return;
-
+export function addV2FrameShareButton(application, buttons, logger) {
+  if (!Array.isArray(buttons) || !game.user?.isGM) return buttons;
+  if (buttons.some((button) => button.action === SHARE_ACTION)) return buttons;
   const journal = getJournalDocument(application);
-  if (!journal) return;
-
+  if (!journal) return buttons;
   const sourceJournalId = game.settings.get(MODULE_ID, SETTINGS.SOURCE_JOURNAL);
   const playersJournalId = game.settings.get(MODULE_ID, SETTINGS.PLAYERS_JOURNAL);
   const archiveJournalId = game.settings.get(MODULE_ID, SETTINGS.ARCHIVE_JOURNAL);
   if (!isJournalEligibleForSharing(journal, {
     sourceJournalId, playersJournalId, archiveJournalId
-  })) return;
-
-  controls.unshift({
+  })) return buttons;
+  buttons.unshift({
     action: SHARE_ACTION,
     icon: "fa-solid fa-share-nodes",
-    label: "MANY_TWEAKS.OneJournalHandout.ShareCurrentPage",
+    label: localize("MANY_TWEAKS.OneJournalHandout.ShareCurrentPage", "Share current page with players"),
     onClick: () => handleShareAction(application, logger)
   });
+  return buttons;
+}
+
+function installV2FrameShareButton(logger) {
+  const Sheet = globalThis.foundry?.applications?.sheets?.journal?.JournalEntrySheet;
+  const prototype = Sheet?.prototype;
+  const original = prototype?._getFrameButtons;
+  if (!prototype || typeof original !== "function" || original[FRAME_BUTTON_PATCH]) return () => {};
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, "_getFrameButtons");
+  const wrapped = function (...args) {
+    const buttons = original.apply(this, args);
+    return addV2FrameShareButton(this, buttons, logger);
+  };
+  Object.defineProperty(wrapped, FRAME_BUTTON_PATCH, { value: true });
+  Object.defineProperty(prototype, "_getFrameButtons", {
+    configurable: true,
+    enumerable: descriptor?.enumerable ?? false,
+    writable: true,
+    value: wrapped
+  });
+  return () => {
+    if (prototype._getFrameButtons !== wrapped) return;
+    if (descriptor) Object.defineProperty(prototype, "_getFrameButtons", descriptor);
+    else delete prototype._getFrameButtons;
+  };
 }
 
 function addV1ShareButton(sheet, buttons, logger) {
@@ -449,17 +566,21 @@ export const oneJournalHandout = Object.freeze({
   hint: "MANY_TWEAKS.Features.OneJournalHandout.Hint",
   registerSettings: registerOneJournalHandoutSettings,
 
-  enable({ logger } = {}) {
-    const v2Hook = Hooks.on("getHeaderControlsJournalEntrySheet", (application, controls) => {
-      addV2ShareButton(application, controls, logger);
-    });
+  enable({ logger, addCleanup } = {}) {
+    const hookIds = [];
+    const restoreFrameButtons = installV2FrameShareButton(logger);
+    const cleanup = () => {
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
+      restoreFrameButtons();
+    };
+    addCleanup?.(cleanup);
+
     const v1Hook = Hooks.on("getJournalSheetHeaderButtons", (sheet, buttons) => {
       addV1ShareButton(sheet, buttons, logger);
     });
+    hookIds.push(["getJournalSheetHeaderButtons", v1Hook]);
 
-    return () => {
-      Hooks.off("getHeaderControlsJournalEntrySheet", v2Hook);
-      Hooks.off("getJournalSheetHeaderButtons", v1Hook);
-    };
+    return cleanup;
   }
 });

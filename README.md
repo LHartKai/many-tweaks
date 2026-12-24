@@ -75,21 +75,20 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | One Journal Handout | Off | World |
 | Core CSS | Better Thumbnails Display | Off | Client |
-| Core CSS | Better Folder Structure | Off | World |
 | Text Editor | Custom Fonts | Off | World |
 | Text Editor | Text Editor Layout | Off | Client |
 
 ### One Journal Handout
 
-When enabled, a **Share page with players** control appears in eligible Journal Entry sheet headers for GMs. It copies the currently viewed page into a configured players Journal, appending it after existing pages and recording a source flag to prevent duplicate copies. The source Journal can be restricted to one Journal or left open to all Journals.
+When enabled, a **Share page with players** control appears in eligible Journal Entry sheet headers for GMs, even before a Players Journal destination has been selected. Clicking the control reports when the destination still needs configuration. Once configured, it copies the currently viewed page into that Journal, appending it after existing pages and recording a source flag to prevent duplicate copies. The source Journal can be restricted to one Journal or left open to all Journals.
 
-The GM configures the players Journal and chooses how the original page is handled: keep it in the source Journal, move it to an archive Journal, or delete it after the player copy has been created and shown. A separate user blacklist excludes selected players from automatic opening without changing their document permissions. The GM can also choose whether the shared page opens in their own Journal sheet.
+All One Journal Handout options are collected in one **Configure page sharing** button in the Foundry module settings. Its window includes the source and players Journals, the action for the original page (keep, archive, or delete), whether the page also opens for the GM, and the excluded-player list. Excluding a player only prevents automatic opening; it does not change document permissions.
 
 Player delivery uses Foundry v14's `Journal.show` API with the selected recipients. The players Journal still needs normal Foundry ownership permissions; this feature does not bypass access controls.
 
 ### Click Anywhere to Close Main Menu
 
-When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu if it was already open when the click began. The feature records the menu state during the capture phase and closes it in the bubble phase, after the clicked control's own action has run. This means the hotbar's menu button can open the Main Menu from the same click without the new menu being immediately closed. Right-clicks are ignored.
+When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu if it was already open when the click began. The feature records whether the menu was open during the capture phase and requests closure in a microtask after the click dispatch completes. This still works when an inner control stops event propagation, while allowing the hotbar's menu button to open the Main Menu from the same click without immediately closing it. Right-clicks are ignored.
 
 ### Dual Monitor Support
 
@@ -99,11 +98,8 @@ The feature measures the viewport belonging to the application's own document. T
 
 ### Better Thumbnails Display
 
-Image thumbnails in the File Picker and compendium entry lists use `object-fit: contain` so the full image remains visible instead of being cropped to fill a square. Scene compendium entries receive a wider preview area. Each Scene entry also gets a dedicated artwork button that opens its background in Foundry's shareable Image Popout; video backgrounds are converted to a still thumbnail using the Scene thumbnail API. The normal Scene entry action remains unchanged.
+Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
 
-### Better Folder Structure
-
-The Sidebar folder tree receives visual depth guides for nested folders. A world setting lets the GM choose the guide spacing from 1 to 10 pixels (default 4 px), following the Directory Padding concept in Monk's Little Details. This affects presentation only; it does not move documents, rename folders, or change folder nesting. The setting updates live and is applied to detached ApplicationV2 windows as well.
 
 ### Folder Clearing
 
@@ -121,11 +117,11 @@ This is a presentation improvement, not an access-control mechanism: Foundry's d
 
 ### Custom Fonts
 
-When enabled, GMs get a **Manage fonts…** action in the Text Editor's Font dropdown. It opens Foundry v14's native Font Configuration window, where local font files can be selected through the Foundry File Picker and saved as world fonts. Mark a font as available to the Text Editor in the native font configuration; Foundry then makes that world font available to connected users. Font files must be stored somewhere the Foundry server can serve to every player. This feature adds a shortcut to the native manager and does not upload files from a GM's desktop directly to other clients.
+A dedicated **Manage fonts…** button appears in the Foundry module settings alongside **Configure Features**. It opens Foundry v14's native Font Configuration window. Mark fonts as available to the Text Editor and store their files at URLs the Foundry server can serve to every player. When the core `fonts` setting is updated, Many Tweaks calls Foundry's `FontConfig.loadFont` for newly-added or changed font definitions on connected clients. A Foundry restart is not required; an editor that was already open may need to be reopened to rebuild its font dropdown.
 
 ### Text Editor Layout
 
-The heading styles are moved out of the general Format dropdown into a dedicated **Headings** dropdown. Common formatting controls (bold, italic, underline, strike-through, code, and clear formatting when provided by the editor) are grouped at the beginning of the toolbar. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
+The H1–H6 styles are moved out of the general **Format** dropdown into a dedicated **Headings** dropdown. Structural, font, and insertion controls stay on the first row; bold, italic, underline, strike-through, and code are grouped on a second row. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
 
 ### Added Module Information
 
@@ -139,7 +135,7 @@ Hold **Ctrl + Shift** and click a document, folder, or compendium entry in a Sid
 
 Selected rows receive a subtle highlight. To move several documents together, drag one selected document onto a folder container, a document row inside a folder, a root-level document row, or an empty area of the same directory tab. Dropping onto a root-level row or empty directory area removes the folder assignment; dropping onto a document inside a folder moves the batch into that containing folder. The implementation recognizes Foundry v14 folder wrappers as well as document rows, and resolves the source directory by its Sidebar tab when the rendered application root is not the row's direct DOM ancestor. The move validates document permissions and avoids partial moves when a selected document is missing or cannot be updated.
 
-When selected Actors are dragged onto the game canvas, Many Tweaks creates a token for every selected Actor, arranged in a compact formation around the drop point. Token prototype settings are preserved. When selected Items are dragged onto an Actor sheet, all selected Items are transferred as owned embedded Items in one operation. Legacy ActorSheet uses its array-aware drop creation helper when available; ActorSheetV2 uses the Actor embedded-document creation API. Canvas batch placement is limited to Actors; folder entries and compendium packs can be selected visually but are not included in document batch movement. Cross-directory moves, compendium imports, and group actions other than folder moves remain native Foundry behavior.
+When selected Actors are dragged onto the game canvas, Many Tweaks creates a token for every selected Actor, arranged in a compact formation around the drop point. Token prototype settings are preserved. When selected Items are dragged onto an Actor sheet, all selected Items are transferred as owned embedded Items in one operation. When a bulk creation reports at least one successful result, the source selection is cleared even if some entries failed; this prevents a retry from duplicating already-created Tokens or Items. Failed entries can be selected again individually after checking what was created. Canvas batch placement is limited to Actors; folder entries and compendium packs can be selected visually but are not included in document batch movement. Cross-directory moves, compendium imports, and group actions other than folder moves remain native Foundry behavior.
 
 ## Development
 

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import {
+  addInlineFormatButtons,
   configureTextEditorDropdowns,
+  getSecondaryToolbarActions,
   createFontSizeCommand,
   organizeQuickFormatItems,
   textEditorLayout,
@@ -27,9 +29,10 @@ describe("Text Editor Layout — heading and font-size dropdowns", () => {
     ];
     const paragraph = { action: "paragraph", title: "Paragraph", node: { name: "paragraph" } };
     const menu = { schema: { marks: { span: {} } } };
+    const headingGroup = { action: "headings", title: "Headings", children: headings };
     const config = {
       fonts: { title: "Font", entries: [] },
-      format: { title: "Format", cssClass: "format", entries: [...headings, paragraph] }
+      format: { title: "Format", cssClass: "format", entries: [headingGroup, paragraph] }
     };
 
     const result = configureTextEditorDropdowns(menu, config);
@@ -37,6 +40,8 @@ describe("Text Editor Layout — heading and font-size dropdowns", () => {
     assert.equal(result.fontSizesAdded, true);
     assert.deepEqual(config.format.entries, [paragraph]);
     assert.deepEqual(config.headings.entries, headings);
+    assert.equal(config.headings.entries[0].action, "heading1");
+    assert.equal(config.headings.entries[0].children, undefined);
     assert.equal(config["many-tweaks-font-size"].entries.length, 14);
     assert.equal(config["many-tweaks-font-size"].entries[0].title, "8px");
     assert.deepEqual(Object.keys(config), ["headings", "format", "fonts", "many-tweaks-font-size"]);
@@ -59,6 +64,29 @@ describe("Text Editor Layout — heading and font-size dropdowns", () => {
   it("skips the font-size dropdown when the editor has no span mark", () => {
     const result = configureTextEditorDropdowns({ schema: { marks: {} } }, { format: { entries: [] } });
     assert.equal(result.fontSizesAdded, false);
+  });
+
+  it("removes inline toolbar actions from the Format submenu when they become buttons", () => {
+    const previousFoundry = globalThis.foundry;
+    const marks = { strong: {}, em: {}, underline: {} };
+    globalThis.foundry = {
+      prosemirror: { commands: { toggleMark: () => () => true } }
+    };
+    const menu = { schema: { marks } };
+    const inline = {
+      action: "inline",
+      children: [
+        { action: "bold" },
+        { action: "italic" },
+        { action: "underline" },
+        { action: "superscript" }
+      ]
+    };
+    const config = { format: { entries: [inline] }, fonts: { entries: [] } };
+    const result = configureTextEditorDropdowns(menu, config);
+    assert.equal(result.inlineButtonsRemoved, 3);
+    assert.deepEqual(inline.children.map((entry) => entry.action), ["superscript"]);
+    globalThis.foundry = previousFoundry;
   });
 });
 
@@ -153,26 +181,86 @@ describe("Text Editor Layout — font-size style handling", () => {
   });
 });
 
-describe("Text Editor Layout — toolbar organization and lifecycle", () => {
-  it("moves common formatting controls to the beginning in a predictable order", () => {
-    const table = { action: "insertTable", title: "Table" };
-    const bold = { action: "toggleBold", title: "Bold" };
-    const italic = { action: "toggleItalic", title: "Italic" };
-    const underline = { action: "toggleUnderline", title: "Underline" };
-    const code = { action: "toggleCode", title: "Code" };
-    const items = [table, underline, code, bold, italic];
-
-    assert.equal(organizeQuickFormatItems(items), 4);
-    assert.deepEqual(items.slice(0, 4), [bold, italic, underline, code]);
-    assert.equal(items[0].class, "many-tweaks-pm-quick-format");
-    assert.equal(items[4], table);
+describe("Text Editor Layout — rendered toolbar grouping", () => {
+  it("selects the clear, matches, source, bold, italic and underline controls in order", () => {
+    const items = [
+      { action: "save", title: "Save" },
+      { action: "insert-table", title: "Insert Table" },
+      { action: "clear-formatting", title: "Clear Formatting" },
+      { action: "toggle-matches", title: "Toggle Matches" },
+      { action: "edit-source", title: "Edit Source" },
+      { action: "many-tweaks-inline-bold", title: "Bold" },
+      { action: "many-tweaks-inline-italic", title: "Italic" },
+      { action: "many-tweaks-inline-underline", title: "Underline" }
+    ];
+    assert.deepEqual(getSecondaryToolbarActions(items), [
+      "clear-formatting",
+      "toggle-matches",
+      "edit-source",
+      "many-tweaks-inline-bold",
+      "many-tweaks-inline-italic",
+      "many-tweaks-inline-underline"
+    ]);
   });
 
-  it("does not duplicate quick-format classes when called twice", () => {
-    const items = [{ action: "toggleBold", class: "existing" }];
-    organizeQuickFormatItems(items);
-    organizeQuickFormatItems(items);
-    assert.equal(items[0].class, "existing many-tweaks-pm-quick-format");
+  it("recognizes equivalent core action names from item title or icon", () => {
+    const items = [
+      { action: "clear", title: "Clear formatting", icon: '<i class="fa-eraser"></i>' },
+      { action: "suggestions", title: "Toggle recommendations", icon: '<i class="fa-wand-magic"></i>' },
+      { action: "editHTML", title: "Source", icon: '<i class="fa-code"></i>' }
+    ];
+    assert.deepEqual(getSecondaryToolbarActions(items), ["clear", "suggestions", "editHTML"]);
+  });
+});
+
+describe("Text Editor Layout — toolbar organization and lifecycle", () => {
+  it("orders the clear, match, source and inline controls after primary toolbar items", () => {
+    const table = { action: "insert-table", title: "Table" };
+    const save = { action: "save", title: "Save" };
+    const clear = { action: "clear-formatting", title: "Clear" };
+    const matches = { action: "toggle-matches", title: "Matches" };
+    const source = { action: "source-code", title: "Source" };
+    const bold = { action: "many-tweaks-inline-bold", title: "Bold", class: "existing" };
+    const italic = { action: "many-tweaks-inline-italic", title: "Italic" };
+    const underline = { action: "many-tweaks-inline-underline", title: "Underline" };
+    const items = [table, clear, matches, save, source, italic, underline, bold];
+
+    assert.equal(organizeQuickFormatItems(items), 6);
+    assert.deepEqual(items, [table, save, clear, matches, source, bold, italic, underline]);
+    assert.equal(clear.class, "many-tweaks-pm-toolbar-row-two");
+    assert.equal(matches.class, "many-tweaks-pm-toolbar-row-two");
+    assert.equal(source.class, "many-tweaks-pm-toolbar-row-two");
+    assert.equal(bold.class, "existing many-tweaks-pm-toolbar-row-two many-tweaks-pm-quick-format");
+    assert.equal(italic.class, "many-tweaks-pm-toolbar-row-two many-tweaks-pm-quick-format");
+  });
+
+  it("moves inline marks into toolbar buttons using native ProseMirror commands", () => {
+    const previousFoundry = globalThis.foundry;
+    const marks = {
+      strong: { name: "strong" },
+      em: { name: "em" },
+      underline: { name: "underline" },
+      strikethrough: { name: "strikethrough" },
+      code: { name: "code" }
+    };
+    globalThis.foundry = {
+      prosemirror: {
+        commands: { toggleMark: (mark) => (state, dispatch) => ({ mark, state, dispatch }) }
+      }
+    };
+    const menu = { schema: { marks } };
+    const items = [{ action: "clear-formatting" }, { action: "source-code" }];
+    assert.equal(addInlineFormatButtons(menu, items), 3);
+    assert.deepEqual(items.slice(0, 2).map((item) => item.action), ["clear-formatting", "source-code"]);
+    assert.deepEqual(items.slice(2).map((item) => item.action), [
+      "many-tweaks-inline-bold",
+      "many-tweaks-inline-italic",
+      "many-tweaks-inline-underline"
+    ]);
+    assert.equal(items[2].mark, marks.strong);
+    assert.equal(typeof items[2].cmd, "function");
+    assert.equal(items[2].class, "many-tweaks-pm-quick-format");
+    globalThis.foundry = previousFoundry;
   });
 
   it("registers and cleans up its ProseMirror menu hooks", () => {

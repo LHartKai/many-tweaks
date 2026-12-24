@@ -11,6 +11,13 @@
       "EnableFeature": "Ativar",
       "DisableFeature": "Desativar",
       "ReloadRequired": "Requer reinicialização",
+      "RuntimeActive": "Em execução",
+      "RuntimeInactive": "Não está em execução",
+      "RuntimeNotInitialized": "Ainda não inicializada",
+      "RuntimeActivationFailed": "Falha ao ativar",
+      "RuntimeCleanupFailed": "Falha ao desativar — ainda em execução",
+      "RuntimePendingEnable": "Ativar após reiniciar",
+      "RuntimePendingDisable": "Desativar após reiniciar",
       "ReloadNotice": "Reinicie o Foundry VTT para aplicar esta alteração.",
       "GMOnly": "Somente o Mestre pode alterar esta configuração.",
       "GMOnlyTag": "Somente Mestre",
@@ -69,7 +76,9 @@
         "TokenCreationError": "Ocorreu um erro ao criar os tokens selecionados no canvas.",
         "ItemsAdded": "{{count}} item(ns) adicionado(s) à ficha.",
         "ItemsAddFailed": "Não foi possível adicionar {{count}} item(ns). Verifique as permissões da ficha.",
-        "ItemsAddError": "Ocorreu um erro ao adicionar os itens à ficha."
+        "ItemsAddError": "Ocorreu um erro ao adicionar os itens à ficha.",
+        "DeleteBatchUnavailable": "Não foi possível identificar todos os documentos selecionados. Nenhum item foi excluído.",
+        "DeleteBatchPartial": "{{deleted}} item(ns) excluído(s); {{failed}} não puderam ser excluídos."
       },
       "OneJournalHandout": {
         "Name": "One Journal Handout",
@@ -92,18 +101,20 @@
         "FolderNotFound": "Não foi possível identificar a pasta selecionada."
       },
       "BetterThumbnailsDisplay": {
-        "Name": "Miniaturas Aprimoradas",
-        "Hint": "Exibe imagens inteiras nas miniaturas do File Picker e dos compêndios, e oferece uma ação para abrir a arte de cenas de compêndios em uma janela de imagem.",
-        "ViewSceneArtwork": "Visualizar arte da cena",
-        "NoSceneArtwork": "Esta cena não possui uma imagem de fundo para visualizar.",
-        "SceneArtworkFailed": "Não foi possível abrir a arte da cena."
-      },
-      "BetterFolderStructure": {
-        "Name": "Estrutura de Pastas Aprimorada",
-        "Hint": "Adiciona guias visuais à hierarquia de pastas na Sidebar. O espaçamento entre níveis pode ser ajustado nas configurações do módulo.",
+        "Name": "Enquadramento de Retratos de Atores",
+        "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar e em outras áreas de interface que reutilizam actor.img. A ficha e as imagens de tokens permanecem intactas.",
+        "ContextMenuLabel": "Ajustar retrato na Sidebar…",
+        "PortraitEditorTitle": "Ajustar retrato na Sidebar",
+        "PortraitEditorHint": "Ajuste como o retrato deste Ator aparece na Sidebar e em outras áreas de interface que reutilizam a imagem do Ator. A ficha, o Prototype Token e as imagens dos tokens não serão alterados.",
+        "Zoom": "Zoom",
+        "HorizontalPosition": "Posição horizontal",
+        "VerticalPosition": "Posição vertical",
+        "SavePortrait": "Salvar enquadramento",
+        "ActorNotFound": "Não foi possível identificar o Ator selecionado.",
+        "SaveFailed": "Não foi possível salvar o ajuste do retrato.",
         "Settings": {
-          "Padding": "Espaçamento visual das pastas",
-          "PaddingHint": "Define a largura das guias que indicam a profundidade das pastas na Sidebar. Valores maiores destacam mais os níveis aninhados."
+          "PortraitAdjustments": "Ajustes de retrato na Sidebar",
+          "PortraitAdjustmentsHint": "Preferências pessoais aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Não afetam a ficha nem imagens de tokens."
         }
       },
       "AddedModuleInformation": {
@@ -120,12 +131,15 @@
         "Name": "Fontes Personalizadas",
         "Hint": "Permite ao Mestre adicionar arquivos de fontes pelo gerenciador nativo do Foundry e disponibilizar para todos no mundo as fontes marcadas para uso no Editor de Texto.",
         "ManageFonts": "Gerenciar fontes…",
-        "FontManagerUnavailable": "O gerenciador de fontes do Foundry não está disponível nesta versão."
+        "FontManagerUnavailable": "O gerenciador de fontes do Foundry não está disponível nesta versão.",
+        "SettingsMenuHint": "Abre o gerenciador nativo de fontes do Foundry. Fontes novas ou alteradas são carregadas na sessão sem reiniciar o servidor ou o Foundry."
       },
       "TextEditorLayout": {
         "Name": "Melhorias de Layout do Editor",
-        "Hint": "Separa os estilos de cabeçalho em um menu próprio, agrupa os controles de formatação mais usados no início da barra e adiciona um seletor de tamanho da fonte.",
+        "Hint": "Separa os estilos de cabeçalho em um menu próprio, mantém os controles estruturais e de inserção na primeira linha e agrupa os comandos de formatação mais usados em uma segunda linha.",
         "Headings": "Cabeçalhos",
+        "Format": "Formato",
+        "Font": "Fonte",
         "FontSize": "Tamanho da Fonte"
       }
     },
@@ -153,7 +167,13 @@
         "Players": "Jogadores",
         "SaveBlacklist": "Salvar exclusões",
         "AllJournals": "Todos os Journals",
-        "SelectJournal": "Selecione um Journal"
+        "SelectJournal": "Selecione um Journal",
+        "MenuName": "Configurações do One Journal Handout",
+        "MenuLabel": "Configurar compartilhamento de páginas",
+        "MenuHint": "Reúna em uma janela as opções de Journal de origem e destino, o tratamento da página original, a abertura para o Mestre e os jogadores excluídos.",
+        "SaveSettings": "Salvar configurações",
+        "Saved": "Configurações do One Journal Handout salvas.",
+        "SaveFailed": "Não foi possível salvar as configurações do One Journal Handout."
       },
       "Messages": {
         "Shared": "Página compartilhada com os jogadores.",
@@ -163,7 +183,11 @@
         "MissingPlayersJournal": "Configure um Journal dos jogadores nas configurações do módulo.",
         "MissingArchiveJournal": "Selecione um Journal de arquivo antes de usar o modo Arquivar.",
         "MissingSourcePage": "Não foi possível identificar a página atual do Journal.",
-        "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações."
+        "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações.",
+        "NoEligiblePlayers": "Nenhum dos jogadores selecionados tem permissão para visualizar o Diário dos Jogadores.",
+        "ShareInProgress": "Já existe um compartilhamento desta página do Diário em andamento.",
+        "SourceCleanupFailed": "A página foi compartilhada, mas não foi possível arquivar ou excluir a original.",
+        "GMOpenFailed": "A página foi compartilhada, mas não foi possível abri-la na janela de Diário do Mestre."
       }
     },
     "DualMonitorSupport": {

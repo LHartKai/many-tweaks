@@ -53,6 +53,7 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
   static PARTS = {
     main: {
       template: "modules/many-tweaks/templates/settings.hbs",
+      root: true,
       scrollable: [".many-tweaks-settings-panels"]
     }
   };
@@ -65,10 +66,27 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
     for (const feature of featureManager.getFeatures()) {
       if (!groupedFeatures.has(feature.category)) groupedFeatures.set(feature.category, []);
 
-      const enabled = game.settings.get(MODULE_ID, feature.settingKey) === true;
+      let enabled = false;
+      try {
+        enabled = game.settings.get(MODULE_ID, feature.settingKey) === true;
+      } catch (error) {
+        logger.warn(`Could not read setting for feature "${feature.id}" while rendering settings.`, error);
+      }
       if (enabled) enabledFeatureCount += 1;
 
       const canConfigure = feature.scope !== "world" || game.user.isGM;
+      const runtimeStatus = featureManager.getFeatureStatus(feature.id);
+      const runtimeLabels = {
+        active: ["MANY_TWEAKS.Settings.RuntimeActive", "Running", "is-active"],
+        disabled: ["MANY_TWEAKS.Settings.RuntimeInactive", "Not running", "is-inactive"],
+        "not-initialized": ["MANY_TWEAKS.Settings.RuntimeNotInitialized", "Not initialized", "is-pending"],
+        "activation-error": ["MANY_TWEAKS.Settings.RuntimeActivationFailed", "Activation failed", "is-error"],
+        "cleanup-error": ["MANY_TWEAKS.Settings.RuntimeCleanupFailed", "Cleanup failed — still running", "is-error"],
+        "pending-reload-enable": ["MANY_TWEAKS.Settings.RuntimePendingEnable", "Enable after reload", "is-pending"],
+        "pending-reload-disable": ["MANY_TWEAKS.Settings.RuntimePendingDisable", "Disable after reload", "is-pending"]
+      };
+      const [runtimeKey, runtimeFallback, runtimeClass] = runtimeLabels[runtimeStatus.status]
+        ?? runtimeLabels["not-initialized"];
       const name = localize(feature.name, feature.id);
       const description = localize(feature.hint, "");
 
@@ -79,6 +97,8 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
         searchText: normalizeSearchText(`${name} ${description} ${feature.id}`),
         enabled,
         canConfigure,
+        runtimeStatusLabel: localize(runtimeKey, runtimeFallback),
+        runtimeStatusClass: runtimeClass,
         stateLabel: localize(
           enabled ? "MANY_TWEAKS.Settings.Enabled" : "MANY_TWEAKS.Settings.Disabled",
           enabled ? "Enabled" : "Disabled"
@@ -93,7 +113,7 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
           : "",
         permissionLabel: feature.scope === "world" && !canConfigure
           ? localize("MANY_TWEAKS.Settings.GMOnlyTag", "GM only")
-          : ""
+          : "",
       });
     }
 
@@ -234,8 +254,8 @@ export class ManyTweaksSettingsApp extends HandlebarsApplicationMixin(Applicatio
       return;
     }
 
-    const current = game.settings.get(MODULE_ID, feature.settingKey);
     try {
+      const current = game.settings.get(MODULE_ID, feature.settingKey);
       await game.settings.set(MODULE_ID, feature.settingKey, !current);
       if (feature.requiresReload) {
         ui.notifications.info(

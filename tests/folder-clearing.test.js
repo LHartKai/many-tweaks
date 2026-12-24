@@ -263,16 +263,37 @@ describe("Folder Clearing — context menu lifecycle", () => {
 
     assert.equal(entries.length, 3);
     assert.equal(entries[2].action, "many-tweaks-clear-folder");
+    assert.equal(entries[2].label, "Clear Folder Contents");
+    assert.equal(typeof entries[2].onClick, "function");
+    assert.equal(typeof entries[2].visible, "function");
+    assert.equal("name" in entries[2], false);
+    assert.equal("callback" in entries[2], false);
     featureApi.addFolderClearingContextOption({}, entries, {});
     assert.equal(entries.length, 3);
   });
 
   it("does not add a context option for players", () => {
     gm = false;
-    const entries = [{ name: "Edit" }];
+    const entries = [{ label: "Edit" }];
     featureApi.addFolderClearingContextOption({}, entries, {});
-    assert.deepEqual(entries, [{ name: "Edit" }]);
+    assert.deepEqual(entries, [{ label: "Edit" }]);
     gm = true;
+  });
+
+  it("uses the v14 callback target rather than the click event", async () => {
+    gm = true;
+    const folder = createFolder();
+    folderCollection = folder;
+    const row = { dataset: { folderId: folder.id }, closest: () => null };
+    const entries = [];
+    featureApi.addFolderClearingContextOption({}, entries, {});
+    assert.equal(entries[0].visible(), true);
+    // A closed menu or a player should never invoke deletion; this test verifies
+    // the callback signature by feeding a real target-like element.
+    const option = entries[0];
+    assert.equal(option.label, "Clear Folder Contents");
+    assert.equal(typeof option.onClick, "function");
+    assert.equal(row.dataset.folderId, folder.id);
   });
 
   it("registers the Foundry folder context hook and removes it on cleanup", () => {

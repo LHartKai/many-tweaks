@@ -7,8 +7,15 @@ import {
   createBatchDragPayload,
   getDirectoryItemIdentity,
   getDirectoryDropTarget,
+  getSelectedContextMenuTargets,
+  wrapBatchContextMenuOptions,
+  getSelectedContextMenuDocuments,
+  deleteSelectedDocumentsWithOneConfirmation,
+  isDeleteContextMenuOption,
   handleBatchDragStart,
   handleBatchSelectionClick,
+  isBatchContextMenuInteraction,
+  clearBatchSelectionOnOtherClick,
   isBatchSelectionGesture,
   moveBatchDocuments,
   parseBatchDragPayload,
@@ -75,6 +82,27 @@ describe("Batch Select — modifier gesture", () => {
 });
 
 describe("Batch Select — directory identity", () => {
+  it("treats entries opened from a Compendium pack as visual-only selection identities", () => {
+    class Compendium {}
+    const row = makeRow({ entryId: "entry-1" }, "compendium-pack");
+    const root = { contains: (element) => element === row };
+    const application = new Compendium();
+    application.documentName = "Actor";
+    application.collection = { collection: "world.monsters", documentName: "Actor" };
+    application.tabName = "compendium-pack";
+    const contexts = new Map([[root, { application, tabId: "compendium-pack" }]]);
+    const selection = new BatchSelectionState();
+
+    assert.equal(handleBatchSelectionClick(makeClick(row), selection, contexts), true);
+    assert.deepEqual(selection.keys, ["compendium-entry:world.monsters:entry-1"]);
+    assert.equal(createBatchDragPayload({
+      tabId: "compendium-pack",
+      documentName: "Actor",
+      sourceIdentity: { type: "compendium-entry", id: "entry-1" },
+      selectedKeys: selection.keys
+    }), null);
+  });
+
   it("recognizes folders", () => {
     assert.deepEqual(getDirectoryItemIdentity(makeRow({ folderId: "folder-1" })), {
       type: "folder", id: "folder-1", key: "folder:folder-1"
@@ -180,6 +208,347 @@ describe("Batch Select — click handling", () => {
     const event = makeClick(row);
     assert.equal(handleBatchSelectionClick(event, selection), false);
     assert.equal(event.defaultPrevented, false);
+  });
+});
+
+describe("Batch Select — batch Delete", () => {
+  function makeDirectoryContext(rows, application = null) {
+    const root = {
+      querySelectorAll(selector) {
+        if (selector === ".directory-item") return rows.filter((row) => !row.dataset.folderId);
+        if (selector === ".folder[data-folder-id]") return rows.filter((row) => row.dataset.folderId);
+        return [];
+      },
+      contains(element) { return rows.includes(element); }
+    };
+    const app = application ?? {
+      documentName: "Actor",
+      collection: {},
+      tabName: "actors"
+    };
+    return {
+      root,
+      application: app,
+      contexts: new Map([[root, { application: app, tabId: app.tabName }]])
+    };
+  }
+
+  it("recognizes only Delete-labelled context actions", () => {
+    assert.equal(isDeleteContextMenuOption({ name: "DOCUMENT.Delete" }), true);
+    assert.equal(isDeleteContextMenuOption({ label: "Delete" }), true);
+    assert.equal(isDeleteContextMenuOption({ title: "Excluir" }), true);
+    assert.equal(isDeleteContextMenuOption({ name: "DOCUMENT.Export" }), false);
+    assert.equal(isDeleteContextMenuOption({ label: "Toggle hidden" }), false);
+  });
+
+  it("resolves all selected documents with the clicked document first", async () => {
+    const documents = new Map();
+    for (const id of ["actor-a", "actor-b"]) {
+      documents.set(id, { id, async deleteDialog() { return this; }, async delete() { return this; } });
+    }
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => documents.get(id) },
+      tabName: "actors"
+    };
+    const { contexts } = makeDirectoryContext([first, second], application);
+    const resolved = await getSelectedContextMenuDocuments(first, [second, first], contexts, application);
+    assert.deepEqual(resolved.map((document) => document.id), ["actor-a", "actor-b"]);
+  });
+
+  it("confirms once, then deletes every selected document rather than reusing the clicked callback closure", async () => {
+    const calls = [];
+    const documents = new Map();
+    for (const id of ["actor-a", "actor-b", "actor-c"]) {
+      documents.set(id, {
+        id,
+        async deleteDialog() { calls.push(`confirm:${id}`); return this; },
+        async delete() { calls.push(`delete:${id}`); return this; }
+      });
+    }
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const third = makeRow({ entryId: "actor-c" });
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => documents.get(id) },
+      tabName: "actors"
+    };
+    const { contexts } = makeDirectoryContext([first, second, third], application);
+    const selection = new BatchSelectionState();
+    for (const id of ["actor-a", "actor-b", "actor-c"]) selection.toggle("actors", `document:${id}`);
+
+    let nativeCallbackCount = 0;
+    const option = { label: "Delete", onClick: () => { nativeCallbackCount += 1; } };
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application),
+      new WeakSet(),
+      (target, rows) => getSelectedContextMenuDocuments(target, rows, contexts, application)
+    );
+
+    const result = await option.onClick({}, first);
+    assert.deepEqual(calls, ["confirm:actor-a", "delete:actor-b", "delete:actor-c"]);
+    assert.equal(nativeCallbackCount, 0);
+    assert.deepEqual(result, { confirmed: true, deleted: 3, failed: 0 });
+  });
+
+  it("does not delete any remaining documents when the single confirmation is cancelled", async () => {
+    const calls = [];
+    const documents = new Map([
+      ["actor-a", {
+        id: "actor-a",
+        async deleteDialog() { calls.push("confirm"); return undefined; },
+        async delete() { calls.push("delete:actor-a"); return this; }
+      }],
+      ["actor-b", {
+        id: "actor-b",
+        async delete() { calls.push("delete:actor-b"); return this; }
+      }]
+    ]);
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const application = {
+      documentName: "Actor",
+      collection: { get: (id) => documents.get(id) },
+      tabName: "actors"
+    };
+    const { contexts } = makeDirectoryContext([first, second], application);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const option = { label: "Delete", onClick: () => assert.fail("Native single-item callback must not run.") };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application),
+      new WeakSet(),
+      (target, rows) => getSelectedContextMenuDocuments(target, rows, contexts, application)
+    );
+    const result = await option.onClick({}, first);
+    assert.deepEqual(calls, ["confirm"]);
+    assert.deepEqual(result, { confirmed: false, deleted: 0, failed: 0 });
+  });
+
+  it("continues to invoke non-Delete actions individually", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const calls = [];
+    const option = {
+      name: "DOCUMENT.Export",
+      onClick(_event, target) { calls.push(target.dataset.entryId); }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.onClick({}, first);
+    assert.deepEqual(calls, ["actor-a", "actor-b"]);
+  });
+});
+
+describe("Batch Select — bulk context menu actions", () => {
+  function makeDirectoryContext(rows, application = null) {
+    const root = {
+      querySelectorAll(selector) {
+        if (selector === ".directory-item") return rows.filter((row) => !row.dataset.folderId);
+        if (selector === ".folder[data-folder-id]") return rows.filter((row) => row.dataset.folderId);
+        return [];
+      },
+      contains(element) { return rows.includes(element); }
+    };
+    const app = application ?? {
+      documentName: "Actor",
+      collection: {},
+      tabName: "actors"
+    };
+    return {
+      root,
+      application: app,
+      contexts: new Map([[root, { application: app, tabId: app.tabName }]])
+    };
+  }
+
+  it("resolves every selected row in the same directory when the context menu is opened on a selected row", () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const third = makeRow({ entryId: "actor-c" });
+    const { contexts, application } = makeDirectoryContext([first, second, third]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    assert.deepEqual(
+      getSelectedContextMenuTargets(first, contexts, selection, application),
+      [first, second]
+    );
+  });
+
+  it("keeps a right-click on an unselected row scoped to that row only", () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    const third = makeRow({ entryId: "actor-c" });
+    assert.deepEqual(
+      getSelectedContextMenuTargets(third, contexts, selection, application),
+      [third]
+    );
+  });
+
+  it("does not mix selected folders with selected documents for a document context menu", () => {
+    const documentRow = makeRow({ entryId: "actor-a" });
+    const secondDocumentRow = makeRow({ entryId: "actor-b" });
+    const folderRow = makeRow({ folderId: "folder-a" });
+    const { contexts, application } = makeDirectoryContext([
+      documentRow, secondDocumentRow, folderRow
+    ]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    selection.toggle("actors", "folder:folder-a");
+
+    assert.deepEqual(
+      getSelectedContextMenuTargets(documentRow, contexts, selection, application),
+      [documentRow, secondDocumentRow]
+    );
+  });
+
+  it("runs a native context-menu action for every selected target, in order", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const calls = [];
+    const option = {
+      label: "Toggle hidden",
+      async onClick(event, target) {
+        calls.push({ event, id: target.dataset.entryId });
+      }
+    };
+
+    assert.equal(wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    ), 1);
+    const event = { type: "pointerup" };
+    await option.onClick(event, first);
+
+    assert.deepEqual(calls, [
+      { event, id: "actor-a" },
+      { event, id: "actor-b" }
+    ]);
+  });
+
+  it("does not share confirmation dialogs for non-Delete context actions", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    const previousFoundry = globalThis.foundry;
+    try {
+      let confirmationCount = 0;
+    const dialogV2 = {
+      async confirm() {
+        confirmationCount += 1;
+        return true;
+      }
+    };
+    globalThis.foundry = { applications: { api: { DialogV2: dialogV2 } } };
+
+    const option = {
+      name: "DOCUMENT.Export",
+      onClick: () => dialogV2.confirm()
+    };
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+
+    await option.onClick({}, first);
+    assert.equal(confirmationCount, 2);
+    } finally {
+      if (previousFoundry === undefined) delete globalThis.foundry;
+      else globalThis.foundry = previousFoundry;
+    }
+  });
+
+  it("checks each target's visibility condition before invoking the action", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const { contexts, application } = makeDirectoryContext([first, second]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const calls = [];
+    const option = {
+      label: "Open",
+      visible: (target) => target.dataset.entryId !== "actor-b",
+      onClick(_event, target) { calls.push(target.dataset.entryId); }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.onClick({}, first);
+    assert.deepEqual(calls, ["actor-a"]);
+  });
+
+  it("does not fan out an action when the clicked row is not part of the current selection", async () => {
+    const first = makeRow({ entryId: "actor-a" });
+    const second = makeRow({ entryId: "actor-b" });
+    const third = makeRow({ entryId: "actor-c" });
+    const { contexts, application } = makeDirectoryContext([first, second, third]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+    const calls = [];
+    const option = {
+      onClick(_event, target) { calls.push(target.dataset.entryId); }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.onClick({}, third);
+    assert.deepEqual(calls, ["actor-c"]);
+  });
+
+  it("keeps the legacy callback field working for folder and older directory menus", async () => {
+    const folderA = makeRow({ folderId: "folder-a" });
+    const folderB = makeRow({ folderId: "folder-b" });
+    const { contexts, application } = makeDirectoryContext([folderA, folderB]);
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "folder:folder-a");
+    selection.toggle("actors", "folder:folder-b");
+    const calls = [];
+    const option = {
+      callback(target) { calls.push(target.dataset.folderId); }
+    };
+
+    wrapBatchContextMenuOptions(
+      [option],
+      (target) => getSelectedContextMenuTargets(target, contexts, selection, application)
+    );
+    await option.callback(folderA);
+    assert.deepEqual(calls, ["folder-a", "folder-b"]);
   });
 });
 
@@ -352,14 +721,99 @@ describe("Batch Select — rendering and lifecycle", () => {
     assert.equal(typeof listeners.get("dragover:true"), "function");
     assert.equal(typeof listeners.get("drop:true"), "function");
     assert.equal(typeof listeners.get("dragend:true"), "function");
-    assert.deepEqual(
-      [...hooks.values()].map((hook) => hook.name).sort(),
-      ["changeSidebarTab", "renderApplicationV1", "renderApplicationV2"]
-    );
+    const registeredHookNames = [...hooks.values()].map((hook) => hook.name);
+    for (const hookName of [
+      "changeSidebarTab",
+      "closeApplicationV1",
+      "closeApplicationV2",
+      "renderApplicationV1",
+      "renderApplicationV2",
+      "getEntryContextAbstractSidebarTab",
+      "getFolderContextAbstractSidebarTab",
+      "getActorContextOptions",
+      "getItemContextOptions",
+      "getJournalEntryContextOptions",
+      "getMacroContextOptions",
+      "getPlaylistContextOptions",
+      "getRollTableContextOptions",
+      "getSceneContextOptions",
+      "getSidebarTabEntryContext",
+      "getSidebarTabFolderContext"
+    ]) assert.ok(registeredHookNames.includes(hookName), `Expected ${hookName} to be registered`);
 
     cleanup();
     assert.equal(listeners.size, 0);
     assert.equal(hooks.size, 0);
+  });
+
+  it("registers already-open detached directories and listens in their ownerDocument", () => {
+    const hooks = new Map();
+    let nextId = 0;
+    const makeDocument = () => {
+      const listeners = new Map();
+      return {
+        listeners,
+        addEventListener(name, callback, capture) { listeners.set(`${name}:${capture}`, callback); },
+        removeEventListener(name, callback, capture) {
+          const key = `${name}:${capture}`;
+          if (listeners.get(key) === callback) listeners.delete(key);
+        },
+        querySelectorAll: () => []
+      };
+    };
+    const mainDocument = makeDocument();
+    const detachedDocument = makeDocument();
+    const row = makeRow({ entryId: "actor-popout" }, "actors");
+    detachedDocument.querySelectorAll = (selector) => (
+      selector === ".many-tweaks-batch-selected"
+      && row.classList.contains("many-tweaks-batch-selected")
+        ? [row]
+        : []
+    );
+    const root = {
+      ownerDocument: detachedDocument,
+      querySelectorAll: () => [row],
+      contains: (element) => element === row
+    };
+    const application = {
+      documentName: "Actor",
+      collection: {},
+      tabName: "actors",
+      element: root
+    };
+    globalThis.document = mainDocument;
+    globalThis.ui = { windows: {} };
+    globalThis.foundry = {
+      applications: {
+        api: {
+          ApplicationV2: {
+            *instances() { yield application; }
+          }
+        }
+      }
+    };
+    globalThis.Hooks = {
+      on(name, callback) { hooks.set(++nextId, { name, callback }); return nextId; },
+      off(name, id) { hooks.delete(id); }
+    };
+
+    const cleanup = batchSelect.enable();
+    assert.equal(typeof mainDocument.listeners.get("click:true"), "function");
+    assert.equal(typeof detachedDocument.listeners.get("click:true"), "function");
+
+    const click = makeClick(row);
+    detachedDocument.listeners.get("click:true")(click);
+    assert.equal(row.classList.contains("many-tweaks-batch-selected"), true);
+
+    const closeHook = [...hooks.values()].find((hook) => hook.name === "closeApplicationV2").callback;
+    closeHook(application);
+    assert.equal(detachedDocument.listeners.size, 0);
+    assert.equal(row.classList.contains("many-tweaks-batch-selected"), false);
+    assert.equal(typeof mainDocument.listeners.get("click:true"), "function");
+
+    cleanup();
+    assert.equal(mainDocument.listeners.size, 0);
+    assert.equal(detachedDocument.listeners.size, 0);
   });
 
   it("clears selected rows when the Sidebar changes tabs", () => {
@@ -406,6 +860,34 @@ describe("Batch Select — rendering and lifecycle", () => {
 
 
 describe("Batch Select — automatic clearing", () => {
+  it("keeps the selected batch while clicking an option inside Foundry's context menu", () => {
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    const menu = {};
+    const menuItem = {
+      closest(selector) {
+        return selector.includes(".context-menu") ? menu : null;
+      }
+    };
+    const event = { target: menuItem, button: 0 };
+
+    assert.equal(isBatchContextMenuInteraction(event), true);
+    assert.equal(clearBatchSelectionOnOtherClick(event, selection), false);
+    assert.equal(selection.size, 2);
+    assert.deepEqual(selection.keys, ["document:actor-a", "document:actor-b"]);
+  });
+
+  it("still clears the selected batch when clicking outside the context menu", () => {
+    const selection = new BatchSelectionState();
+    selection.toggle("actors", "document:actor-a");
+    selection.toggle("actors", "document:actor-b");
+
+    const outsideTarget = { closest: () => null };
+    assert.equal(clearBatchSelectionOnOtherClick({ target: outsideTarget, button: 0 }, selection), true);
+    assert.equal(selection.size, 0);
+  });
   it("clears the whole selection on an ordinary click", async () => {
     const { clearBatchSelectionOnOtherClick } = await import("../scripts/features/tweaks/batch-select.js");
     const selection = new BatchSelectionState();
@@ -1318,6 +1800,83 @@ describe("Batch Select — end-to-end bulk drop interception", () => {
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(updates.length, 2);
     assert.ok(updates.every(({ data }) => data.folder === "destination-folder"));
+  });
+
+  it("clears selected source rows after a partial Item creation to prevent duplicate retries", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const items = ["item-a", "item-b", "item-c"].map((id) => ({
+      id,
+      toObject() { return { _id: id, name: id, type: "loot" }; }
+    }));
+    const sourceApplication = {
+      documentName: "Item",
+      collection: { get: (id) => items.find((item) => item.id === id) },
+      tabName: "items"
+    };
+    const sourceRoot = { contains: () => false };
+    const sourceContexts = new Map([[sourceRoot, { application: sourceApplication, tabId: "items" }]]);
+    const target = { nodeType: 1 };
+    const actor = {
+      documentName: "Actor",
+      canUserModify: () => true,
+      async createEmbeddedDocuments(type, data) {
+        assert.equal(type, "Item");
+        return data.slice(0, 1).map((entry) => ({ id: "created-item", ...entry }));
+      }
+    };
+    const sheetRoot = { contains: (element) => element === target };
+    const sheetContexts = new Map([[sheetRoot, { application: { actor }, actor }]]);
+    const selection = new BatchSelectionState();
+    selection.toggle("items", "document:item-a");
+    selection.toggle("items", "document:item-b");
+    selection.toggle("items", "document:item-c");
+    let cleared = false;
+    globalThis.game = {
+      user: { id: "gm" },
+      i18n: { format: (key) => key, localize: (key) => key }
+    };
+    globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+
+    assert.equal(handleBatchDrop({
+      target,
+      preventDefault() {},
+      stopPropagation() {},
+      stopImmediatePropagation() {}
+    }, sourceContexts, selection, {
+      version: 1, tabId: "items", documentName: "Item", ids: ["item-a", "item-b", "item-c"]
+    }, sheetContexts, () => { cleared = true; }), true);
+
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(selection.size, 0);
+    assert.equal(cleared, true);
+  });
+
+  it("does not cancel a native ActorSheet drop when the source directory has closed", async () => {
+    const { handleBatchDrop } = await import("../scripts/features/tweaks/batch-select.js");
+    const itemTarget = { nodeType: 1 };
+    const actor = { documentName: "Actor", canUserModify: () => true };
+    const sheetRoot = { contains: (element) => element === itemTarget };
+    const sheetContexts = new Map([[sheetRoot, { application: { actor }, actor }]]);
+    const event = {
+      target: itemTarget,
+      defaultPrevented: false,
+      propagationStopped: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.propagationStopped = true; },
+      stopImmediatePropagation() {}
+    };
+
+    const handled = handleBatchDrop(
+      event,
+      new Map(),
+      new BatchSelectionState(),
+      { version: 1, tabId: "items", documentName: "Item", ids: ["item-a", "item-b"] },
+      sheetContexts
+    );
+
+    assert.equal(handled, false);
+    assert.equal(event.defaultPrevented, false);
+    assert.equal(event.propagationStopped, false);
   });
 
   it("routes all selected Items into an ActorSheet from the document-level drop handler", async () => {

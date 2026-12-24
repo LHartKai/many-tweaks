@@ -28,6 +28,109 @@ before(async () => {
   featureApi = await import("../scripts/features/tweaks/one-journal-handout.js");
 });
 
+describe("One Journal Handout — consolidated settings menu", () => {
+  it("registers one GM-only menu and hides the individual options", () => {
+    const previousGame = globalThis.game;
+    const registered = new Map();
+    const menus = new Map();
+    globalThis.game = {
+      i18n: { localize: (key) => key },
+      journal: { contents: [] },
+      settings: {
+        register(_moduleId, key, data) { registered.set(key, data); },
+        registerMenu(_moduleId, key, data) { menus.set(key, data); }
+      }
+    };
+
+    featureApi.registerOneJournalHandoutSettings();
+
+    for (const key of [
+      "one-journal-source-journal",
+      "one-journal-players-journal",
+      "one-journal-sharing-mode",
+      "one-journal-archive-journal",
+      "one-journal-open-for-gm",
+      "one-journal-excluded-users"
+    ]) assert.equal(registered.get(key).config, false);
+
+    assert.deepEqual([...menus.keys()], ["one-journal-handout"]);
+    assert.equal(menus.get("one-journal-handout").restricted, true);
+    assert.equal(menus.get("one-journal-handout").type.name, "OneJournalHandoutSettingsApp");
+    globalThis.game = previousGame;
+  });
+});
+
+describe("One Journal Handout — header lifecycle", () => {
+  it("adds the share icon directly to the JournalEntrySheet frame and restores the method", () => {
+    const originalGame = globalThis.game;
+    const originalHooks = globalThis.Hooks;
+    const listeners = new Map();
+    globalThis.Hooks = {
+      on(name, callback) { listeners.set(name, callback); return name; },
+      off(name) { listeners.delete(name); }
+    };
+    class JournalEntrySheet {
+      _getFrameButtons() { return [{ action: "close", label: "Close" }]; }
+    }
+    const originalMethod = JournalEntrySheet.prototype._getFrameButtons;
+    globalThis.foundry.applications.sheets.journal.JournalEntrySheet = JournalEntrySheet;
+    globalThis.game = {
+      user: { isGM: true },
+      i18n: { localize: (key) => key },
+      settings: { get(_moduleId, key) {
+        if (key === "one-journal-source-journal") return "all";
+        return "";
+      } }
+    };
+    const cleanup = featureApi.oneJournalHandout.enable();
+    const sheet = new JournalEntrySheet();
+    sheet.document = { id: "source", documentName: "JournalEntry" };
+    const buttons = sheet._getFrameButtons({});
+    assert.equal(buttons.length, 2);
+    assert.equal(buttons[0].action, "manyTweaksShareCurrentHandout");
+    assert.equal(buttons[0].icon, "fa-solid fa-share-nodes");
+    assert.equal(typeof buttons[0].onClick, "function");
+    assert.equal(buttons[1].action, "close");
+    assert.equal(listeners.has("getHeaderControlsApplicationV2"), false);
+    cleanup();
+    assert.equal(JournalEntrySheet.prototype._getFrameButtons, originalMethod);
+    globalThis.game = originalGame;
+    globalThis.Hooks = originalHooks;
+  });
+});
+
+describe("One Journal Handout — opening a copy for the GM", () => {
+  it("renders the v14 JournalEntrySheet before navigating to the requested page", async () => {
+    const calls = [];
+    class JournalEntrySheet {}
+    globalThis.foundry.applications.sheets.journal.JournalEntrySheet = JournalEntrySheet;
+    const sheet = new JournalEntrySheet();
+    sheet.rendered = false;
+    sheet.render = async (options) => {
+      calls.push(["render", options]);
+      sheet.rendered = true;
+    };
+    sheet.goToPage = async (pageId) => calls.push(["goToPage", pageId]);
+    assert.equal(await featureApi.openHandoutForGM({ sheet }, "target-page"), true);
+    assert.deepEqual(calls, [
+      ["render", { force: true }],
+      ["goToPage", "target-page"]
+    ]);
+  });
+
+  it("navigates an already-rendered v14 JournalEntrySheet without rendering again", async () => {
+    class JournalEntrySheet {}
+    globalThis.foundry.applications.sheets.journal.JournalEntrySheet = JournalEntrySheet;
+    const calls = [];
+    const sheet = new JournalEntrySheet();
+    sheet.rendered = true;
+    sheet.render = async () => calls.push(["render"]);
+    sheet.goToPage = async (pageId) => calls.push(["goToPage", pageId]);
+    assert.equal(await featureApi.openHandoutForGM({ sheet }, "target-page"), true);
+    assert.deepEqual(calls, [["goToPage", "target-page"]]);
+  });
+});
+
 function createPage(id, sort = 0, flags = {}) {
   return {
     id,
@@ -85,6 +188,15 @@ function createJournal(id, pages = []) {
 }
 
 describe("One Journal Handout — Journal filtering", () => {
+  it("allows an eligible source Journal before the Players Journal is configured", () => {
+    assert.equal(featureApi.isJournalEligibleForSharing(
+      { id: "source" },
+      { sourceJournalId: "all", playersJournalId: "" }
+    ), true);
+  });
+
+
+
   it("allows the configured source Journal", () => {
     assert.equal(featureApi.isJournalEligibleForSharing(
       { id: "source" },
@@ -114,11 +226,11 @@ describe("One Journal Handout — Journal filtering", () => {
     ), false);
   });
 
-  it("prefers the page currently in view, then falls back to the sheet pageId", () => {
+  it("uses the JournalEntrySheet current pageId before other visible pages", () => {
     assert.equal(featureApi.getCurrentJournalPageId({
       pagesInView: [{ dataset: { pageId: "page-in-view" } }],
-      pageId: "fallback"
-    }), "page-in-view");
+      pageId: "current-page"
+    }), "current-page");
     assert.equal(featureApi.getCurrentJournalPageId({ pagesInView: [], pageId: "fallback" }), "fallback");
     assert.equal(featureApi.getCurrentJournalPageId({ pagesInView: [] }), null);
   });
@@ -199,6 +311,44 @@ describe("One Journal Handout — sharing lifecycle", () => {
     assert.equal(events[1][1], result.page.id);
   });
 
+  it("serializes concurrent share requests for the same source page", async () => {
+    const sourcePage = createPage("page-concurrent");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    let releaseDelivery;
+    let deliveryStarted;
+    const started = new Promise((resolve) => { deliveryStarted = resolve; });
+    const deliveryGate = new Promise((resolve) => { releaseDelivery = resolve; });
+
+    const firstShare = featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      showPage: async () => {
+        deliveryStarted();
+        await deliveryGate;
+        return true;
+      }
+    });
+    await started;
+
+    await assert.rejects(
+      featureApi.shareJournalPage({
+        sourceJournal: source,
+        sourcePage,
+        playersJournal: players,
+        showPage: async () => true
+      }),
+      /already in progress/
+    );
+
+    assert.equal(players.pages.length, 1);
+    releaseDelivery();
+    const result = await firstShare;
+    assert.equal(result.alreadyShared, false);
+    assert.equal(players.pages.length, 1);
+  });
+
   it("does not create duplicate player pages when the source page is shared again", async () => {
     const sourcePage = createPage("page-a");
     const source = createJournal("source", [sourcePage]);
@@ -245,6 +395,47 @@ describe("One Journal Handout — sharing lifecycle", () => {
     assert.deepEqual(events, ["show", "deleted:1"]);
   });
 
+  it("reports a delivered handout separately when source deletion fails", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    source.deleteEmbeddedDocuments = async () => { throw new Error("delete denied"); };
+    const players = createJournal("players");
+
+    const result = await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      sharingMode: "delete",
+      showPage: async () => true
+    });
+
+    assert.equal(result.sourceDeleted, false);
+    assert.match(result.sourceCleanupError.message, /delete denied/);
+    assert.equal(players.pages.length, 1);
+    assert.equal(source.pages.includes(sourcePage), true);
+  });
+
+  it("does not treat a GM page-opening failure as a failed player share", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+
+    const result = await featureApi.shareJournalPage({
+      sourceJournal: source,
+      sourcePage,
+      playersJournal: players,
+      sharingMode: "delete",
+      showPage: async () => true,
+      openForGM: true,
+      openPageForGM: async () => { throw new Error("GM sheet unavailable"); }
+    });
+
+    assert.equal(result.sourceDeleted, true);
+    assert.match(result.gmOpenError.message, /GM sheet unavailable/);
+    assert.equal(players.pages.length, 1);
+    assert.deepEqual(source.deletedIds, ["page-a"]);
+  });
+
   it("creates an archive copy and a players copy before deleting the source", async () => {
     const sourcePage = createPage("page-a");
     const source = createJournal("source", [sourcePage]);
@@ -270,6 +461,48 @@ describe("One Journal Handout — sharing lifecycle", () => {
     assert.equal(archive.pages.length, 1);
     assert.equal(archive.pages[0].flags["many-tweaks"].oneJournalHandout.purpose, "archive");
     assert.deepEqual(source.deletedIds, ["page-a"]);
+  });
+
+  it("requires an explicit handout delivery operation", async () => {
+    const sourcePage = createPage("page-a");
+    const source = createJournal("source", [sourcePage]);
+    const players = createJournal("players");
+    await assert.rejects(
+      featureApi.shareJournalPage({
+        sourceJournal: source,
+        sourcePage,
+        playersJournal: players
+      }),
+      /delivery function is required/
+    );
+    assert.equal(source.deletedIds.length, 0);
+    assert.equal(players.pages.length, 0);
+  });
+
+  it("does not archive or delete the source if no eligible player received the handout", async () => {
+    for (const sharingMode of ["delete", "archive"]) {
+      const sourcePage = createPage("page-a");
+      const source = createJournal("source", [sourcePage]);
+      const players = createJournal("players");
+      const archive = createJournal("archive");
+
+      await assert.rejects(
+        featureApi.shareJournalPage({
+          sourceJournal: source,
+          sourcePage,
+          playersJournal: players,
+          archiveJournal: archive,
+          sharingMode,
+          showPage: async () => false
+        }),
+        /not delivered to any eligible players/
+      );
+
+      assert.equal(source.deletedIds.length, 0);
+      assert.equal(source.pages.includes(sourcePage), true);
+      assert.equal(players.pages.length, 0);
+      assert.equal(archive.pages.length, 0);
+    }
   });
 
   it("rolls back newly created copies if the player show operation fails", async () => {
@@ -347,16 +580,34 @@ describe("One Journal Handout — recipients and delivery", () => {
     assert.equal(showCalls, 0);
   });
 
-  it("calls Journal.show with only the selected player IDs", async () => {
+  it("calls Journal.show only for selected players with Observer permission", async () => {
     let args = null;
     const page = createPage("page-a");
+    page.testUserPermission = (user, permission) => permission === 2 && user.id !== "player-b";
+    globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2 } };
+    globalThis.game = { users: { get: (id) => ({ id }) } };
     const shown = await featureApi.showHandoutToPlayers(
       page,
-      ["player-a", "player-c"],
+      ["player-a", "player-b", "player-c"],
       async (...values) => { args = values; }
     );
     assert.equal(shown, true);
     assert.equal(args[0], page);
     assert.deepEqual(args[1], { users: ["player-a", "player-c"] });
+  });
+
+  it("returns false when no selected player can observe the page", async () => {
+    const page = createPage("page-a");
+    page.testUserPermission = () => false;
+    globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2 } };
+    globalThis.game = { users: { get: (id) => ({ id }) } };
+    let showCalls = 0;
+    const shown = await featureApi.showHandoutToPlayers(
+      page,
+      ["player-a", "player-b"],
+      async () => { showCalls += 1; }
+    );
+    assert.equal(shown, false);
+    assert.equal(showCalls, 0);
   });
 });

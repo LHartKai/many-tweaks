@@ -11,6 +11,13 @@
       "EnableFeature": "Enable",
       "DisableFeature": "Disable",
       "ReloadRequired": "Requires reload",
+      "RuntimeActive": "Running",
+      "RuntimeInactive": "Not running",
+      "RuntimeNotInitialized": "Not initialized",
+      "RuntimeActivationFailed": "Activation failed",
+      "RuntimeCleanupFailed": "Cleanup failed — still running",
+      "RuntimePendingEnable": "Enable after reload",
+      "RuntimePendingDisable": "Disable after reload",
       "ReloadNotice": "Reload Foundry VTT to apply this change.",
       "GMOnly": "Only the GM can change this setting.",
       "GMOnlyTag": "GM only",
@@ -69,7 +76,9 @@
         "TokenCreationError": "An error occurred while creating the selected tokens on the canvas.",
         "ItemsAdded": "Added {{count}} item(s) to the character sheet.",
         "ItemsAddFailed": "Could not add {{count}} item(s). Check the sheet permissions.",
-        "ItemsAddError": "An error occurred while adding the items to the sheet."
+        "ItemsAddError": "An error occurred while adding the items to the sheet.",
+        "DeleteBatchUnavailable": "Could not resolve every selected document. Nothing was deleted.",
+        "DeleteBatchPartial": "Deleted {{deleted}} item(s); {{failed}} could not be deleted."
       },
       "OneJournalHandout": {
         "Name": "One Journal Handout",
@@ -92,18 +101,20 @@
         "FolderNotFound": "Could not identify the selected folder."
       },
       "BetterThumbnailsDisplay": {
-        "Name": "Better Thumbnails Display",
-        "Hint": "Shows full images in File Picker and compendium thumbnails, and adds an action to open Scene artwork from Scene compendiums in an image window.",
-        "ViewSceneArtwork": "View Scene artwork",
-        "NoSceneArtwork": "This Scene does not have a background image to preview.",
-        "SceneArtworkFailed": "The Scene artwork could not be opened."
-      },
-      "BetterFolderStructure": {
-        "Name": "Better Folder Structure",
-        "Hint": "Adds visual guides to the folder hierarchy in the Sidebar. The spacing between levels can be adjusted in the module settings.",
+        "Name": "Actor Portrait Framing",
+        "Hint": "Adjust each Actor portrait's zoom and framing in the Sidebar and other interface areas that reuse actor.img. Actor sheets and token images remain untouched.",
+        "ContextMenuLabel": "Adjust Sidebar portrait…",
+        "PortraitEditorTitle": "Adjust Sidebar Portrait",
+        "PortraitEditorHint": "Adjust how this Actor portrait appears in the Sidebar and other interface areas that reuse the Actor image. The Actor sheet, Prototype Token, and token images are not changed.",
+        "Zoom": "Zoom",
+        "HorizontalPosition": "Horizontal position",
+        "VerticalPosition": "Vertical position",
+        "SavePortrait": "Save framing",
+        "ActorNotFound": "Could not identify the selected Actor.",
+        "SaveFailed": "The Actor portrait adjustment could not be saved.",
         "Settings": {
-          "Padding": "Folder structure spacing",
-          "PaddingHint": "Sets the width of the guides that indicate folder depth in the Sidebar. Larger values make nested levels more distinct."
+          "PortraitAdjustments": "Actor Sidebar portrait adjustments",
+          "PortraitAdjustmentsHint": "Personal settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Actor sheets and token images are excluded."
         }
       },
       "AddedModuleInformation": {
@@ -120,12 +131,15 @@
         "Name": "Custom Fonts",
         "Hint": "Lets the GM add local font files through Foundry's native font manager and expose fonts marked for the Text Editor to everyone in the world.",
         "ManageFonts": "Manage fonts…",
-        "FontManagerUnavailable": "The Foundry font manager is not available in this version."
+        "FontManagerUnavailable": "The Foundry font manager is not available in this version.",
+        "SettingsMenuHint": "Opens Foundry's native font manager. New or changed fonts are loaded into the current session without restarting Foundry."
       },
       "TextEditorLayout": {
         "Name": "Text Editor Layout",
-        "Hint": "Separates heading styles into their own dropdown, groups common formatting controls at the start of the toolbar, and adds a font-size selector.",
+        "Hint": "Separates heading styles into their own dropdown, keeps structural and insertion controls on the first row, and groups common formatting controls on a second row.",
         "Headings": "Headings",
+        "Format": "Format",
+        "Font": "Font",
         "FontSize": "Font Size"
       }
     },
@@ -153,7 +167,13 @@
         "Players": "Players",
         "SaveBlacklist": "Save exclusions",
         "AllJournals": "All Journals",
-        "SelectJournal": "Select a Journal"
+        "SelectJournal": "Select a Journal",
+        "MenuName": "One Journal Handout Settings",
+        "MenuLabel": "Configure page sharing",
+        "MenuHint": "Configure source and destination Journals, original-page handling, GM opening, and excluded players in one window.",
+        "SaveSettings": "Save settings",
+        "Saved": "One Journal Handout settings saved.",
+        "SaveFailed": "Could not save One Journal Handout settings."
       },
       "Messages": {
         "Shared": "Page shared with players.",
@@ -163,7 +183,11 @@
         "MissingPlayersJournal": "Choose a players Journal in the module settings first.",
         "MissingArchiveJournal": "Choose an archive Journal before using the Archive sharing mode.",
         "MissingSourcePage": "The current Journal page could not be identified.",
-        "ShareFailed": "The page could not be shared. Check permissions and settings."
+        "ShareFailed": "The page could not be shared. Check permissions and settings.",
+        "NoEligiblePlayers": "No selected players have permission to view the players Journal.",
+        "ShareInProgress": "A share operation for this Journal page is already in progress.",
+        "SourceCleanupFailed": "The handout was shared, but the original page could not be archived or deleted.",
+        "GMOpenFailed": "The handout was shared, but could not be opened in the GM's Journal window."
       }
     },
     "DualMonitorSupport": {

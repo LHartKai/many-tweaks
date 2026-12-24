@@ -124,10 +124,23 @@ function isHeadingEntry(entry) {
 function createHeadingDropdown(config) {
   const format = config?.format;
   const formatEntries = Array.isArray(format?.entries) ? format.entries : [];
-  const headings = formatEntries.filter(isHeadingEntry);
-  if (!headings.length) return false;
+  const headings = [];
+  const remainingEntries = [];
 
-  format.entries = formatEntries.filter((entry) => !isHeadingEntry(entry));
+  for (const entry of formatEntries) {
+    // Foundry v14 defines one "headings" parent whose children are H1–H6.
+    // Move the children themselves, not the parent (which would create a nested menu).
+    if (entry?.action === "headings" && Array.isArray(entry.children)) {
+      headings.push(...entry.children);
+      continue;
+    }
+    if (isHeadingEntry(entry)) headings.push(entry);
+    else remainingEntries.push(entry);
+  }
+
+  if (!headings.length) return false;
+  format.entries = remainingEntries;
+
   const dropdown = config.headings ?? {
     title: localize("MANY_TWEAKS.Features.TextEditorLayout.Headings", "Headings"),
     cssClass: "many-tweaks-pm-headings",
@@ -141,7 +154,65 @@ function createHeadingDropdown(config) {
     if (entry.action) existingActions.add(entry.action);
   }
   config.headings = dropdown;
+  if (config.format) config.format.title = localize("MANY_TWEAKS.Features.TextEditorLayout.Format", "Format");
+  if (config.fonts) config.fonts.title = localize("MANY_TWEAKS.Features.TextEditorLayout.Font", "Font");
   return true;
+}
+
+const INLINE_FORMAT_BUTTONS = Object.freeze([
+  { action: "bold", mark: "strong", title: "EDITOR.Bold", icon: '<i class="fa-solid fa-bold fa-fw"></i>' },
+  { action: "italic", mark: "em", title: "EDITOR.Italic", icon: '<i class="fa-solid fa-italic fa-fw"></i>' },
+  { action: "underline", mark: "underline", title: "EDITOR.Underline", icon: '<i class="fa-solid fa-underline fa-fw"></i>' }
+]);
+
+function getAvailableInlineFormatButtons(menu) {
+  const toggleMark = globalThis.foundry?.prosemirror?.commands?.toggleMark;
+  if (typeof toggleMark !== "function") return [];
+  return INLINE_FORMAT_BUTTONS
+    .map((button) => ({ ...button, markType: menu?.schema?.marks?.[button.mark] }))
+    .filter((button) => button.markType);
+}
+
+export function addInlineFormatButtons(menu, items) {
+  if (!Array.isArray(items)) return 0;
+  const available = getAvailableInlineFormatButtons(menu);
+  const existing = new Set(items.map((item) => item.action));
+  let added = 0;
+
+  for (const button of available) {
+    const action = `many-tweaks-inline-${button.action}`;
+    if (existing.has(action)) continue;
+    items.push({
+      action,
+      title: button.title,
+      icon: button.icon,
+      scope: menu?.constructor?._MENU_ITEM_SCOPES?.TEXT ?? "text",
+      mark: button.markType,
+      class: "many-tweaks-pm-quick-format",
+      cmd: globalThis.foundry.prosemirror.commands.toggleMark(button.markType)
+    });
+    existing.add(action);
+    added += 1;
+  }
+  return added;
+}
+
+function removeInlineFormatDropdownEntries(menu, config) {
+  const formatEntries = config?.format?.entries;
+  if (!Array.isArray(formatEntries)) return 0;
+  const availableActions = new Set(getAvailableInlineFormatButtons(menu).map((button) => button.action));
+  if (!availableActions.size) return 0;
+
+  const inlineEntry = formatEntries.find((entry) => entry?.action === "inline");
+  if (!Array.isArray(inlineEntry?.children)) return 0;
+
+  const before = inlineEntry.children.length;
+  inlineEntry.children = inlineEntry.children.filter((entry) => !availableActions.has(entry.action));
+  const removed = before - inlineEntry.children.length;
+  if (inlineEntry.children.length === 0) {
+    config.format.entries = formatEntries.filter((entry) => entry !== inlineEntry);
+  }
+  return removed;
 }
 
 function createFontSizeDropdown(menu, config) {
@@ -156,7 +227,7 @@ function createFontSizeDropdown(menu, config) {
       action: `${FONT_SIZE_DROPDOWN_ID}-${size}`,
       title: `${size}px`,
       class: "many-tweaks-pm-font-size-entry",
-      weight: 1,
+      priority: 1,
       cmd: createFontSizeCommand(spanMark, size)
     }))
   };
@@ -165,7 +236,7 @@ function createFontSizeDropdown(menu, config) {
 
 function orderDropdowns(config) {
   if (!config || typeof config !== "object") return;
-  const preferred = ["headings", "format", "fonts", FONT_SIZE_DROPDOWN_ID];
+  const preferred = ["headings", "format", "fonts", FONT_SIZE_DROPDOWN_ID, "table"];
   const currentEntries = Object.entries(config);
   const orderedEntries = [
     ...preferred.filter((key) => Object.hasOwn(config, key)).map((key) => [key, config[key]]),
@@ -178,58 +249,156 @@ function orderDropdowns(config) {
 
 export function configureTextEditorDropdowns(menu, config) {
   const headingsAdded = createHeadingDropdown(config);
+  const inlineButtonsRemoved = removeInlineFormatDropdownEntries(menu, config);
   const fontSizesAdded = createFontSizeDropdown(menu, config);
   orderDropdowns(config);
-  return { headingsAdded, fontSizesAdded };
+  return { headingsAdded, inlineButtonsRemoved, fontSizesAdded };
 }
 
-const QUICK_FORMAT_ORDER = Object.freeze([
-  /bold|strong/,
-  /italic|emphasis/,
-  /underline/,
-  /strike/,
-  /code|monospace/,
-  /clear.?format|remove.?format/
+const SECOND_ROW_ORDER = Object.freeze([
+  "clear-formatting",
+  "toggle-matches",
+  "source-code",
+  "many-tweaks-inline-bold",
+  "many-tweaks-inline-italic",
+  "many-tweaks-inline-underline"
 ]);
 
-function getQuickFormatIndex(entry) {
-  const nodeName = typeof entry?.node === "string" ? entry.node : entry?.node?.name;
-  const markName = typeof entry?.mark === "string" ? entry.mark : entry?.mark?.name;
-  const text = [
-    entry?.action,
-    entry?.title,
-    entry?.icon,
-    nodeName,
-    markName
-  ].filter(Boolean).join(" ").toLowerCase();
+function classifyToolbarItem(item) {
+  const action = String(item?.action ?? "").toLowerCase();
+  const title = String(item?.title ?? "").toLowerCase();
+  const icon = String(item?.icon ?? "").toLowerCase();
+  const description = `${action} ${title} ${icon}`;
 
-  return QUICK_FORMAT_ORDER.findIndex((pattern) => pattern.test(text));
+  if (action.startsWith("many-tweaks-inline-")) {
+    return ["many-tweaks-inline-bold", "many-tweaks-inline-italic", "many-tweaks-inline-underline"].includes(action)
+      ? action
+      : null;
+  }
+  if (/clear.{0,20}(format|mark)|(?:format|mark).{0,20}clear/.test(description)
+    || /fa-eraser/.test(icon)) return "clear-formatting";
+  if (/toggle.{0,20}match|match.{0,20}toggle|suggestion/.test(description)
+    || /fa-wand|fa-magic/.test(icon)) return "toggle-matches";
+  if (/source|edit-html|html-source/.test(description)
+    || /fa-code/.test(icon)) return "source-code";
+  return null;
+}
+
+export function getSecondaryToolbarActions(items) {
+  if (!Array.isArray(items)) return [];
+  const byKind = new Map();
+  for (const item of items) {
+    const kind = classifyToolbarItem(item);
+    if (kind && !byKind.has(kind)) byKind.set(kind, item.action);
+  }
+  return SECOND_ROW_ORDER
+    .filter((kind) => byKind.has(kind))
+    .map((kind) => byKind.get(kind));
+}
+
+function appendItemClass(item, className) {
+  const classes = new Set(String(item?.class ?? "").split(/\s+/).filter(Boolean));
+  classes.add(className);
+  item.class = [...classes].join(" ");
 }
 
 export function organizeQuickFormatItems(items) {
   if (!Array.isArray(items)) return 0;
-  const indexedItems = items.map((item, index) => ({
-    item,
-    index,
-    priority: getQuickFormatIndex(item)
-  }));
-  const quickItems = indexedItems
-    .filter(({ priority }) => priority >= 0)
-    .sort((a, b) => a.priority - b.priority || a.index - b.index);
-  if (!quickItems.length) return 0;
+  const actionIds = getSecondaryToolbarActions(items);
+  if (!actionIds.length) return 0;
 
-  const otherItems = indexedItems
-    .filter(({ priority }) => priority < 0)
-    .sort((a, b) => a.index - b.index);
-
-  for (const { item } of quickItems) {
-    const classes = new Set(String(item.class ?? "").split(/\s+/).filter(Boolean));
-    classes.add("many-tweaks-pm-quick-format");
-    item.class = [...classes].join(" ");
+  const actionSet = new Set(actionIds);
+  const secondaryItems = actionIds
+    .map((action) => items.find((item) => item.action === action))
+    .filter(Boolean);
+  for (const item of secondaryItems) {
+    appendItemClass(item, "many-tweaks-pm-toolbar-row-two");
+    if (String(item.action).startsWith("many-tweaks-inline-")) {
+      appendItemClass(item, "many-tweaks-pm-quick-format");
+    }
   }
-  const orderedItems = [...quickItems, ...otherItems].map(({ item }) => item);
-  items.splice(0, items.length, ...orderedItems);
-  return quickItems.length;
+  const primaryItems = items.filter((item) => !actionSet.has(item.action));
+  items.splice(0, items.length, ...primaryItems, ...secondaryItems);
+  return secondaryItems.length;
+}
+
+function getRenderedActionElement(menuInstance, root, action) {
+  try {
+    const element = menuInstance?.getActionElement?.(action);
+    if (element && root.contains(element)) return element;
+  } catch { /* The action may not be rendered in the current editor scope. */ }
+
+  return [...root.querySelectorAll("[data-action]")].find((element) =>
+    element.dataset?.action === action || element.getAttribute?.("data-action") === action
+  ) ?? null;
+}
+
+export function organizeRenderedToolbar(menuInstance) {
+  const root = globalThis.document?.getElementById?.(menuInstance?.id);
+  if (!root) return 0;
+
+  const actions = menuInstance?._manyTweaksSecondaryToolbarActions
+    ?? getSecondaryToolbarActions(menuInstance?.items ?? []);
+  if (!actions.length) return 0;
+
+  root.classList?.add("many-tweaks-pm-toolbar-layout");
+  let row = root.querySelector?.(":scope > .many-tweaks-pm-toolbar-secondary");
+  if (!row) {
+    row = root.ownerDocument.createElement("li");
+    row.className = "text many-tweaks-pm-toolbar-secondary";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Text formatting tools");
+  }
+
+  let moved = 0;
+  for (const action of actions) {
+    const visible = getRenderedActionElement(menuInstance, root, action);
+    if (!visible) continue;
+
+    const control = visible.matches?.("button, select")
+      ? visible
+      : visible.closest?.("button, select") ?? visible.querySelector?.("button, select");
+    if (!control || control === row || row.contains(control)) continue;
+
+    const oldItem = control.closest?.("li");
+    row.append(control);
+    if (oldItem && oldItem !== row && oldItem !== root
+      && oldItem.children.length === 0 && !oldItem.textContent?.trim()) {
+      oldItem.remove();
+    }
+    moved += 1;
+  }
+
+  if (row.children.length) {
+    root.append(row);
+  } else if (row.parentElement) {
+    row.remove();
+  }
+  return moved;
+}
+
+function installProseMirrorRenderPatch() {
+  const prototype = globalThis.foundry?.prosemirror?.ProseMirrorMenu?.prototype;
+  if (!prototype || typeof prototype.render !== "function") return null;
+
+  const originalRender = prototype.render;
+  let active = true;
+  const patchedRender = function (...args) {
+    const result = originalRender.apply(this, args);
+    if (active) {
+      try { organizeRenderedToolbar(this); }
+      catch (error) {
+        globalThis.console?.warn?.("[Many Tweaks] Could not arrange the ProseMirror toolbar.", error);
+      }
+    }
+    return result;
+  };
+
+  prototype.render = patchedRender;
+  return () => {
+    active = false;
+    if (prototype.render === patchedRender) prototype.render = originalRender;
+  };
 }
 
 export const textEditorLayout = Object.freeze({
@@ -240,17 +409,37 @@ export const textEditorLayout = Object.freeze({
   requiresReload: false,
   name: "MANY_TWEAKS.Features.TextEditorLayout.Name",
   hint: "MANY_TWEAKS.Features.TextEditorLayout.Hint",
-  enable() {
-    const dropdownHook = Hooks.on("getProseMirrorMenuDropDowns", (menu, config) => {
-      configureTextEditorDropdowns(menu, config);
-    });
-    const menuItemsHook = Hooks.on("getProseMirrorMenuItems", (_menu, items) => {
-      organizeQuickFormatItems(items);
-    });
+  enable({ addCleanup } = {}) {
+    const hookIds = [];
+    let renderCleanup = installProseMirrorRenderPatch();
+    let readyHookId = null;
+    if (!renderCleanup) {
+      readyHookId = Hooks.on("ready", () => {
+        renderCleanup = installProseMirrorRenderPatch();
+        if (renderCleanup && readyHookId !== null) {
+          Hooks.off("ready", readyHookId);
+          readyHookId = null;
+        }
+      });
+    }
 
-    return () => {
-      Hooks.off("getProseMirrorMenuDropDowns", dropdownHook);
-      Hooks.off("getProseMirrorMenuItems", menuItemsHook);
+    const cleanup = () => {
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
+      if (readyHookId !== null) Hooks.off("ready", readyHookId);
+      readyHookId = null;
+      renderCleanup?.();
+      renderCleanup = null;
     };
+    addCleanup?.(cleanup);
+    hookIds.push(["getProseMirrorMenuDropDowns", Hooks.on("getProseMirrorMenuDropDowns", (menu, config) => {
+      configureTextEditorDropdowns(menu, config);
+    })]);
+    hookIds.push(["getProseMirrorMenuItems", Hooks.on("getProseMirrorMenuItems", (menu, items) => {
+      addInlineFormatButtons(menu, items);
+      menu._manyTweaksSecondaryToolbarActions = getSecondaryToolbarActions(items);
+      organizeQuickFormatItems(items);
+    })]);
+    return cleanup;
   }
 });

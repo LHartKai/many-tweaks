@@ -1,3 +1,5 @@
+import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
+
 const STATUS_CLASSES = Object.freeze({
   active: "success",
   inactive: "info",
@@ -23,7 +25,20 @@ function getModuleList(source) {
   return Object.values(source);
 }
 
+function getRelationshipList(source) {
+  if (!source) return [];
+  if (Array.isArray(source)) return source;
+  if (typeof source.values === "function") return [...source.values()];
+  if (typeof source[Symbol.iterator] === "function") return [...source];
+  if (typeof source === "object") return Object.values(source);
+  return [];
+}
+
 function getRelationshipId(relationship) {
+  // Foundry treats an omitted relationship type as "module".
+  // Ignore explicit system/world requirements: they are not rows in this manager.
+  if (relationship && typeof relationship === "object"
+    && relationship.type && relationship.type !== "module") return null;
   const id = typeof relationship === "string" ? relationship : relationship?.id;
   return typeof id === "string" && id.length > 0 ? id : null;
 }
@@ -39,9 +54,10 @@ export function analyzeModuleRelationships(source) {
   const dependentsByModule = new Map();
 
   for (const module of modules) {
-    const relationships = Array.isArray(module.relationships?.requires)
-      ? module.relationships.requires
-      : [];
+    const manifestRequires = module.relationships?.requires
+      ?? module.manifest?.relationships?.requires
+      ?? module.metadata?.relationships?.requires;
+    const relationships = getRelationshipList(manifestRequires);
     const dependencyIds = [...new Set(relationships.map(getRelationshipId).filter(Boolean))];
     requiredByModule.set(module.id, dependencyIds);
 
@@ -64,25 +80,32 @@ export function getDependencyStatus(dependencyId, modulesById) {
 function getPackageId(element) {
   return element?.dataset?.packageId
     ?? element?.dataset?.moduleId
+    ?? element?.dataset?.package
     ?? element?.getAttribute?.("data-package-id")
     ?? element?.getAttribute?.("data-module-id")
+    ?? element?.getAttribute?.("data-package")
     ?? null;
 }
 
 function findPackageRows(root) {
   if (!root?.querySelectorAll) return [];
-  const rows = [...root.querySelectorAll("[data-package-id], [data-module-id]")];
-  if (root.matches?.("[data-package-id], [data-module-id]")) rows.unshift(root);
+  const rows = [...root.querySelectorAll("[data-package-id], [data-module-id], [data-package]")];
+  if (root.matches?.("[data-package-id], [data-module-id], [data-package]")) rows.unshift(root);
   return rows.filter((row) => typeof getPackageId(row) === "string");
 }
 
 function findMetadataContainer(row, document, createdNodes) {
-  const existing = row.querySelector?.(".package-metadata");
+  const existing = row.querySelector?.(".package-metadata")
+    ?? row.querySelector?.(".many-tweaks-module-metadata");
   if (existing) return existing;
 
+  // v14 module cards expose a stable overview region even when no metadata list exists.
+  const host = row.querySelector?.(".package-overview")
+    ?? row.querySelector?.(".package-description")
+    ?? row;
   const container = document.createElement("div");
   container.className = "many-tweaks-module-metadata";
-  row.appendChild(container);
+  host.appendChild(container);
   createdNodes.push(container);
   return container;
 }
@@ -178,6 +201,54 @@ function restoreExistingTags(tagSnapshots) {
     }
   }
   tagSnapshots.clear();
+}
+
+/**
+ * Reveal a destination module before attempting to scroll to it. Module rows
+ * may be hidden by the window's search field or active/inactive filter.
+ */
+export function revealModuleRow(root, row) {
+  if (!root?.querySelectorAll || !row) return false;
+  let changed = false;
+
+  const searchFields = root.querySelectorAll(
+    'input[type="search"], input[name="search"], input[data-module-search]'
+  );
+  for (const field of searchFields) {
+    if (!String(field.value ?? "").trim()) continue;
+    field.value = "";
+    const EventConstructor = field.ownerDocument?.defaultView?.Event ?? globalThis.Event;
+    if (typeof field.dispatchEvent === "function" && typeof EventConstructor === "function") {
+      field.dispatchEvent(new EventConstructor("input", { bubbles: true }));
+    }
+    changed = true;
+  }
+
+  // The v14 ModuleManagement UI can expose its All/Active/Inactive views as
+  // data-filter controls. Selecting All is safe even when All is already active.
+  const allFilter = root.querySelector?.('[data-filter="all"], [data-filter="All"]');
+  if (typeof allFilter?.click === "function") {
+    allFilter.click();
+    changed = true;
+  }
+
+  if (row.hidden === true) {
+    row.hidden = false;
+    changed = true;
+  }
+  if (row.hasAttribute?.("hidden")) {
+    row.removeAttribute("hidden");
+    changed = true;
+  }
+  if (row.classList?.contains?.("hidden")) {
+    row.classList.remove("hidden");
+    changed = true;
+  }
+  if (row.getAttribute?.("aria-hidden") === "true") {
+    row.removeAttribute("aria-hidden");
+    changed = true;
+  }
+  return changed;
 }
 
 /**
@@ -299,6 +370,7 @@ export function enhanceModuleManagement(root, sourceModules) {
 
     event.preventDefault?.();
     event.stopPropagation?.();
+    revealModuleRow(root, target);
     target.scrollIntoView?.({ behavior: "smooth", block: "center" });
   };
 
@@ -325,7 +397,8 @@ export function enhanceModuleManagement(root, sourceModules) {
 function isModuleManagementApplication(application) {
   const ModuleManagement = globalThis.foundry?.applications?.sidebar?.apps?.ModuleManagement;
   if (typeof ModuleManagement === "function" && application instanceof ModuleManagement) return true;
-  return application?.constructor?.name === "ModuleManagement";
+  return application?.constructor?.name === "ModuleManagement"
+    || application?.options?.id === "module-management";
 }
 
 export const addedModuleInformation = Object.freeze({
@@ -336,31 +409,43 @@ export const addedModuleInformation = Object.freeze({
   requiresReload: false,
   name: "MANY_TWEAKS.Features.AddedModuleInformation.Name",
   hint: "MANY_TWEAKS.Features.AddedModuleInformation.Hint",
-  enable() {
+  enable({ addCleanup } = {}) {
     const decoratedApplications = new Map();
-
-    const renderHook = Hooks.on("renderApplicationV2", (application, element) => {
-      if (!isModuleManagementApplication(application)) return;
-      const root = element?.querySelectorAll ? element : application?.element;
-      if (!root) return;
-
-      decoratedApplications.get(application)?.();
-      const cleanup = enhanceModuleManagement(root, globalThis.game?.modules);
-      decoratedApplications.set(application, cleanup);
-    });
-
-    const closeHook = Hooks.on("closeApplicationV2", (application) => {
-      const cleanup = decoratedApplications.get(application);
-      if (!cleanup) return;
-      cleanup();
-      decoratedApplications.delete(application);
-    });
-
-    return () => {
-      Hooks.off("renderApplicationV2", renderHook);
-      Hooks.off("closeApplicationV2", closeHook);
-      for (const cleanup of decoratedApplications.values()) cleanup();
+    const hookIds = [];
+    const cleanup = () => {
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
+      for (const entry of decoratedApplications.values()) entry.cleanup();
       decoratedApplications.clear();
     };
+    addCleanup?.(cleanup);
+
+    const render = (application, element) => {
+      if (!isModuleManagementApplication(application)) return;
+      const root = getApplicationElement({ element }) ?? getApplicationElement(application);
+      if (!root) return;
+      const previous = decoratedApplications.get(application);
+      // ApplicationV2 may reuse its root while replacing the rendered part.
+      // Always restore the previous enhancement before inspecting current DOM.
+      previous?.cleanup();
+      const applicationCleanup = enhanceModuleManagement(root, globalThis.game?.modules);
+      decoratedApplications.set(application, { root, cleanup: applicationCleanup });
+    };
+    const close = (application) => {
+      const entry = decoratedApplications.get(application);
+      if (!entry) return;
+      entry.cleanup();
+      decoratedApplications.delete(application);
+    };
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", render)]);
+    hookIds.push(["renderModuleManagement", Hooks.on("renderModuleManagement", render)]);
+    hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", close)]);
+    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", close)]);
+
+    for (const application of getOpenApplications()) {
+      const root = getApplicationElement(application);
+      if (root) render(application, root);
+    }
+    return cleanup;
   }
 });

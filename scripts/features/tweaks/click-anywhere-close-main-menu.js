@@ -41,36 +41,38 @@ export const clickAnywhereCloseMainMenu = Object.freeze({
   name: "MANY_TWEAKS.Features.ClickAnywhereCloseMainMenu.Name",
   hint: "MANY_TWEAKS.Features.ClickAnywhereCloseMainMenu.Hint",
 
-  enable({ logger } = {}) {
-    const menuStateAtClickStart = new WeakMap();
+  enable({ logger, addCleanup } = {}) {
+    let active = true;
+    const scheduleAfterDispatch = typeof globalThis.queueMicrotask === "function"
+      ? globalThis.queueMicrotask.bind(globalThis)
+      : (callback) => Promise.resolve().then(callback);
 
     const captureMenuState = (event) => {
-      menuStateAtClickStart.set(event, ui.menu?.rendered === true);
+      if (event?.button !== 0 || ui.menu?.rendered !== true) return;
+
+      // Schedule after the complete click dispatch. Unlike a document bubble
+      // listener, this still runs when an inner control calls stopPropagation().
+      // The pre-click state prevents the hotbar menu button from closing a menu
+      // that it has just opened during this same click.
+      scheduleAfterDispatch(() => {
+        if (!active) return;
+        closeMainMenuOnPrimaryClick(
+          event,
+          ui.menu,
+          (error) => {
+            logger?.error?.("Could not close the main menu after a document click.", error);
+          },
+          true
+        );
+      });
     };
 
-    const handleDocumentClick = (event) => {
-      const wasRendered = menuStateAtClickStart.get(event) === true;
-      menuStateAtClickStart.delete(event);
-
-      closeMainMenuOnPrimaryClick(
-        event,
-        ui.menu,
-        (error) => {
-          logger?.error?.("Could not close the main menu after a document click.", error);
-        },
-        wasRendered
-      );
-    };
-
-    // Capture the pre-click state, then close in the bubble phase so the
-    // clicked control's own action can run first. The hotbar menu button can safely open
-    // the menu from the same click that previously left it closed.
-    document.addEventListener("click", captureMenuState, true);
-    document.addEventListener("click", handleDocumentClick);
-
-    return () => {
+    const cleanup = () => {
+      active = false;
       document.removeEventListener("click", captureMenuState, true);
-      document.removeEventListener("click", handleDocumentClick);
     };
+    addCleanup?.(cleanup);
+    document.addEventListener("click", captureMenuState, true);
+    return cleanup;
   }
 });

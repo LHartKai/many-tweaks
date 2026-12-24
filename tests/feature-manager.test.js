@@ -69,6 +69,7 @@ describe("FeatureManager lifecycle", () => {
 
     assert.equal(enableCount, 0);
     assert.equal(manager.isActive("disabled-feature"), false);
+    assert.equal(manager.getFeatureStatus("disabled-feature").status, "disabled");
   });
 
   it("activates features enabled in saved settings during initialization", () => {
@@ -88,6 +89,7 @@ describe("FeatureManager lifecycle", () => {
     assert.equal(enableCount, 1);
     assert.equal(manager.isActive("start-on"), true);
     assert.deepEqual(manager.getActiveFeatureIds(), ["start-on"]);
+    assert.equal(manager.getFeatureStatus("start-on").status, "active");
   });
 
   it("activates and cleans up a feature when its setting changes", () => {
@@ -119,6 +121,41 @@ describe("FeatureManager lifecycle", () => {
     assert.equal(manager.isActive("toggle-feature"), false);
   });
 
+  it("rolls back registered cleanup callbacks when activation fails partway through", () => {
+    const manager = new FeatureManager();
+    let rollbackCount = 0;
+    storedSettings.set("feature-partial-activation", true);
+    manager.register({
+      id: "partial-activation",
+      enable({ addCleanup }) {
+        addCleanup(() => { rollbackCount += 1; });
+        throw new Error("activation failed");
+      }
+    });
+
+    manager.initialize();
+
+    assert.equal(rollbackCount, 1);
+    assert.equal(manager.isActive("partial-activation"), false);
+    assert.equal(manager.getFeatureStatus("partial-activation").status, "activation-error");
+  });
+
+  it("keeps a feature marked active when its cleanup fails", () => {
+    const manager = new FeatureManager();
+    storedSettings.set("feature-cleanup-fails", true);
+    manager.register({
+      id: "cleanup-fails",
+      enable() {
+        return () => { throw new Error("cleanup failed"); };
+      }
+    });
+    manager.initialize();
+    manager.onSettingChanged("cleanup-fails", false);
+
+    assert.equal(manager.isActive("cleanup-fails"), true);
+    assert.equal(manager.getFeatureStatus("cleanup-fails").status, "cleanup-error");
+  });
+
   it("does not apply reload-required changes until the next initialization", () => {
     const manager = new FeatureManager();
     let enableCount = 0;
@@ -135,6 +172,7 @@ describe("FeatureManager lifecycle", () => {
     manager.onSettingChanged("reload-feature", true);
     assert.equal(enableCount, 0);
     assert.equal(manager.isActive("reload-feature"), false);
+    assert.equal(manager.getFeatureStatus("reload-feature").status, "pending-reload-enable");
 
     storedSettings.set("feature-reload-feature", true);
     const nextSessionManager = new FeatureManager();
@@ -149,6 +187,7 @@ describe("FeatureManager lifecycle", () => {
 
     assert.equal(enableCount, 1);
     assert.equal(nextSessionManager.isActive("reload-feature"), true);
+    assert.equal(nextSessionManager.getFeatureStatus("reload-feature").status, "active");
   });
 
   it("initializes only once", () => {

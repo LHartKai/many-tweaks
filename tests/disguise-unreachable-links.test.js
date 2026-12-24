@@ -3,6 +3,7 @@ import { beforeEach, describe, it } from "node:test";
 import {
   disguiseUnreachableLinks,
   disguiseUnreachableLinksFeature,
+  restoreDisguisedLinks,
   getCompendiumPackId,
   getRenderedApplicationDocumentName,
   resolveContentLinkTarget,
@@ -178,9 +179,10 @@ describe("Disguise Unreachable Links — permission decisions", () => {
 });
 
 describe("Disguise Unreachable Links — DOM transformation", () => {
-  it("replaces inaccessible links with plain text and removes the anchor", () => {
+  it("replaces inaccessible links with plain text and exposes the replaced node for cleanup", () => {
     const hidden = makeLink({ "data-uuid": "JournalEntry.hidden" }, "A hidden journal");
     const visible = makeLink({ "data-uuid": "JournalEntry.visible" }, "A visible journal");
+    const replacements = [];
     const root = {
       querySelectorAll: () => [hidden, visible]
     };
@@ -189,12 +191,51 @@ describe("Disguise Unreachable Links — DOM transformation", () => {
       user,
       fromUuidSync: (uuid) => uuid.endsWith(".hidden") ? makeTarget(false) : makeTarget(true),
       limitedPermission: LIMITED,
-      createTextNode: (text) => ({ nodeType: 3, textContent: text })
+      createTextNode: (text) => ({ nodeType: 3, textContent: text }),
+      onReplace: (original, replacement, expectedText) => replacements.push({ original, replacement, expectedText })
     });
 
     assert.equal(replaced, 1);
     assert.deepEqual(hidden.replacement, { nodeType: 3, textContent: "A hidden journal" });
+    assert.equal(replacements.length, 1);
+    assert.equal(replacements[0].original, hidden);
+    assert.equal(replacements[0].expectedText, "A hidden journal");
     assert.equal(visible.replacement, null);
+  });
+
+  it("restores anchors on cleanup without overwriting later DOM replacements", () => {
+    const original = { restored: false };
+    const replacement = {
+      parentNode: {},
+      replaceWith(node) {
+        this.parentNode.replacedWith = node;
+      }
+    };
+    const detachedReplacement = { parentNode: null, replaceWith() { assert.fail("Detached nodes must be ignored."); } };
+    const replacements = [
+      { original, replacement },
+      { original: {}, replacement: detachedReplacement }
+    ];
+
+    assert.equal(restoreDisguisedLinks(replacements), 1);
+    assert.equal(replacement.parentNode.replacedWith, original);
+    assert.equal(replacements.length, 0);
+  });
+
+  it("does not restore a replacement whose text was edited by another module", () => {
+    const original = { name: "original-anchor" };
+    const replacement = {
+      textContent: "Text now owned by another module",
+      parentNode: {},
+      replaceWith() { assert.fail("Changed text must be left alone."); }
+    };
+    const replacements = [{
+      original,
+      replacement,
+      expectedText: "Original disguised label"
+    }];
+    assert.equal(restoreDisguisedLinks(replacements), 0);
+    assert.equal(replacements.length, 0);
   });
 
   it("returns zero for invalid roots", () => {
@@ -251,10 +292,10 @@ describe("Disguise Unreachable Links — lifecycle", () => {
 
     const cleanup = disguiseUnreachableLinksFeature.enable({ logger: { debug() {}, warn() {} } });
 
-    assert.equal(listeners.size, 2);
+    assert.equal(listeners.size, 4);
     assert.deepEqual(
       [...listeners.values()].map((entry) => entry.name).sort(),
-      ["renderApplicationV1", "renderApplicationV2"]
+      ["closeApplicationV1", "closeApplicationV2", "renderApplicationV1", "renderApplicationV2"]
     );
 
     cleanup();

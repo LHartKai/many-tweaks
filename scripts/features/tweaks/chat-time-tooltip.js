@@ -26,8 +26,9 @@ function formatTimestamp(value) {
   }
 }
 
-function decorateMessage(message, html) {
-  if (!(html instanceof HTMLElement)) return;
+export function decorateMessage(message, html) {
+  // A detached ApplicationV2 window owns a different HTMLElement constructor.
+  if (html?.nodeType !== 1 || typeof html.querySelector !== "function") return;
   const timestampElement = html.matches(TIMESTAMP_SELECTOR)
     ? html
     : html.querySelector(TIMESTAMP_SELECTOR);
@@ -52,8 +53,9 @@ function decorateMessage(message, html) {
   timestampElement.setAttribute("title", formatted);
 }
 
-function decorateExistingMessages() {
-  for (const messageElement of document.querySelectorAll("#chat-log .message")) {
+export function decorateExistingMessages(targetDocument = globalThis.document) {
+  if (!targetDocument?.querySelectorAll) return;
+  for (const messageElement of targetDocument.querySelectorAll("#chat-log .message")) {
     const messageId = messageElement.dataset.messageId;
     if (!messageId) continue;
     const message = game.messages?.get(messageId);
@@ -61,8 +63,9 @@ function decorateExistingMessages() {
   }
 }
 
-function restoreExistingTooltips() {
-  const elements = document.querySelectorAll(`[${MARKER_ATTRIBUTE}="true"]`);
+export function restoreExistingTooltips(targetDocument = globalThis.document) {
+  if (!targetDocument?.querySelectorAll) return;
+  const elements = targetDocument.querySelectorAll(`[${MARKER_ATTRIBUTE}="true"]`);
 
   for (const element of elements) {
     const appliedTitle = element.dataset.manyTweaksAppliedTitle;
@@ -92,13 +95,25 @@ export const chatTimeTooltip = Object.freeze({
   name: "MANY_TWEAKS.Features.ChatTimeTooltip.Name",
   hint: "MANY_TWEAKS.Features.ChatTimeTooltip.Hint",
 
-  enable() {
-    const hookId = Hooks.on(HOOK_NAME, decorateMessage);
-    decorateExistingMessages();
-
-    return () => {
-      Hooks.off(HOOK_NAME, hookId);
-      restoreExistingTooltips();
+  enable({ addCleanup } = {}) {
+    let hookId = null;
+    const documents = new Set();
+    const registerDocument = (targetDocument) => {
+      if (targetDocument?.querySelectorAll) documents.add(targetDocument);
     };
+    const handleMessageRender = (message, html) => {
+      registerDocument(html?.ownerDocument);
+      decorateMessage(message, html);
+    };
+    const cleanup = () => {
+      if (hookId !== null) Hooks.off(HOOK_NAME, hookId);
+      for (const targetDocument of documents) restoreExistingTooltips(targetDocument);
+      documents.clear();
+    };
+    addCleanup?.(cleanup);
+    registerDocument(globalThis.document);
+    hookId = Hooks.on(HOOK_NAME, handleMessageRender);
+    decorateExistingMessages(globalThis.document);
+    return cleanup;
   }
 });

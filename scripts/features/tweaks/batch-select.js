@@ -28,11 +28,29 @@ export function isBatchSelectionGesture(event) {
   return event.ctrlKey === true || event.metaKey === true;
 }
 
-export function getDirectoryItemIdentity(row) {
+function isCompendiumDirectoryApplication(application) {
+  const Compendium = globalThis.foundry?.applications?.sidebar?.apps?.Compendium;
+  if (typeof Compendium === "function" && application instanceof Compendium) return true;
+  return application?.constructor?.name === "Compendium";
+}
+
+export function getDirectoryItemIdentity(row, { application = null } = {}) {
   const data = row?.dataset;
   if (!data) return null;
 
   const entryId = data.entryId || data.documentId;
+  if (entryId && isCompendiumDirectoryApplication(application)) {
+    const packId = application?.collection?.collection
+      ?? application?.options?.pack
+      ?? application?.id
+      ?? "unknown-pack";
+    return {
+      type: "compendium-entry",
+      id: entryId,
+      packId,
+      key: `compendium-entry:${packId}:${entryId}`
+    };
+  }
   if (entryId) {
     return { type: "document", id: entryId, key: `document:${entryId}` };
   }
@@ -95,7 +113,7 @@ function setRowSelected(row, selected) {
   else row.removeAttribute?.(SELECTED_ATTRIBUTE);
 }
 
-export function applyBatchSelectionToDirectory(root, tabId, selection) {
+export function applyBatchSelectionToDirectory(root, tabId, selection, application = null) {
   if (!root || !tabId || !selection) return 0;
 
   const rows = [...(root.querySelectorAll?.(DIRECTORY_ITEM_SELECTOR) ?? [])];
@@ -103,7 +121,7 @@ export function applyBatchSelectionToDirectory(root, tabId, selection) {
 
   let selectedCount = 0;
   for (const row of rows) {
-    const identity = getDirectoryItemIdentity(row);
+    const identity = getDirectoryItemIdentity(row, { application });
     const selected = Boolean(identity && selection.has(tabId, identity.key));
     setRowSelected(row, selected);
     if (selected) selectedCount += 1;
@@ -132,9 +150,9 @@ function clearRenderedSelection(root = globalThis.document) {
   clearRenderedDropTargets(root);
 }
 
-function getSidebarDirectoryTarget(eventTarget) {
+function getSidebarDirectoryTarget(eventTarget, contexts = null) {
   const target = getElement(eventTarget);
-  if (!target || !target.closest?.("#sidebar")) return null;
+  if (!target) return null;
 
   const row = target.closest?.(DIRECTORY_ITEM_SELECTOR);
   const folderContainer = target.closest?.(".folder[data-folder-id]")
@@ -142,17 +160,26 @@ function getSidebarDirectoryTarget(eventTarget) {
   const selectionRow = row ?? folderContainer;
   if (!selectionRow) return null;
 
-  const tabId = getSidebarTabId(selectionRow);
-  const identity = getDirectoryItemIdentity(selectionRow);
+  const context = contexts
+    ? getDirectoryContext(contexts, selectionRow)
+    : null;
+  // Sidebar rows are supported without a registered application for backwards
+  // compatibility; detached directory windows are accepted only when registered.
+  if (!target.closest?.("#sidebar") && !context) return null;
+
+  const tabId = context?.tabId ?? getSidebarTabId(selectionRow);
+  const identity = getDirectoryItemIdentity(selectionRow, {
+    application: context?.application ?? null
+  });
   if (!tabId || !identity) return null;
 
-  return { row: selectionRow, tabId, identity };
+  return { row: selectionRow, tabId, identity, context };
 }
 
-export function handleBatchSelectionClick(event, selection) {
+export function handleBatchSelectionClick(event, selection, contexts = null) {
   if (!isBatchSelectionGesture(event)) return false;
 
-  const target = getSidebarDirectoryTarget(event.target);
+  const target = getSidebarDirectoryTarget(event.target, contexts);
   if (!target) return false;
 
   event.preventDefault();
@@ -163,8 +190,21 @@ export function handleBatchSelectionClick(event, selection) {
   return true;
 }
 
+export function isBatchContextMenuInteraction(event) {
+  const target = getContextMenuTargetElement(event?.target);
+  if (!target) return false;
+
+  // Foundry v14 renders ContextMenu as a menu element. Keep the selected
+  // directory rows while the user is interacting with that menu so that
+  // wrapped native actions can still resolve the complete batch.
+  return Boolean(target.closest?.(
+    ".context-menu, #context-menu, [role='menu'], [data-context-menu]"
+  ));
+}
+
 export function clearBatchSelectionOnOtherClick(event, selection) {
   if (!event || isBatchSelectionGesture(event) || selection?.size === 0) return false;
+  if (isBatchContextMenuInteraction(event)) return false;
   selection.clear();
   return true;
 }
@@ -312,6 +352,250 @@ function getDirectoryContext(contexts, element) {
   return null;
 }
 
+function getDirectoryContextForApplication(contexts, application) {
+  for (const [root, context] of contexts) {
+    if (context.application === application) return { ...context, root };
+  }
+
+  const root = getRenderedRoot(application?.element);
+  const tabId = getApplicationTabId(application);
+  if (!root || !tabId || !isDocumentDirectoryApplication(application)) return null;
+  return { root, application, tabId };
+}
+
+function getContextMenuTargetElement(target) {
+  if (target?.nodeType === 1 || typeof target?.closest === "function") return target;
+  const firstElement = typeof target?.get === "function" ? target.get(0) : target?.[0];
+  return firstElement?.nodeType === 1 ? firstElement : getElement(target);
+}
+
+function getContextMenuDirectoryRow(target) {
+  const element = getContextMenuTargetElement(target);
+  if (!element) return null;
+  return element.closest?.(DIRECTORY_ITEM_SELECTOR)
+    ?? element.closest?.(".folder[data-folder-id]")
+    ?? (element.matches?.(DIRECTORY_ITEM_SELECTOR) || element.matches?.(".folder[data-folder-id]")
+      ? element
+      : null);
+}
+
+export function getSelectedContextMenuTargets(target, contexts, selection, application = null) {
+  const clickedRow = getContextMenuDirectoryRow(target);
+  if (!clickedRow) return [];
+
+  const context = getDirectoryContext(contexts, clickedRow)
+    ?? getDirectoryContextForApplication(contexts, application);
+  if (!context?.root || !context.tabId) return [clickedRow];
+
+  const clickedIdentity = getDirectoryItemIdentity(clickedRow, {
+    application: context.application
+  });
+  if (!clickedIdentity || selection?.size < 2
+    || !selection.has(context.tabId, clickedIdentity.key)) {
+    return [clickedRow];
+  }
+
+  const rows = new Set([
+    ...(context.root.querySelectorAll?.(DIRECTORY_ITEM_SELECTOR) ?? []),
+    ...(context.root.querySelectorAll?.(".folder[data-folder-id]") ?? [])
+  ]);
+  if (context.root.matches?.(DIRECTORY_ITEM_SELECTOR)
+    || context.root.matches?.(".folder[data-folder-id]")) rows.add(context.root);
+
+  const selectedRows = [...rows].filter((row) => {
+    const identity = getDirectoryItemIdentity(row, { application: context.application });
+    if (!identity || identity.type !== clickedIdentity.type) return false;
+    if (identity.type === "compendium-entry" && identity.packId !== clickedIdentity.packId) return false;
+    return selection.has(context.tabId, identity.key);
+  });
+
+  return selectedRows.length > 1 ? selectedRows : [clickedRow];
+}
+
+function isContextMenuOptionVisible(option, target) {
+  const condition = option?.visible ?? option?.condition;
+  if (typeof condition === "boolean") return condition;
+  if (typeof condition !== "function") return true;
+  try {
+    return condition.call(option, target) !== false;
+  } catch (error) {
+    globalThis.console?.warn?.("[Many Tweaks] Could not evaluate a Batch Select context-menu condition.", error);
+    return false;
+  }
+}
+
+export function isDeleteContextMenuOption(option) {
+  const values = [option?.action, option?.name, option?.label, option?.title, option?.id]
+    .filter((value) => typeof value === "string" && value.trim())
+    .flatMap((value) => {
+      const localized = globalThis.game?.i18n?.localize?.(value);
+      return [value, ...(localized && localized !== value ? [localized] : [])];
+    });
+
+  return values.some((value) =>
+    /(?:^|[.\s:_-])(?:delete|deletar|excluir|apagar)(?:$|[.\s:_-])/i.test(value.trim())
+  );
+}
+
+export async function getSelectedContextMenuDocuments(clickedTarget, selectedRows, contexts, application = null) {
+  const clickedRow = getContextMenuDirectoryRow(clickedTarget);
+  if (!clickedRow) return [];
+
+  const context = getDirectoryContext(contexts, clickedRow)
+    ?? getDirectoryContextForApplication(contexts, application);
+  if (!context?.application) return [];
+
+  const rows = [clickedRow, ...(selectedRows ?? []).filter((row) => row !== clickedRow)];
+  const documents = [];
+  const seenIds = new Set();
+
+  for (const row of rows) {
+    const identity = getDirectoryItemIdentity(row, { application: context.application });
+    if (!identity || seenIds.has(identity.key)) continue;
+    seenIds.add(identity.key);
+
+    const collection = identity.type === "folder"
+      ? globalThis.game?.folders
+      : context.application.collection;
+
+    let document = collection?.get?.(identity.id) ?? null;
+    if (!document && identity.type === "compendium-entry") {
+      document = await collection?.getDocument?.(identity.id) ?? null;
+    }
+    if (!document) return [];
+    documents.push(document);
+  }
+
+  return documents;
+}
+
+export async function deleteSelectedDocumentsWithOneConfirmation(documents) {
+  const uniqueDocuments = [];
+  const seenIds = new Set();
+
+  for (const document of documents ?? []) {
+    if (!document?.id || seenIds.has(document.id)) continue;
+    if (typeof document.delete !== "function") {
+      return { confirmed: false, deleted: 0, failed: uniqueDocuments.length + 1 };
+    }
+    seenIds.add(document.id);
+    uniqueDocuments.push(document);
+  }
+
+  if (uniqueDocuments.length < 2) {
+    return { confirmed: false, deleted: 0, failed: uniqueDocuments.length };
+  }
+
+  const [confirmationDocument, ...remainingDocuments] = uniqueDocuments;
+  if (typeof confirmationDocument.deleteDialog !== "function") {
+    return { confirmed: false, deleted: 0, failed: uniqueDocuments.length };
+  }
+
+  // The native confirmation is shown once and deletes the first selected document.
+  // The remaining documents are deleted directly, without additional dialogs.
+  const confirmedDocument = await confirmationDocument.deleteDialog();
+  if (!confirmedDocument) return { confirmed: false, deleted: 0, failed: 0 };
+
+  let deleted = 1;
+  let failed = 0;
+  for (const document of remainingDocuments) {
+    try {
+      const result = await document.delete();
+      if (result) deleted += 1;
+      else failed += 1;
+    } catch (error) {
+      failed += 1;
+      globalThis.console?.error?.("[Many Tweaks] Could not delete a selected document during Batch Select.", error);
+    }
+  }
+
+  return { confirmed: true, deleted, failed };
+}
+
+function notifyBatchDeleteUnavailable() {
+  const message = globalThis.game?.i18n?.localize?.(
+    "MANY_TWEAKS.Features.BatchSelect.DeleteBatchUnavailable"
+  );
+  globalThis.ui?.notifications?.warn?.(message && message !== "MANY_TWEAKS.Features.BatchSelect.DeleteBatchUnavailable"
+    ? message
+    : "Could not resolve every selected document. Nothing was deleted.");
+}
+
+export function wrapBatchContextMenuOptions(
+  menuItems,
+  resolveTargets,
+  wrappedEntries = new WeakSet(),
+  resolveDeleteDocuments = null
+) {
+  if (!Array.isArray(menuItems) || typeof resolveTargets !== "function") return 0;
+  let wrapped = 0;
+
+  for (const option of menuItems) {
+    if (!option || typeof option !== "object" || wrappedEntries.has(option)) continue;
+    const callbackKey = typeof option.onClick === "function"
+      ? "onClick"
+      : typeof option.callback === "function"
+        ? "callback"
+        : null;
+    if (!callbackKey) continue;
+
+    const originalCallback = option[callbackKey];
+    option[callbackKey] = function (...args) {
+      const event = callbackKey === "onClick" ? args[0] : null;
+      const clickedTarget = callbackKey === "onClick" ? args[1] : args[0];
+      const targets = resolveTargets(clickedTarget);
+      if (!Array.isArray(targets) || targets.length < 2) {
+        return originalCallback.apply(this, args);
+      }
+
+      const eligibleTargets = targets.filter((target) => isContextMenuOptionVisible(option, target));
+      if (!eligibleTargets.length) return undefined;
+
+      if (isDeleteContextMenuOption(option)) {
+        return (async () => {
+          if (typeof resolveDeleteDocuments !== "function") {
+            notifyBatchDeleteUnavailable();
+            return undefined;
+          }
+
+          const documents = await resolveDeleteDocuments(clickedTarget, eligibleTargets);
+          if (!Array.isArray(documents) || documents.length !== eligibleTargets.length) {
+            notifyBatchDeleteUnavailable();
+            return undefined;
+          }
+
+          const result = await deleteSelectedDocumentsWithOneConfirmation(documents);
+          if (result.failed > 0) {
+            const message = globalThis.game?.i18n?.format?.(
+              "MANY_TWEAKS.Features.BatchSelect.DeleteBatchPartial",
+              { deleted: result.deleted, failed: result.failed }
+            );
+            globalThis.ui?.notifications?.warn?.(
+              message && message !== "MANY_TWEAKS.Features.BatchSelect.DeleteBatchPartial"
+                ? message
+                : `Deleted ${result.deleted} item(s); ${result.failed} could not be deleted.`
+            );
+          }
+          return result;
+        })();
+      }
+
+      // Other context actions continue to invoke their native callbacks individually.
+      // This preserves callbacks that close over the document used to build the menu.
+      return eligibleTargets.reduce((pending, target) => pending.then(() => (
+        callbackKey === "onClick"
+          ? originalCallback.call(this, event, target)
+          : originalCallback.call(this, target)
+      )), Promise.resolve());
+    };
+
+    wrappedEntries.add(option);
+    wrapped += 1;
+  }
+
+  return wrapped;
+}
+
 function getDirectoryContextByTab(contexts, tabId, documentName) {
   for (const [root, context] of contexts) {
     if (
@@ -347,6 +631,7 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
     !context
     || context.tabId !== payload.tabId
     || context.application.documentName !== payload.documentName
+    || isCompendiumDirectoryApplication(context.application)
   ) {
     return null;
   }
@@ -472,6 +757,7 @@ function getItemSourceContext(directoryContexts, payload) {
       context.tabId === payload.tabId
       && context.application.documentName === "Item"
       && context.application.collection
+      && !isCompendiumDirectoryApplication(context.application)
     ) {
       return { ...context, root };
     }
@@ -539,7 +825,7 @@ function getBatchDropTarget(eventTarget, contexts, sheetContexts, payload) {
 }
 
 export function handleBatchDragStart(event, contexts, selection) {
-  const target = getSidebarDirectoryTarget(event.target);
+  const target = getSidebarDirectoryTarget(event.target, contexts);
   if (!target || target.identity.type !== "document") return null;
 
   const context = getDirectoryContext(contexts, target.row)
@@ -709,7 +995,14 @@ function notifyMoveResult({ moved, failed, skipped }) {
   }
 }
 
-export function handleBatchDrop(event, contexts, selection, activePayload, sheetContexts = new Map()) {
+export function handleBatchDrop(
+  event,
+  contexts,
+  selection,
+  activePayload,
+  sheetContexts = new Map(),
+  clearSelectionUI = clearRenderedSelection
+) {
   let transferPayload = null;
   try {
     transferPayload = parseBatchDragPayload(event.dataTransfer?.getData(BATCH_DRAG_MIME));
@@ -721,14 +1014,28 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
   const target = getBatchDropTarget(event.target, contexts, sheetContexts, payload);
   if (!target) return false;
 
+  // Validate the source before cancelling the browser/Foundry drop. A source
+  // directory can close while a drag is in progress; in that case let Foundry
+  // perform its native single-item drop rather than swallowing the event.
+  const itemSourceContext = target.type === "actor-sheet"
+    ? getItemSourceContext(contexts, payload)
+    : null;
+  const actorSourceContext = target.type === "canvas"
+    ? [...contexts.values()].find((entry) =>
+      entry.tabId === payload.tabId
+      && entry.application.documentName === "Actor"
+      && !isCompendiumDirectoryApplication(entry.application)
+    )
+    : null;
+  if (target.type === "actor-sheet" && !itemSourceContext) return false;
+  if (target.type === "canvas" && !actorSourceContext?.application?.collection) return false;
+
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation?.();
 
-
   if (target.type === "actor-sheet") {
-    const sourceContext = getItemSourceContext(contexts, payload);
-    if (!sourceContext) return false;
+    const sourceContext = itemSourceContext;
 
     void createBatchOwnedItems({
       ids: payload.ids,
@@ -739,8 +1046,10 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
       user: globalThis.game?.user
     }).then(({ created, failed }) => {
       if (created > 0) {
+        // Clear the complete batch after any confirmed creation. Retaining the
+        // entire selection after a partial result could duplicate successful copies.
         selection.clear();
-        clearRenderedSelection();
+        clearSelectionUI();
         globalThis.ui?.notifications?.info?.(
           localize("MANY_TWEAKS.Features.BatchSelect.ItemsAdded", { count: created })
         );
@@ -760,17 +1069,11 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
   }
 
   if (target.type === "canvas") {
-    const context = {
-      collection: [...contexts.values()].find((entry) =>
-        entry.tabId === payload.tabId
-        && entry.application.documentName === "Actor"
-      )?.application?.collection
-    };
     const canvasInstance = globalThis.canvas;
     const scene = canvasInstance?.scene;
     void createBatchActorTokens({
       ids: payload.ids,
-      collection: context.collection,
+      collection: actorSourceContext.application.collection,
       scene,
       canvas: canvasInstance,
       user: globalThis.game?.user,
@@ -778,8 +1081,10 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
       clientY: event.clientY
     }).then(({ created, failed }) => {
       if (created > 0) {
+        // Some tokens may already have been committed. Do not offer the full
+        // source selection for another drop, which could duplicate those tokens.
         selection.clear();
-        clearRenderedSelection();
+        clearSelectionUI();
         globalThis.ui?.notifications?.info?.(
           localize("MANY_TWEAKS.Features.BatchSelect.TokensCreated", { count: created })
         );
@@ -804,9 +1109,11 @@ export function handleBatchDrop(event, contexts, selection, activePayload, sheet
     folder: target.folder,
     user: globalThis.game?.user
   }).then((result) => {
-    if (result.moved > 0) {
+    // Keep the selection after a partial move so the failed documents can be retried.
+    // Documents already moved will be skipped by the next attempt.
+    if (result.failed === 0) {
       selection.clear();
-      clearRenderedSelection();
+      clearSelectionUI();
     }
     notifyMoveResult(result);
   }).catch((error) => {
@@ -828,15 +1135,28 @@ export const batchSelect = Object.freeze({
   name: "MANY_TWEAKS.Features.BatchSelect.Name",
   hint: "MANY_TWEAKS.Features.BatchSelect.Hint",
 
-  enable() {
+  enable({ addCleanup } = {}) {
     const selection = new BatchSelectionState();
     const directoryContexts = new Map();
     const actorSheetContexts = new Map();
     let activeDragPayload = null;
 
+    const documentListeners = new Map();
+    const clearAllRenderedSelection = () => {
+      for (const targetDocument of documentListeners.keys()) clearRenderedSelection(targetDocument);
+    };
+    const attachDocument = (targetDocument) => {
+      if (!targetDocument?.addEventListener || documentListeners.has(targetDocument)) return;
+      targetDocument.addEventListener("click", handleClick, true);
+      targetDocument.addEventListener("dragstart", handleDragStart, true);
+      targetDocument.addEventListener("dragover", handleDragOver, true);
+      targetDocument.addEventListener("drop", handleDrop, true);
+      targetDocument.addEventListener("dragend", handleDragEnd, true);
+      documentListeners.set(targetDocument, true);
+    };
     const handleClick = (event) => {
-      if (handleBatchSelectionClick(event, selection)) return;
-      if (clearBatchSelectionOnOtherClick(event, selection)) clearRenderedSelection();
+      if (handleBatchSelectionClick(event, selection, directoryContexts)) return;
+      if (clearBatchSelectionOnOtherClick(event, selection)) clearAllRenderedSelection();
     };
 
     const handleDragStart = (event) => {
@@ -845,16 +1165,23 @@ export const batchSelect = Object.freeze({
 
     const handleDragOver = (event) => {
       if (handleBatchDragOver(event, directoryContexts, activeDragPayload, actorSheetContexts)) return;
-      clearRenderedDropTargets();
+      for (const targetDocument of documentListeners.keys()) clearRenderedDropTargets(targetDocument);
     };
 
     const handleDrop = (event) => {
-      handleBatchDrop(event, directoryContexts, selection, activeDragPayload, actorSheetContexts);
+      handleBatchDrop(
+        event,
+        directoryContexts,
+        selection,
+        activeDragPayload,
+        actorSheetContexts,
+        clearAllRenderedSelection
+      );
     };
 
     const handleDragEnd = () => {
       activeDragPayload = null;
-      clearRenderedDropTargets();
+      for (const targetDocument of documentListeners.keys()) clearRenderedDropTargets(targetDocument);
     };
 
     const handleDirectoryRender = (application, element) => {
@@ -864,15 +1191,19 @@ export const batchSelect = Object.freeze({
       const root = getRenderedRoot(application?.element) ?? getRenderedRoot(element);
       const tabId = getApplicationTabId(application);
       if (!root || !tabId) return;
+      attachDocument(root.ownerDocument);
 
+      const staleDocuments = [];
       for (const [existingRoot, context] of directoryContexts) {
         if (context.application === application && existingRoot !== root) {
+          staleDocuments.push(existingRoot.ownerDocument);
           directoryContexts.delete(existingRoot);
         }
       }
+      for (const staleDocument of staleDocuments) releaseUnusedDocument(staleDocument);
 
       directoryContexts.set(root, { application, tabId });
-      applyBatchSelectionToDirectory(root, tabId, selection);
+      applyBatchSelectionToDirectory(root, tabId, selection, application);
     };
 
     const handleActorSheetRender = (application, element) => {
@@ -881,45 +1212,171 @@ export const batchSelect = Object.freeze({
 
       const root = getRenderedRoot(application?.element) ?? getRenderedRoot(element);
       if (!root) return;
+      attachDocument(root.ownerDocument);
 
+      const staleDocuments = [];
       for (const [existingRoot, context] of actorSheetContexts) {
         if (context.application === application && existingRoot !== root) {
+          staleDocuments.push(existingRoot.ownerDocument);
           actorSheetContexts.delete(existingRoot);
         }
       }
+      for (const staleDocument of staleDocuments) releaseUnusedDocument(staleDocument);
       actorSheetContexts.set(root, { application, actor });
     };
 
     const handleSidebarTabChange = () => {
       selection.clear();
       activeDragPayload = null;
-      clearRenderedSelection();
+      clearAllRenderedSelection();
     };
 
-    document.addEventListener("click", handleClick, true);
-    document.addEventListener("dragstart", handleDragStart, true);
-    document.addEventListener("dragover", handleDragOver, true);
-    document.addEventListener("drop", handleDrop, true);
-    document.addEventListener("dragend", handleDragEnd, true);
+    const removeDocumentListeners = (targetDocument) => {
+      if (!targetDocument || !documentListeners.has(targetDocument)) return;
+      targetDocument.removeEventListener("click", handleClick, true);
+      targetDocument.removeEventListener("dragstart", handleDragStart, true);
+      targetDocument.removeEventListener("dragover", handleDragOver, true);
+      targetDocument.removeEventListener("drop", handleDrop, true);
+      targetDocument.removeEventListener("dragend", handleDragEnd, true);
+      clearRenderedSelection(targetDocument);
+      documentListeners.delete(targetDocument);
+    };
 
-    const applicationV1Hook = Hooks.on("renderApplicationV1", handleDirectoryRender);
-    const applicationV2Hook = Hooks.on("renderApplicationV2", handleDirectoryRender);
-    const sidebarTabHook = Hooks.on("changeSidebarTab", handleSidebarTabChange);
+    const releaseUnusedDocument = (targetDocument) => {
+      if (!targetDocument || targetDocument === globalThis.document) return;
+      const stillInUse = [...directoryContexts.keys(), ...actorSheetContexts.keys()]
+        .some((root) => root.ownerDocument === targetDocument);
+      if (!stillInUse) removeDocumentListeners(targetDocument);
+    };
 
-    return () => {
-      document.removeEventListener("click", handleClick, true);
-      document.removeEventListener("dragstart", handleDragStart, true);
-      document.removeEventListener("dragover", handleDragOver, true);
-      document.removeEventListener("drop", handleDrop, true);
-      document.removeEventListener("dragend", handleDragEnd, true);
-      Hooks.off("renderApplicationV1", applicationV1Hook);
-      Hooks.off("renderApplicationV2", applicationV2Hook);
-      Hooks.off("changeSidebarTab", sidebarTabHook);
+    const unregisterApplication = (application) => {
+      const affectedDocuments = new Set();
+      const closedTabs = new Set();
+      for (const [root, context] of directoryContexts) {
+        if (context.application !== application) continue;
+        affectedDocuments.add(root.ownerDocument);
+        closedTabs.add(context.tabId);
+        directoryContexts.delete(root);
+      }
+      for (const [root, context] of actorSheetContexts) {
+        if (context.application !== application) continue;
+        affectedDocuments.add(root.ownerDocument);
+        actorSheetContexts.delete(root);
+      }
+
+      for (const targetDocument of affectedDocuments) releaseUnusedDocument(targetDocument);
+      for (const tabId of closedTabs) {
+        const tabStillOpen = [...directoryContexts.values()].some((context) => context.tabId === tabId);
+        if (selection.tabId === tabId && !tabStillOpen) {
+          selection.clear();
+          activeDragPayload = null;
+          clearAllRenderedSelection();
+        }
+      }
+    };
+
+    const hookIds = [];
+    const cleanup = () => {
+      for (const targetDocument of documentListeners.keys()) {
+        targetDocument.removeEventListener("click", handleClick, true);
+        targetDocument.removeEventListener("dragstart", handleDragStart, true);
+        targetDocument.removeEventListener("dragover", handleDragOver, true);
+        targetDocument.removeEventListener("drop", handleDrop, true);
+        targetDocument.removeEventListener("dragend", handleDragEnd, true);
+      }
+      for (const targetDocument of documentListeners.keys()) clearRenderedSelection(targetDocument);
+      documentListeners.clear();
+      for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
+      hookIds.length = 0;
       selection.clear();
       activeDragPayload = null;
       directoryContexts.clear();
       actorSheetContexts.clear();
-      clearRenderedSelection();
     };
+    addCleanup?.(cleanup);
+
+    attachDocument(globalThis.document);
+
+    hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", handleDirectoryRender)]);
+    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", handleDirectoryRender)]);
+    hookIds.push(["closeApplicationV1", Hooks.on("closeApplicationV1", unregisterApplication)]);
+    hookIds.push(["closeApplicationV2", Hooks.on("closeApplicationV2", unregisterApplication)]);
+    hookIds.push(["changeSidebarTab", Hooks.on("changeSidebarTab", handleSidebarTabChange)]);
+
+    const wrappedContextEntries = new WeakSet();
+    const handleApplicationContextOptions = (application, menuItems) => {
+      const context = getDirectoryContextForApplication(directoryContexts, application);
+      if (!context) return;
+      wrapBatchContextMenuOptions(
+        menuItems,
+        (target) => getSelectedContextMenuTargets(target, directoryContexts, selection, application),
+        wrappedContextEntries,
+        (target, rows) => getSelectedContextMenuDocuments(
+          target, rows, directoryContexts, application
+        )
+      );
+    };
+    const handleSidebarContextOptions = (html, menuItems) => {
+      const root = getRenderedRoot(html);
+      const context = root ? getDirectoryContext(directoryContexts, root) : null;
+      if (!context) return;
+      wrapBatchContextMenuOptions(
+        menuItems,
+        (target) => getSelectedContextMenuTargets(target, directoryContexts, selection, context.application),
+        wrappedContextEntries,
+        (target, rows) => getSelectedContextMenuDocuments(
+          target, rows, directoryContexts, context.application
+        )
+      );
+    };
+    const handleGenericContextOptions = (applicationOrRoot, menuItems) => {
+      if (isDocumentDirectoryApplication(applicationOrRoot)) {
+        handleApplicationContextOptions(applicationOrRoot, menuItems);
+      } else {
+        handleSidebarContextOptions(applicationOrRoot, menuItems);
+      }
+    };
+
+    // ApplicationV2 document and sidebar context menus.
+    for (const hookName of [
+      "getEntryContextAbstractSidebarTab",
+      "getFolderContextAbstractSidebarTab",
+      "getActorContextOptions",
+      "getItemContextOptions",
+      "getJournalEntryContextOptions",
+      "getMacroContextOptions",
+      "getPlaylistContextOptions",
+      "getRollTableContextOptions",
+      "getSceneContextOptions",
+      "getCardContextOptions",
+      "getCardsContextOptions"
+    ]) {
+      hookIds.push([hookName, Hooks.on(hookName, handleApplicationContextOptions)]);
+    }
+
+    // Legacy and module-provided Sidebar context hooks use a rendered root instead
+    // of the ApplicationV2 instance. Both paths use the same row resolver.
+    for (const hookName of [
+      "getSidebarTabEntryContext",
+      "getSidebarTabFolderContext",
+      "getApplicationEntryContext"
+    ]) {
+      hookIds.push([hookName, Hooks.on(hookName, handleGenericContextOptions)]);
+    }
+
+    // Enabling the feature while directories or sheets are already open must
+    // register their DOM roots and attach the corresponding ownerDocument listeners.
+    const ApplicationV2 = globalThis.foundry?.applications?.api?.ApplicationV2;
+    const existingV2 = typeof ApplicationV2?.instances === "function"
+      ? [...ApplicationV2.instances()]
+      : [];
+    const existingV1 = Object.values(globalThis.ui?.windows ?? {});
+    for (const application of [...existingV2, ...existingV1]) {
+      const root = getRenderedRoot(application?.element);
+      if (!root) continue;
+      handleDirectoryRender(application, root);
+    }
+
+    return cleanup;
   }
 });

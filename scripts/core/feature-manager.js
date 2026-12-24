@@ -8,6 +8,7 @@ export class FeatureManager {
   #features = new Map();
   #active = new Map();
   #initialized = false;
+  #runtimeStatus = new Map();
 
   register(feature) {
     if (!feature || typeof feature !== "object") {
@@ -41,6 +42,7 @@ export class FeatureManager {
     });
 
     this.#features.set(id, normalized);
+    this.#runtimeStatus.set(id, { status: "not-initialized", error: null });
     return normalized;
   }
 
@@ -60,6 +62,22 @@ export class FeatureManager {
     return this.#active.has(id);
   }
 
+  /**
+   * Return the runtime state independently from the saved user preference.
+   * This is especially important when activation fails or a reload is pending.
+   */
+  getFeatureStatus(id) {
+    const state = this.#runtimeStatus.get(id);
+    return state ? { ...state } : { status: "unknown", error: null };
+  }
+
+  #setStatus(id, status, error = null) {
+    this.#runtimeStatus.set(id, {
+      status,
+      error: error instanceof Error ? error.message : error == null ? null : String(error)
+    });
+  }
+
   initialize() {
     if (this.#initialized) return;
     this.#initialized = true;
@@ -70,9 +88,11 @@ export class FeatureManager {
         enabled = game.settings.get(MODULE_ID, feature.settingKey) === true;
       } catch (error) {
         logger.error(`Could not read setting for feature "${feature.id}".`, error);
+        this.#setStatus(feature.id, "activation-error", error);
         continue;
       }
       if (enabled) this.#activate(feature);
+      else this.#setStatus(feature.id, "disabled");
     }
   }
 
@@ -81,21 +101,33 @@ export class FeatureManager {
     if (!feature || !this.#initialized) return;
 
     // A reload-required feature must not be half-applied to the current session.
-    // Its new saved value will be read on the next setup lifecycle.
-    if (feature.requiresReload) return;
+    // Surface the pending saved change separately from what is still running.
+    if (feature.requiresReload) {
+      this.#setStatus(id, enabled === true ? "pending-reload-enable" : "pending-reload-disable");
+      return;
+    }
 
     if (enabled === true) this.#activate(feature);
     else this.#deactivate(feature);
   }
 
   #activate(feature) {
-    if (this.#active.has(feature.id)) return;
+    if (this.#active.has(feature.id)) {
+      this.#setStatus(feature.id, "active");
+      return true;
+    }
 
+    const rollbackCleanups = [];
     const context = Object.freeze({
       moduleId: MODULE_ID,
       featureId: feature.id,
       settingKey: feature.settingKey,
-      logger
+      logger,
+      addCleanup: (cleanup) => {
+        if (typeof cleanup !== "function") throw new TypeError("A registered activation cleanup must be a function.");
+        rollbackCleanups.push(cleanup);
+        return cleanup;
+      }
     });
 
     try {
@@ -116,14 +148,34 @@ export class FeatureManager {
       }
 
       this.#active.set(feature.id, cleanup ?? null);
+      this.#setStatus(feature.id, "active");
       logger.info(`Enabled: ${feature.id}`);
+      return true;
     } catch (error) {
+      for (const rollback of rollbackCleanups.reverse()) {
+        try {
+          const result = rollback();
+          if (result && typeof result.then === "function") {
+            Promise.resolve(result).catch((cleanupError) => {
+              logger.error(`Async rollback rejected for feature "${feature.id}".`, cleanupError);
+            });
+            logger.error(`Rollback for feature "${feature.id}" must be synchronous.`);
+          }
+        } catch (cleanupError) {
+          logger.error(`Could not roll back partial activation of feature "${feature.id}".`, cleanupError);
+        }
+      }
+      this.#setStatus(feature.id, "activation-error", error);
       logger.error(`Failed to enable feature "${feature.id}".`, error);
+      return false;
     }
   }
 
   #deactivate(feature) {
-    if (!this.#active.has(feature.id)) return;
+    if (!this.#active.has(feature.id)) {
+      this.#setStatus(feature.id, "disabled");
+      return true;
+    }
     const cleanup = this.#active.get(feature.id);
 
     try {
@@ -141,10 +193,13 @@ export class FeatureManager {
       }
 
       logger.info(`Disabled: ${feature.id}`);
-    } catch (error) {
-      logger.error(`Failed to clean up feature "${feature.id}".`, error);
-    } finally {
       this.#active.delete(feature.id);
+      this.#setStatus(feature.id, "disabled");
+      return true;
+    } catch (error) {
+      this.#setStatus(feature.id, "cleanup-error", error);
+      logger.error(`Failed to clean up feature "${feature.id}". It remains marked active.`, error);
+      return false;
     }
   }
 }
