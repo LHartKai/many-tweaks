@@ -8,12 +8,10 @@ let registeredMenus;
 before(async () => {
   class ApplicationV2 {}
   const HandlebarsApplicationMixin = (Base) => class extends Base {};
-  class FontConfig {}
 
   globalThis.foundry = {
     applications: {
       api: { ApplicationV2, HandlebarsApplicationMixin },
-      settings: { menus: { FontConfig } }
     }
   };
   registeredMenus = [];
@@ -35,7 +33,7 @@ before(async () => {
 });
 
 describe("Many Tweaks settings menu registration order", () => {
-  it("registers Configure Features before feature-specific settings and Custom Fonts", () => {
+  it("registers Configure Features before feature-specific settings", () => {
     featureManager.register({
       id: "settings-order-test",
       name: "Test feature",
@@ -56,8 +54,7 @@ describe("Many Tweaks settings menu registration order", () => {
 
     assert.deepEqual(registeredMenus.map(({ key }) => key), [
       "settings",
-      "feature-specific-test",
-      "custom-fonts"
+      "feature-specific-test"
     ]);
     assert.equal(registeredMenus[0].definition.type.name, "ManyTweaksSettingsApp");
     assert.equal(registeredMenus[0].definition.restricted, false);
