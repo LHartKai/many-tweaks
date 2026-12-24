@@ -226,7 +226,8 @@
       "SaveFailed": "Não foi possível salvar a organização das pastas.",
       "SortMode": "Ordem",
       "SortManual": "Manual",
-      "SortAlphabetical": "Alfabética"
+      "SortAlphabetical": "Alfabética",
+      "OpenFailed": "Não foi possível abrir o Organizador de Configurações. Consulte o console para mais detalhes."
     }
   }
 }
