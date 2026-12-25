@@ -104,13 +104,17 @@
                 <strong>{{unorganizedLabel}}</strong>
               {{else}}
                 <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
-                <input
-                  type="text"
-                  maxlength="48"
-                  value="{{selectedFolder.name}}"
-                  data-folder-name="{{selectedFolder.id}}"
-                  aria-label="{{selectedFolder.name}}"
-                >
+                {{#if isEditingSelectedFolder}}
+                  <input
+                    type="text"
+                    maxlength="48"
+                    value="{{selectedFolder.name}}"
+                    data-folder-name="{{selectedFolder.id}}"
+                    aria-label="{{selectedFolder.name}}"
+                  >
+                {{else}}
+                  <strong>{{selectedFolder.name}}</strong>
+                {{/if}}
               {{/if}}
               <span class="many-tweaks-organizer-count">{{selectedModuleCount}}</span>
             </div>
@@ -137,16 +141,6 @@
                     <option value="alphabetical" {{#if selectedFolder.isAlphabetical}}selected{{/if}}>{{sortAlphabeticalLabel}}</option>
                   </select>
                 </label>
-                <button
-                  type="button"
-                  class="icon-button"
-                  data-action="delete-folder"
-                  data-folder-id="{{selectedFolder.id}}"
-                  title="{{deleteFolderLabel}}"
-                  aria-label="{{deleteFolderLabel}}"
-                >
-                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                </button>
               </div>
             {{/unless}}
           </header>
