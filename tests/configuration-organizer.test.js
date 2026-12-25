@@ -633,6 +633,7 @@ test("Configuration Organizer adds a direct frame button to both native settings
   }
 
   const hookCallbacks = new Map();
+  let nextHookId = 0;
   globalThis.foundry = {
     applications: {
       api: {
@@ -644,9 +645,16 @@ test("Configuration Organizer adds a direct frame button to both native settings
     }
   };
   globalThis.Hooks = {
-    on(name, callback) { hookCallbacks.set(name, callback); return { name, callback }; },
-    off(name, callback) {
-      if (hookCallbacks.get(name) === callback) hookCallbacks.delete(name);
+    on(name, callback) {
+      const id = ++nextHookId;
+      hookCallbacks.set(name, { id, callback });
+      return id;
+    },
+    off(name, idOrCallback) {
+      const registration = hookCallbacks.get(name);
+      if (registration?.id === idOrCallback || registration?.callback === idOrCallback) {
+        hookCallbacks.delete(name);
+      }
     }
   };
   globalThis.game = {
@@ -669,7 +677,7 @@ test("Configuration Organizer adds a direct frame button to both native settings
     controlsOriginal = ControlsConfig.prototype._getFrameButtons;
 
     cleanup = configurationOrganizer.enable({ logger: { warn() {}, error() {} } });
-    const renderHook = hookCallbacks.get("renderApplicationV2");
+    const renderHook = hookCallbacks.get("renderApplicationV2")?.callback;
     assert.equal(typeof renderHook, "function");
 
     settingsApplication = new SettingsConfig();
