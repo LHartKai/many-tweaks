@@ -79,7 +79,11 @@ function createImage(src = "portraits/hero.webp") {
       if (listeners.get(name) === callback) listeners.delete(name);
     },
     dispatch(name, event) { listeners.get(name)?.(event); },
-    closest(selector) { return selector.includes(".token-config") ? null : null; },
+    closest(selector) {
+      const className = selector.startsWith(".") ? selector.slice(1) : null;
+      if (className && this.classList.contains(className)) return this;
+      return null;
+    },
     matches(selector) {
       return selector.includes('img[data-edit="img"]') || selector.includes("img.profile-img");
     },
