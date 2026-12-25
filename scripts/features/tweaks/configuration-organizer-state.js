@@ -23,6 +23,38 @@ function createFolderCollator(locale) {
 }
 
 /**
+ * Ctrl + Shift + left-click is a local multi-selection gesture in the
+ * Configuration Organizer and does not depend on the Batch Select feature.
+ */
+export function isConfigurationOrganizerBatchSelectionGesture(event) {
+  return Boolean(event && event.button === 0 && event.ctrlKey === true && event.shiftKey === true);
+}
+
+/**
+ * Resolve the modules to move when dragging an organizer card.
+ * A selected card carries the full selection, while an unselected card
+ * continues to behave as a single-module drag.
+ */
+export function getConfigurationOrganizerBatchModuleIds(
+  draggedModuleId,
+  selectedModuleIds,
+  availableModules,
+  fixedCategoryIds = []
+) {
+  const draggedId = normalizeId(draggedModuleId);
+  if (!draggedId) return [];
+
+  const availableIds = new Set((availableModules ?? [])
+    .map((module) => normalizeId(module?.id))
+    .filter(Boolean));
+  const reservedIds = new Set([...RESERVED_CATEGORY_IDS, ...fixedCategoryIds]);
+  const selectedIds = new Set([...(selectedModuleIds ?? [])].map(normalizeId).filter(Boolean));
+  const candidates = selectedIds.has(draggedId) ? [...selectedIds] : [draggedId];
+
+  return [...new Set(candidates)].filter((id) => availableIds.has(id) && !reservedIds.has(id));
+}
+
+/**
  * Return only modules currently active in this world, as organizer entries.
  * Saved assignments for inactive modules are not discarded; they simply stay
  * hidden until the module is activated again.
