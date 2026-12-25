@@ -52,6 +52,18 @@
           </header>
 
           <nav class="many-tweaks-organizer-folder-list" data-folder-order-list aria-label="{{foldersLabel}}">
+            <button
+              type="button"
+              class="many-tweaks-organizer-folder-entry many-tweaks-organizer-unorganized-entry{{#if isUnorganizedSelected}} is-selected{{/if}}"
+              data-select-folder="__unorganized__"
+              data-drop-unorganized="true"
+              aria-current="{{#if isUnorganizedSelected}}page{{/if}}"
+            >
+              <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+              <span class="many-tweaks-organizer-folder-entry-name">{{unorganizedLabel}}</span>
+              <span class="many-tweaks-organizer-count">{{unorganized.length}}</span>
+            </button>
+            <div class="many-tweaks-organizer-sidebar-divider"></div>
             {{#each folders as |folder|}}
               <button
                 type="button"
@@ -82,18 +94,6 @@
                 </span>
               </button>
             {{/each}}
-            <div class="many-tweaks-organizer-sidebar-divider"></div>
-            <button
-              type="button"
-              class="many-tweaks-organizer-folder-entry many-tweaks-organizer-unorganized-entry{{#if isUnorganizedSelected}} is-selected{{/if}}"
-              data-select-folder="__unorganized__"
-              data-drop-unorganized="true"
-              aria-current="{{#if isUnorganizedSelected}}page{{/if}}"
-            >
-              <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-              <span class="many-tweaks-organizer-folder-entry-name">{{unorganizedLabel}}</span>
-              <span class="many-tweaks-organizer-count">{{unorganized.length}}</span>
-            </button>
           </nav>
         </aside>
 
