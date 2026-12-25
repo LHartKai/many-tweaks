@@ -66,8 +66,14 @@
       "FolderModuleCount": "Modules in folder",
       "FolderContextMenu": "Folder options",
       "FolderContextRename": "Edit name",
+      "FolderContextPosition": "Change position",
       "FolderContextClear": "Clear folder",
-      "FolderContextDelete": "Delete folder"
+      "FolderContextDelete": "Delete folder",
+      "FolderDialogRenameTitle": "Rename folder",
+      "FolderDialogPositionTitle": "Change folder position",
+      "FolderDialogNameLabel": "Folder name",
+      "FolderDialogCancel": "Cancel",
+      "FolderDialogSave": "Save"
     }
   }
 }
