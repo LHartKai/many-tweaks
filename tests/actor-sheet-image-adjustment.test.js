@@ -155,7 +155,7 @@ describe("Actor Sheet Image Adjustment — editor", () => {
     assert.match(html, /name="y"[^>]*value="70"/);
     assert.match(html, /Actor sheets/);
     assert.match(html, /many-tweaks-actor-sheet-image-reset/);
-    assert.match(html, /MANY_TWEAKS\\.Features\\.ActorSheetImageAdjustment\\.ResetCrop/);
+    assert.match(html, /Restore original framing/);
   });
 
   it("resets the crop controls to the original framing in the live editor", async () => {
@@ -175,9 +175,9 @@ describe("Actor Sheet Image Adjustment — editor", () => {
         if (selector === ".many-tweaks-actor-sheet-image-reset") {
           return { addEventListener(_name, callback) { resetHandler = callback; } };
         }
-        const inputMatch = selector.match(/^\\[name="(zoom|x|y)"\\]$/);
+        const inputMatch = selector.match(/^\[name="(zoom|x|y)"\]$/);
         if (inputMatch) return inputs[inputMatch[1]];
-        const outputMatch = selector.match(/^\\[data-value-for="(zoom|x|y)"\\]$/);
+        const outputMatch = selector.match(/^\[data-value-for="(zoom|x|y)"\]$/);
         if (outputMatch) return outputs[outputMatch[1]];
         return null;
       },
