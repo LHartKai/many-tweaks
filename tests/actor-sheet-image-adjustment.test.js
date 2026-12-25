@@ -23,13 +23,10 @@ class TestContextMenu {
     TestContextMenu.instances.push(this);
   }
 
-  trigger(target, event = {}) {
-    const className = this.selector.startsWith(".") ? this.selector.slice(1) : "";
-    if (!className || !target?.classList?.contains(className)) return false;
-    event.preventDefault?.();
+  async render(target, options = {}) {
     this.opened = true;
     this.target = target;
-    return true;
+    this.renderOptions = options;
   }
 
   isVisible(index, target = this.target) {
@@ -95,11 +92,25 @@ function createActor(id = "actor-a", img = "portraits/hero.webp") {
 }
 
 function createRoot(images) {
+  const listeners = new Map();
   return {
     querySelectorAll(selector) {
       return selector.includes("img") ? images : [];
     },
-    matches() { return false; }
+    matches() { return false; },
+    contains(element) { return images.includes(element); },
+    addEventListener(name, callback, capture = false) {
+      listeners.set(`${name}:${capture}`, callback);
+    },
+    removeEventListener(name, callback, capture = false) {
+      const key = `${name}:${capture}`;
+      if (listeners.get(key) === callback) listeners.delete(key);
+    },
+    dispatch(name, event) {
+      listeners.get(`${name}:true`)?.(event);
+      listeners.get(`${name}:false`)?.(event);
+    },
+    listeners
   };
 }
 
@@ -274,12 +285,18 @@ describe("Actor Sheet Image Adjustment — lifecycle", () => {
 
     const [menu] = TestContextMenu.instances;
     assert.equal(menu.selector, ".many-tweaks-actor-sheet-image-adjustable");
-    assert.deepEqual(menu.options, { fixed: true, relative: "cursor" });
+    assert.deepEqual(menu.options, {
+      fixed: true,
+      relative: "cursor",
+      eventName: "many-tweaks-actor-sheet-contextmenu"
+    });
+    assert.equal(root.listeners.has("contextmenu:true"), true);
     assert.equal(menu.menuItems.length, 2);
     assert.match(menu.menuItems[0].label, /CropMenuLabel|Adjust image crop/);
 
     cleanup();
     assert.equal(menu.closed, true);
+    assert.equal(root.listeners.has("contextmenu:true"), false);
     assert.equal(image.classList.contains("many-tweaks-actor-sheet-image-adjustable"), false);
     assert.equal(image.getAttribute("title"), null);
     assert.equal(hooks.has("renderApplicationV2"), false);
@@ -308,9 +325,20 @@ describe("Actor Sheet Image Adjustment — lifecycle", () => {
 
     const [menu] = TestContextMenu.instances;
     let prevented = false;
-    assert.equal(menu.trigger(image, { preventDefault() { prevented = true; } }), true);
+    let propagationStopped = false;
+    const contextEvent = {
+      target: image,
+      preventDefault() { prevented = true; },
+      stopPropagation() { propagationStopped = true; }
+    };
+    root.dispatch("contextmenu", contextEvent);
+    await Promise.resolve();
+
     assert.equal(prevented, true);
+    assert.equal(propagationStopped, true);
     assert.equal(menu.opened, true);
+    assert.equal(menu.target, image);
+    assert.equal(menu.renderOptions.event, contextEvent);
     assert.equal(promptCount, 0, "right-click must open the menu, not the crop editor directly");
     assert.equal(menu.isVisible(0), true);
 
