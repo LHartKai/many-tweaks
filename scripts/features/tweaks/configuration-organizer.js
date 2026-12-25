@@ -14,7 +14,9 @@ import {
   setConfigurationFolderSortMode,
   setConfigurationFolderOrderMode,
   setUnorganizedConfigurationModuleSortMode,
-  reorderConfigurationFolder
+  reorderConfigurationFolder,
+  isConfigurationOrganizerBatchSelectionGesture,
+  getConfigurationOrganizerBatchModuleIds
 } from "./configuration-organizer-state.js";
 
 const LAYOUT_SETTING = "configuration-organizer-layout";
@@ -427,6 +429,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #moduleSearchQuery = "";
   #folderSearchQuery = "";
   #expandedModuleIds = new Set();
+  #batchSelectedModuleIds = new Set();
   #root = null;
   #contextMenu = null;
   #folderDialog = null;
@@ -484,7 +487,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
     const withDescriptionState = (modules) => modules.map((module) => ({
       ...module,
-      isDescriptionExpanded: this.#expandedModuleIds.has(module.id)
+      isDescriptionExpanded: this.#expandedModuleIds.has(module.id),
+      isBatchSelected: this.#batchSelectedModuleIds.has(module.id)
     }));
     const selectedModules = withDescriptionState(
       isUnorganizedSelected
@@ -639,6 +643,19 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (this.#folderDialog && event.target === this.#folderDialog) {
       this.#closeFolderDialog();
       return;
+    }
+
+    const moduleEntry = event.target?.closest?.(".many-tweaks-organizer-module[data-module-id]");
+    const batchSelectionGesture = isConfigurationOrganizerBatchSelectionGesture(event);
+    const moduleControl = event.target?.closest?.("button, a, input, select, textarea");
+    if (moduleEntry && batchSelectionGesture && !moduleControl) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#toggleBatchModuleSelection(moduleEntry);
+      return;
+    }
+    if (!batchSelectionGesture && this.#batchSelectedModuleIds.size > 0) {
+      this.#clearBatchModuleSelection();
     }
 
     const descriptionToggle = event.target?.closest?.("[data-module-description-toggle]");
@@ -1276,12 +1293,86 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       event.preventDefault();
       return;
     }
+
+    if (!this.#batchSelectedModuleIds.has(moduleId) && this.#batchSelectedModuleIds.size > 0) {
+      this.#clearBatchModuleSelection();
+    }
+    const moduleIds = getConfigurationOrganizerBatchModuleIds(
+      moduleId,
+      this.#batchSelectedModuleIds,
+      this.#modules,
+      this.#fixedCategoryIds
+    );
+    if (!moduleIds.length) {
+      event.preventDefault();
+      return;
+    }
+
     event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("application/x-many-tweaks-module-id", moduleId);
-    event.dataTransfer.setData("text/plain", "module:" + moduleId);
-    this.#root.dataset.draggingModuleId = moduleId;
+    if (moduleIds.length > 1) {
+      const payload = JSON.stringify(moduleIds);
+      event.dataTransfer.setData("application/x-many-tweaks-configuration-modules", payload);
+      event.dataTransfer.setData("text/plain", "modules:" + payload);
+      this.#root.dataset.draggingModuleIds = payload;
+    } else {
+      event.dataTransfer.setData("application/x-many-tweaks-module-id", moduleIds[0]);
+      event.dataTransfer.setData("text/plain", "module:" + moduleIds[0]);
+      this.#root.dataset.draggingModuleId = moduleIds[0];
+    }
     moduleEntry.classList.add("is-dragging");
   };
+
+  #toggleBatchModuleSelection(moduleEntry) {
+    const moduleId = moduleEntry?.dataset?.moduleId;
+    if (!moduleId) return;
+    const selected = !this.#batchSelectedModuleIds.has(moduleId);
+    if (selected) this.#batchSelectedModuleIds.add(moduleId);
+    else this.#batchSelectedModuleIds.delete(moduleId);
+
+    for (const row of this.#root?.querySelectorAll?.(".many-tweaks-organizer-module[data-module-id]") ?? []) {
+      if (row.dataset.moduleId !== moduleId) continue;
+      row.classList.toggle("many-tweaks-batch-selected", selected);
+      if (selected) row.setAttribute("data-many-tweaks-batch-selected", "true");
+      else row.removeAttribute("data-many-tweaks-batch-selected");
+    }
+  }
+
+  #clearBatchModuleSelection() {
+    this.#batchSelectedModuleIds.clear();
+    for (const row of this.#root?.querySelectorAll?.(".many-tweaks-organizer-module.many-tweaks-batch-selected") ?? []) {
+      row.classList.remove("many-tweaks-batch-selected");
+      row.removeAttribute("data-many-tweaks-batch-selected");
+    }
+  }
+
+  #getDraggedModuleIds(event = null) {
+    const transferText = String(event?.dataTransfer?.getData("text/plain") ?? "");
+    const serialized = this.#root?.dataset.draggingModuleIds
+      || event?.dataTransfer?.getData("application/x-many-tweaks-configuration-modules")
+      || (transferText.startsWith("modules:") ? transferText.slice("modules:".length) : "");
+    if (serialized) {
+      try {
+        const ids = JSON.parse(serialized);
+        if (Array.isArray(ids)) {
+          return [...new Set(ids)].filter((id) =>
+            typeof id === "string"
+            && this.#modules.some((module) => module.id === id)
+            && !this.#fixedCategoryIds.includes(id)
+            && id !== "core"
+          );
+        }
+      } catch {
+        // Fall back to a single-module transfer below.
+      }
+    }
+
+    const moduleId = this.#root?.dataset.draggingModuleId
+      || event?.dataTransfer?.getData("application/x-many-tweaks-module-id")
+      || (transferText.startsWith("module:") ? transferText.slice("module:".length) : "");
+    return moduleId && this.#modules.some((module) => module.id === moduleId)
+      ? [moduleId]
+      : [];
+  }
 
   #handleDragOver = (event) => {
     if (!event.dataTransfer) return;
@@ -1326,7 +1417,9 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       return;
     }
 
-    if (!this.#root?.dataset.draggingModuleId) return;
+    const draggingModuleIds = this.#getDraggedModuleIds(event);
+    if (!draggingModuleIds.length) return;
+    const draggingModuleIdSet = new Set(draggingModuleIds);
     const moduleTarget = event.target?.closest?.(".many-tweaks-organizer-module");
     const folderTarget = event.target?.closest?.("[data-drop-folder-id]");
     const unorganizedTarget = event.target?.closest?.("[data-drop-unorganized]");
@@ -1339,9 +1432,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
 
-    const draggedId = this.#root.dataset.draggingModuleId;
-    if (moduleTarget?.dataset.moduleId === draggedId) return;
-    if (moduleTarget && moduleTarget.dataset.moduleId !== draggedId) {
+    if (moduleTarget && draggingModuleIdSet.has(moduleTarget.dataset.moduleId)) return;
+    if (moduleTarget) {
       const targetFolderId = moduleTarget.dataset.folderId || null;
       const targetFolder = targetFolderId
         ? this.#layout.folders.find((folder) => folder.id === targetFolderId)
@@ -1410,13 +1502,12 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       return;
     }
 
-    const moduleId = this.#root?.dataset.draggingModuleId
-      || event.dataTransfer?.getData("application/x-many-tweaks-module-id")
-      || String(event.dataTransfer?.getData("text/plain") ?? "").replace(/^module:/, "");
-    if (!moduleId || !this.#modules.some((module) => module.id === moduleId)) return;
+    const moduleIds = this.#getDraggedModuleIds(event);
+    if (!moduleIds.length) return;
+    const draggedModuleIdSet = new Set(moduleIds);
 
     const moduleTarget = event.target?.closest?.(".many-tweaks-organizer-module");
-    if (moduleTarget?.dataset.moduleId === moduleId) {
+    if (moduleTarget && draggedModuleIdSet.has(moduleTarget.dataset.moduleId)) {
       this.#clearDragState();
       return;
     }
@@ -1443,13 +1534,16 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     }
 
     this.#clearDragState();
-    this.#layout = moveConfigurationModule(
-      this.#layout,
-      moduleId,
-      destinationFolderId,
-      beforeModuleId,
-      this.#fixedCategoryIds
-    );
+    for (const moduleId of moduleIds) {
+      this.#layout = moveConfigurationModule(
+        this.#layout,
+        moduleId,
+        destinationFolderId,
+        beforeModuleId,
+        this.#fixedCategoryIds
+      );
+    }
+    if (moduleIds.length > 1) this.#clearBatchModuleSelection();
     // Module moves change assignments only. Keep the current folder selected;
     // the user remains in the same pane while the moved item disappears/appears.
     await this.#persist();
@@ -1460,6 +1554,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #clearDragState() {
     if (!this.#root) return;
     delete this.#root.dataset.draggingModuleId;
+    delete this.#root.dataset.draggingModuleIds;
     delete this.#root.dataset.draggingFolderId;
     this.#root.querySelectorAll(".is-dragging, .is-drop-target, .is-insertion-target, .is-folder-dragging, .is-folder-drop-target, .is-folder-order-drop-target, .is-folder-pane-drop-target").forEach((element) => {
       element.classList.remove("is-dragging", "is-drop-target", "is-insertion-target", "is-folder-dragging", "is-folder-drop-target", "is-folder-order-drop-target", "is-folder-pane-drop-target");
