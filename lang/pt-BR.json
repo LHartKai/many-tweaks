@@ -39,6 +39,15 @@
         "Name": "Easy Prototype Token",
         "Hint": "Move a ação nativa de Prototype Token para fora do menu de três pontos da ficha do Ator e a coloca diretamente no cabeçalho, ao lado do menu."
       },
+      "ActorTypeFilteringAndSearch": {
+        "Name": "Filtragem e Pesquisa por Tipo de Ator",
+        "Hint": "Adiciona botões de filtro rápido por tipo de Ator e uma barra de pesquisa dedicada ao diretório de Atores.",
+        "ControlsLabel": "Filtrar e pesquisar Atores",
+        "SearchPlaceholder": "Pesquisar Atores...",
+        "SearchLabel": "Pesquisar Atores",
+        "TypeFilterLabel": "Filtrar Atores por tipo",
+        "AllTypes": "Todos"
+      },
       "BetterThumbnailsDisplay": {
         "Name": "Enquadramento de Retratos de Atores",
         "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar e em outras áreas de interface que reutilizam actor.img. A ficha e as imagens de tokens permanecem intactas.",
