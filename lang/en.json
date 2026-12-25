@@ -69,9 +69,9 @@
     },
     "ConfigurationOrganizer": {
       "SettingName": "Configuration Organizer layout",
-      "SettingHint": "Stores the personal organization of module categories.",
+      "SettingHint": "Stores module category folders separately for each user in each world.",
       "Title": "Configuration Organizer",
-      "Description": "Create shared folders to organize modules in Foundry's Game Settings and Controls Configuration.",
+      "Description": "Create folders to organize modules in Foundry's Game Settings and Controls Configuration. This layout is personal to you and separate in each world.",
       "OpenManager": "Organize module folders",
       "FolderNamePlaceholder": "Folder name",
       "SearchModules": "Search modules...",
