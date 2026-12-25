@@ -2011,3 +2011,32 @@
   background: var(--background);
   color: var(--color-text-primary);
 }
+
+
+/* Folder total belongs beside the FOLDERS label; reserve the far edge for sort mode. */
+.many-tweaks-organizer-sidebar-heading > strong {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.many-tweaks-organizer-sidebar-heading > .many-tweaks-organizer-folder-total {
+  flex: 0 0 auto;
+  min-width: 1.25rem;
+  margin: 0;
+  text-align: left;
+}
+.many-tweaks-organizer-sidebar-heading > .many-tweaks-organizer-folder-order-select {
+  margin-inline-start: auto;
+}
+
+/* Module counters follow the list/grid toggles in the folder viewers. */
+.many-tweaks-organizer-detail-controls > .many-tweaks-organizer-view-buttons {
+  order: 6;
+}
+.many-tweaks-organizer-detail-controls > .many-tweaks-organizer-count {
+  order: 7;
+}
+.many-tweaks-organizer-count > .fa-puzzle-piece {
+  margin-inline-end: 0.25rem;
+  color: var(--color-text-secondary);
+  font-size: 0.85em;
+}
