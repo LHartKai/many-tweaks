@@ -224,7 +224,9 @@ function updateFilterButtonStates(toolbar, selectedTypes) {
   if (summary) {
     summary.textContent = selectedTypes.size === 0
       ? localizeActorTypeFilterText("AllTypesSelected", "All types")
-      : selectedTypes.size + " " + localizeActorTypeFilterText("Selected", "selected");
+      : selectedTypes.size === 1
+        ? localizeActorTypeFilterText("OneTypeSelected", "1 type selected")
+        : selectedTypes.size + " " + localizeActorTypeFilterText("TypesSelected", "types selected");
   }
 }
 
