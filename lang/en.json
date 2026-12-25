@@ -20,15 +20,14 @@
       },
       "ActorSheetImageAdjustment": {
         "Name": "Actor Sheet Image Framing",
-        "Hint": "Right-click an Actor's image in an open Actor sheet to adjust its zoom and focal position. This framing is independent of the Sidebar portrait.",
-        "ContextHint": "Right-click to open image crop options",
-        "CropMenuLabel": "Adjust image crop…",
-        "ResetCropMenuLabel": "Restore original framing",
+        "Hint": "Use the crop icon in an Actor sheet's header to adjust its image zoom and focal position. The setting is independent of the Sidebar portrait.",
+        "HeaderButtonLabel": "Adjust image crop",
         "EditorTitle": "Adjust Actor Sheet Image",
         "EditorHint": "Adjust how this Actor's image is framed in Actor sheets. This is a personal display setting and does not modify the original image or the Sidebar framing.",
         "Zoom": "Zoom",
         "HorizontalPosition": "Horizontal position",
         "VerticalPosition": "Vertical position",
+        "ResetCrop": "Restore original framing",
         "Save": "Save framing",
         "SaveFailed": "Could not save the Actor sheet image framing.",
         "Settings": {
