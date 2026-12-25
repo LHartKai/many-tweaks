@@ -38,22 +38,20 @@
               <strong>{{foldersLabel}}</strong>
               <span>{{folderCount}}</span>
             </div>
-            <label class="many-tweaks-configuration-organizer-folder-order">
-              <span>{{folderOrderModeLabel}}</span>
-              <select id="many-tweaks-folder-order-mode" data-folder-order-mode aria-label="{{folderOrderModeLabel}}">
-                <option value="alphabetical" {{#if isFolderOrderAlphabetical}}selected{{/if}}>{{foldersOrderAlphabeticalLabel}}</option>
-                <option value="manual" {{#if isFolderOrderManual}}selected{{/if}}>{{foldersOrderManualLabel}}</option>
-              </select>
-            </label>
           </header>
 
-          <nav class="many-tweaks-organizer-folder-list" data-folder-order-list aria-label="{{foldersLabel}}">
+          <label class="many-tweaks-organizer-folder-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" data-folder-search value="{{folderSearchQuery}}" placeholder="{{folderSearchPlaceholder}}" aria-label="{{folderSearchPlaceholder}}">
+          </label>
+          <nav class="many-tweaks-organizer-folder-list{{#if isFolderGridView}} is-grid-view{{/if}}" data-folder-order-list aria-label="{{foldersLabel}}">
             <button
               type="button"
               class="many-tweaks-organizer-folder-entry many-tweaks-organizer-unorganized-entry{{#if isUnorganizedSelected}} is-selected{{/if}}{{#if unorganizedIsComparisonTarget}} is-comparison-target{{/if}}"
               data-select-folder="__unorganized__"
               data-folder-context-id="__unorganized__"
               data-folder-drag-id="__unorganized__"
+              data-folder-search-id="__unorganized__"
               data-drop-unorganized="true"
               draggable="true"
               aria-current="{{#if isUnorganizedSelected}}page{{/if}}"
@@ -68,6 +66,7 @@
                 type="button"
                 class="many-tweaks-organizer-folder-entry{{#if folder.isSelected}} is-selected{{/if}}{{#if folder.isComparisonTarget}} is-comparison-target{{/if}}"
                 data-select-folder="{{folder.id}}"
+                data-folder-search-id="{{folder.id}}"
                 data-folder-order-id="{{folder.id}}"
                 data-folder-context-id="{{folder.id}}"
                 data-drop-folder-id="{{folder.id}}"
@@ -92,7 +91,15 @@
                 </span>
               </button>
             {{/each}}
+            <div class="many-tweaks-organizer-folder-search-empty" data-folder-search-empty hidden>{{noFolderSearchResultsLabel}}</div>
           </nav>
+          <footer class="many-tweaks-organizer-folder-view-toolbar" aria-label="{{folderViewLabel}}">
+            <span>{{folderViewLabel}}</span>
+            <div class="many-tweaks-organizer-view-buttons">
+              <button type="button" data-view-mode="folders" data-view-value="list" aria-label="{{listViewLabel}}" title="{{listViewLabel}}" aria-pressed="{{isFolderListView}}"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
+              <button type="button" data-view-mode="folders" data-view-value="grid" aria-label="{{gridViewLabel}}" title="{{gridViewLabel}}" aria-pressed="{{isFolderGridView}}"><i class="fa-solid fa-grip" aria-hidden="true"></i></button>
+            </div>
+          </footer>
         </aside>
 
         <section class="many-tweaks-organizer-detail">
@@ -130,9 +137,8 @@
                       {{/each}}
                     </select>
                   {{else}}
-                    <strong>{{selectedFolder.name}}</strong>
+                    <input type="text" class="many-tweaks-organizer-folder-name-editor" data-folder-name="{{selectedFolder.id}}" maxlength="48" value="{{selectedFolder.name}}" aria-label="{{folderNameEditLabel}}">
                   {{/if}}
-                  <span class="many-tweaks-organizer-count">{{selectedModuleCount}}</span>
                 {{/if}}
               </div>
               <div class="many-tweaks-organizer-detail-controls">
@@ -166,6 +172,11 @@
                     </select>
                   </label>
                 {{/if}}
+                <span class="many-tweaks-organizer-count">{{selectedModuleCount}}</span>
+                <div class="many-tweaks-organizer-view-buttons" aria-label="{{moduleViewLabel}}">
+                  <button type="button" data-view-mode="modules" data-view-value="list" aria-label="{{listViewLabel}}" title="{{listViewLabel}}" aria-pressed="{{isModuleListView}}"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
+                  <button type="button" data-view-mode="modules" data-view-value="grid" aria-label="{{gridViewLabel}}" title="{{gridViewLabel}}" aria-pressed="{{isModuleGridView}}"><i class="fa-solid fa-grip" aria-hidden="true"></i></button>
+                </div>
               </div>
             </div>
 
@@ -197,9 +208,8 @@
                         {{/each}}
                       </select>
                     {{else}}
-                      <strong>{{comparisonFolder.name}}</strong>
+                      <input type="text" class="many-tweaks-organizer-folder-name-editor" data-folder-name="{{comparisonFolder.id}}" maxlength="48" value="{{comparisonFolder.name}}" aria-label="{{folderNameEditLabel}}">
                     {{/if}}
-                    <span class="many-tweaks-organizer-count">{{comparisonModuleCount}}</span>
                   {{/if}}
                 </div>
                 <div class="many-tweaks-organizer-detail-controls">
@@ -234,6 +244,11 @@
                       </select>
                     </label>
                   {{/if}}
+                  <span class="many-tweaks-organizer-count">{{comparisonModuleCount}}</span>
+                  <div class="many-tweaks-organizer-view-buttons" aria-label="{{moduleViewLabel}}">
+                    <button type="button" data-view-mode="modules" data-view-value="list" aria-label="{{listViewLabel}}" title="{{listViewLabel}}" aria-pressed="{{isModuleListView}}"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
+                    <button type="button" data-view-mode="modules" data-view-value="grid" aria-label="{{gridViewLabel}}" title="{{gridViewLabel}}" aria-pressed="{{isModuleGridView}}"><i class="fa-solid fa-grip" aria-hidden="true"></i></button>
+                  </div>
                 </div>
               </div>
             {{/if}}
@@ -253,7 +268,7 @@
           <div class="many-tweaks-organizer-module-panels{{#if isSplitView}} is-split-view{{/if}}">
             <section class="many-tweaks-organizer-module-panel">
               <div
-                class="many-tweaks-organizer-module-list"
+                class="many-tweaks-organizer-module-list{{#if isModuleGridView}} is-grid-view{{/if}}"
                 data-folder-pane-open-secondary="primary"
                 {{#if isUnorganizedSelected}}
                   data-drop-unorganized="true"
@@ -272,9 +287,14 @@
                     draggable="true"
                     title="{{module.name}}"
                   >
-                    <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
-                    <span>{{module.name}}</span>
-                    <i class="fa-solid fa-arrow-right-arrow-left many-tweaks-organizer-module-move-hint" aria-hidden="true"></i>
+                    <div class="many-tweaks-organizer-module-main">
+                      <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
+                      <span class="many-tweaks-organizer-module-name">{{module.name}}</span>
+                      <button type="button" class="many-tweaks-organizer-module-details" data-module-description-toggle="{{module.id}}" aria-expanded="false" aria-label="{{../moduleDescriptionShowLabel}}: {{module.name}}" title="{{../moduleDescriptionShowLabel}}">
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <div class="many-tweaks-organizer-module-description" data-module-description hidden>{{#if module.description}}{{module.description}}{{else}}{{../moduleDescriptionEmptyLabel}}{{/if}}</div>
                   </div>
                 {{else}}
                   <div class="many-tweaks-organizer-drop-empty">
@@ -292,7 +312,7 @@
                 data-comparison-folder-id="{{comparisonFolderId}}"
               >
                 <div
-                  class="many-tweaks-organizer-module-list"
+                  class="many-tweaks-organizer-module-list{{#if isModuleGridView}} is-grid-view{{/if}}"
                   data-folder-pane-open-secondary="comparison"
                   {{#if isComparisonUnorganized}}
                     data-drop-unorganized="true"
@@ -312,9 +332,14 @@
                       draggable="true"
                       title="{{module.name}}"
                     >
-                      <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
-                      <span>{{module.name}}</span>
-                      <i class="fa-solid fa-arrow-right-arrow-left many-tweaks-organizer-module-move-hint" aria-hidden="true"></i>
+                      <div class="many-tweaks-organizer-module-main">
+                        <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
+                        <span class="many-tweaks-organizer-module-name">{{module.name}}</span>
+                        <button type="button" class="many-tweaks-organizer-module-details" data-module-description-toggle="{{module.id}}" aria-expanded="false" aria-label="{{../moduleDescriptionShowLabel}}: {{module.name}}" title="{{../moduleDescriptionShowLabel}}">
+                          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                      <div class="many-tweaks-organizer-module-description" data-module-description hidden>{{#if module.description}}{{module.description}}{{else}}{{../moduleDescriptionEmptyLabel}}{{/if}}</div>
                     </div>
                   {{else}}
                     <div class="many-tweaks-organizer-drop-empty">
