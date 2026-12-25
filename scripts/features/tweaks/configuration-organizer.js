@@ -22,13 +22,6 @@ let activeFeature = false;
 let organizerWindow = null;
 const navigationStates = new WeakMap();
 const trackedNavigationStates = new Set();
-const organizerActionApplications = new Set();
-
-function organizerFrameAction(event) {
-  event?.preventDefault?.();
-  return openOrganizer(this);
-}
-
 function localize(key, fallback) {
   const value = game.i18n?.localize?.(key);
   return typeof value === "string" && value !== key ? value : fallback;
@@ -82,57 +75,6 @@ function getCategoryNavigation(root) {
     ?? root?.querySelector?.('aside nav.tabs')
     ?? root?.querySelector?.("nav.tabs")
     ?? null;
-}
-
-function getSettingsFrameRoot(application, renderedRoot) {
-  const applicationRoot = getApplicationElement(application);
-  if (applicationRoot?.matches?.(".application")) return applicationRoot;
-  if (renderedRoot?.matches?.(".application")) return renderedRoot;
-  return renderedRoot?.closest?.(".application")
-    ?? applicationRoot
-    ?? renderedRoot;
-}
-
-function registerOrganizerFrameAction(application) {
-  const actions = application?.options?.actions;
-  if (!actions || typeof actions !== "object" || actions[HEADER_ACTION]) return;
-
-  try {
-    actions[HEADER_ACTION] = organizerFrameAction;
-    organizerActionApplications.add(application);
-  } catch (error) {
-    console.warn("[Many Tweaks] Could not register the Configuration Organizer ApplicationV2 action.", error);
-  }
-}
-
-function attachOrganizerFrameClick(application, root, state) {
-  const frameRoot = getSettingsFrameRoot(application, root);
-  if (!frameRoot) return;
-
-  if (state.frameRoot === frameRoot && state.onFrameClick) return;
-
-  state.frameRoot?.removeEventListener("click", state.onFrameClick, true);
-  state.frameRoot = frameRoot;
-  state.onFrameClick = (event) => {
-    const button = event.target?.closest?.('[data-action="' + HEADER_ACTION + '"]');
-    if (!button || !frameRoot.contains(button)) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    try {
-      openOrganizer(application);
-    } catch (error) {
-      console.error("[Many Tweaks] Could not open Configuration Organizer.", error);
-      ui.notifications?.error?.(localize(
-        "MANY_TWEAKS.ConfigurationOrganizer.OpenFailed",
-        "Could not open the Configuration Organizer."
-      ));
-    }
-  };
-  // Frame buttons use the ApplicationV2 data-action dispatcher. Capture this
-  // one action before the generic dispatcher so it opens the manager directly.
-  frameRoot.addEventListener("click", state.onFrameClick, true);
 }
 
 function getTabId(element) {
@@ -234,9 +176,6 @@ function applyCategoryNavigationGrouping(application, renderedElement = null) {
     if (!record.nav.isConnected) {
       record.nav.removeEventListener("click", record.state.onClick);
       record.state.searchRoot?.removeEventListener("input", record.state.onSearchInput);
-      record.state.frameRoot?.removeEventListener("click", record.state.onFrameClick, true);
-      record.state.frameRoot = null;
-      record.state.onFrameClick = null;
       record.state.onClick = null;
       record.state.onSearchInput = null;
       record.state.searchRoot = null;
@@ -252,8 +191,6 @@ function applyCategoryNavigationGrouping(application, renderedElement = null) {
       onClick: null,
       onSearchInput: null,
       searchRoot: null,
-      frameRoot: null,
-      onFrameClick: null,
       application
     };
     navigationStates.set(nav, state);
@@ -264,8 +201,6 @@ function applyCategoryNavigationGrouping(application, renderedElement = null) {
 
   restoreNavigation(nav, state);
   state.application = application;
-  registerOrganizerFrameAction(application);
-  attachOrganizerFrameClick(application, root, state);
   if (state.searchRoot !== root) {
     state.searchRoot?.removeEventListener("input", state.onSearchInput);
     state.searchRoot = root;
@@ -778,67 +713,19 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 }
 
-function installOrganizerFrameButtonPatches(logger) {
-  const applicationClasses = [
-    foundry.applications?.settings?.SettingsConfig,
-    foundry.applications?.sidebar?.apps?.ControlsConfig
-  ].filter((ApplicationClass) => typeof ApplicationClass === "function");
+function addOrganizerHeaderControl(application, controls) {
+  if (!activeFeature || !Array.isArray(controls) || !isCategoryNavigationApplication(application)) return;
+  if (controls.some((control) => control?.action === HEADER_ACTION)) return;
 
-  const cleanups = [];
-  for (const ApplicationClass of new Set(applicationClasses)) {
-    const prototype = ApplicationClass.prototype;
-    const originalMethod = prototype?._getFrameButtons;
-    if (typeof originalMethod !== "function") {
-      logger?.warn?.("Configuration Organizer could not find _getFrameButtons on " + ApplicationClass.name + ".");
-      continue;
-    }
-
-    const originalActionMethod = prototype?._onClickAction;
-    const originalDescriptor = Object.getOwnPropertyDescriptor(prototype, "_getFrameButtons");
-    const originalActionDescriptor = Object.getOwnPropertyDescriptor(prototype, "_onClickAction");
-    const wrappedMethod = function (...args) {
-      const buttons = originalMethod.apply(this, args);
-      if (!Array.isArray(buttons) || !activeFeature || !isCategoryNavigationApplication(this)) return buttons;
-      if (buttons.some((button) => button?.action === HEADER_ACTION)) return buttons;
-
-      buttons.unshift({
-        action: HEADER_ACTION,
-        icon: "fa-solid fa-folder-tree",
-        label: localize(
-          "MANY_TWEAKS.ConfigurationOrganizer.OpenManager",
-          "Organize module folders"
-        )
-      });
-      return buttons;
-    };
-
-    const wrappedActionMethod = function (event, target) {
-      const action = target?.dataset?.action ?? target?.getAttribute?.("data-action");
-      if (activeFeature && isCategoryNavigationApplication(this) && action === HEADER_ACTION) {
-        event?.preventDefault?.();
-        return openOrganizer(this);
-      }
-      return originalActionMethod?.call(this, event, target);
-    };
-
-    prototype._getFrameButtons = wrappedMethod;
-    prototype._onClickAction = wrappedActionMethod;
-
-    cleanups.push(() => {
-      if (prototype._getFrameButtons === wrappedMethod) {
-        if (originalDescriptor) Object.defineProperty(prototype, "_getFrameButtons", originalDescriptor);
-        else delete prototype._getFrameButtons;
-      }
-      if (prototype._onClickAction === wrappedActionMethod) {
-        if (originalActionDescriptor) Object.defineProperty(prototype, "_onClickAction", originalActionDescriptor);
-        else delete prototype._onClickAction;
-      }
-    });
-  }
-
-  return () => {
-    for (const cleanup of cleanups.reverse()) cleanup();
-  };
+  controls.push({
+    action: HEADER_ACTION,
+    icon: "fa-solid fa-folder-tree",
+    label: localize(
+      "MANY_TWEAKS.ConfigurationOrganizer.OpenManager",
+      "Organize module folders"
+    ),
+    onClick: () => openOrganizer(application)
+  });
 }
 
 export const configurationOrganizer = Object.freeze({
@@ -857,45 +744,26 @@ export const configurationOrganizer = Object.freeze({
     const onRenderApplication = (application, element) => {
       if (!activeFeature || !isCategoryNavigationApplication(application)) return;
       try {
-        registerOrganizerFrameAction(application);
         applyCategoryNavigationGrouping(application, element);
       } catch (error) {
         logger?.error?.("Could not organize a native Foundry category menu.", error);
       }
     };
 
-    const removeFrameButtonPatch = installOrganizerFrameButtonPatches(logger);
+    const headerControlsHookId = Hooks.on("getHeaderControlsApplicationV2", addOrganizerHeaderControl);
     const renderHookId = Hooks.on("renderApplicationV2", onRenderApplication);
-
-    // Do not re-render an already-open SettingsConfig here. ApplicationV2.render()
-    // replaces the application content and can cause the native window to refit or
-    // reposition. The frame button is added naturally on the next SettingsConfig render.
 
     return () => {
       activeFeature = false;
-      removeFrameButtonPatch();
+      Hooks.off("getHeaderControlsApplicationV2", headerControlsHookId);
       Hooks.off("renderApplicationV2", renderHookId);
       organizerWindow?.close?.();
       organizerWindow = null;
-
-      for (const application of organizerActionApplications) {
-        const actions = application?.options?.actions;
-        if (actions?.[HEADER_ACTION] === organizerFrameAction) {
-          delete actions[HEADER_ACTION];
-        }
-        getApplicationElement(application)
-          ?.querySelectorAll?.('[data-action="' + HEADER_ACTION + '"]')
-          .forEach((button) => button.remove());
-      }
-      organizerActionApplications.clear();
 
       for (const record of trackedNavigationStates) {
         const { nav, state } = record;
         nav.removeEventListener("click", state.onClick);
         state.searchRoot?.removeEventListener("input", state.onSearchInput);
-        state.frameRoot?.removeEventListener("click", state.onFrameClick, true);
-        state.frameRoot = null;
-        state.onFrameClick = null;
         state.onClick = null;
         state.onSearchInput = null;
         state.searchRoot = null;
