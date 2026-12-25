@@ -35,10 +35,18 @@ export function getActiveConfigurationModules(modules) {
   return modules
     .filter((module) => module && module.active === true
       && typeof module.id === "string" && module.id.trim())
-    .map((module) => ({
-      id: module.id,
-      name: String(module.title ?? module.name ?? module.id)
-    }));
+    .map((module) => {
+      const description = typeof module.description === "string"
+        ? module.description
+        : typeof module.manifest?.description === "string"
+          ? module.manifest.description
+          : "";
+      return {
+        id: module.id,
+        name: String(module.title ?? module.name ?? module.id),
+        ...(description.trim() ? { description: description.trim() } : {})
+      };
+    });
 }
 
 /**
@@ -89,6 +97,8 @@ export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = 
   return {
     version: 2,
     folderOrderMode: source.folderOrderMode === "manual" ? "manual" : "alphabetical",
+    folderViewMode: source.folderViewMode === "grid" ? "grid" : "list",
+    moduleViewMode: source.moduleViewMode === "grid" ? "grid" : "list",
     unorganizedSortMode: source.unorganizedSortMode === "manual" ? "manual" : "alphabetical",
     folders,
     unorganized
@@ -242,10 +252,8 @@ export function renameConfigurationFolder(layout, folderId, name) {
 export function setConfigurationFolderOrderMode(layout, mode, locale = undefined) {
   const next = normalizeConfigurationOrganizerLayout(layout);
   const requestedMode = mode === "manual" ? "manual" : "alphabetical";
-  if (requestedMode === "manual" && next.folderOrderMode !== "manual") {
-    next.folders = getOrderedConfigurationFolders(next, locale)
-      .map(({ position: _position, ...folder }) => folder);
-  }
+  // Keep next.folders in its saved manual order. Alphabetical is only a
+  // display projection; switching back to manual restores this exact sequence.
   next.folderOrderMode = requestedMode;
   return next;
 }
