@@ -418,7 +418,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
   static DEFAULT_OPTIONS = {
     id: "many-tweaks-configuration-organizer",
-    classes: ["many-tweaks", "many-tweaks-configuration-organizer"],
+    classes: ["many-tweaks"],
     window: {
       title: "MANY_TWEAKS.ConfigurationOrganizer.Title",
       icon: "fa-solid fa-folder-tree",
