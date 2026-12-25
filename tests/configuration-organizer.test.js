@@ -15,10 +15,48 @@ import {
   setConfigurationFolderCollapsed,
   setConfigurationFolderOrderMode,
   setConfigurationFolderSortMode,
-  setUnorganizedConfigurationModuleSortMode
+  setUnorganizedConfigurationModuleSortMode,
+  isConfigurationOrganizerBatchSelectionGesture,
+  getConfigurationOrganizerBatchModuleIds
 } from "../scripts/features/tweaks/configuration-organizer-state.js";
 
 const FIXED = ["core", "ordem-paranormal-2"];
+
+test("Configuration Organizer batch selection uses Ctrl + Shift + left-click independently", () => {
+  assert.equal(isConfigurationOrganizerBatchSelectionGesture({
+    button: 0, ctrlKey: true, shiftKey: true
+  }), true);
+  assert.equal(isConfigurationOrganizerBatchSelectionGesture({
+    button: 0, ctrlKey: false, shiftKey: true
+  }), false);
+  assert.equal(isConfigurationOrganizerBatchSelectionGesture({
+    button: 0, ctrlKey: true, shiftKey: false
+  }), false);
+  assert.equal(isConfigurationOrganizerBatchSelectionGesture({
+    button: 2, ctrlKey: true, shiftKey: true
+  }), false);
+});
+
+test("dragging a selected organizer module resolves the active selection in selection order", () => {
+  const available = [
+    { id: "alpha" },
+    { id: "beta" },
+    { id: "gamma" },
+    { id: "delta" }
+  ];
+  assert.deepEqual(
+    getConfigurationOrganizerBatchModuleIds("beta", new Set(["gamma", "beta", "alpha"]), available),
+    ["gamma", "beta", "alpha"]
+  );
+  assert.deepEqual(
+    getConfigurationOrganizerBatchModuleIds("delta", new Set(["gamma", "beta"]), available),
+    ["delta"]
+  );
+  assert.deepEqual(
+    getConfigurationOrganizerBatchModuleIds("core", new Set(["core", "alpha"]), available),
+    []
+  );
+});
 
 test("Core and the active game system cannot be placed in user folders", () => {
   const layout = normalizeConfigurationOrganizerLayout({
