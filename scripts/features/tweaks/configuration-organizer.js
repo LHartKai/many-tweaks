@@ -13,6 +13,7 @@ import {
   setConfigurationFolderCollapsed,
   setConfigurationFolderSortMode,
   setConfigurationFolderOrderMode,
+  setUnorganizedConfigurationModuleSortMode,
   reorderConfigurationFolder
 } from "./configuration-organizer-state.js";
 
@@ -422,6 +423,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #selectedFolderId = null;
   #comparisonFolderId = null;
   #isSidebarCollapsed = false;
+  #moduleSearchQuery = "";
   #root = null;
   #contextMenu = null;
   #folderDialog = null;
@@ -434,7 +436,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       icon: "fa-solid fa-folder-tree",
       resizable: true
     },
-    position: { width: 620, height: 680 }
+    position: { width: 1040, height: 840 }
   };
 
   static PARTS = {
@@ -503,6 +505,14 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       isManual: comparisonFolder.sortMode === "manual",
       isAlphabetical: comparisonFolder.sortMode === "alphabetical"
     } : null;
+    const folderSwitchOptions = [
+      { id: "__unorganized__", name: localize("MANY_TWEAKS.ConfigurationOrganizer.Unorganized", "Unorganized modules") },
+      ...folders.map((folder) => ({ id: folder.id, name: folder.name }))
+    ].map((folder) => ({ ...folder, isSelected: folder.id === this.#selectedFolderId }));
+    const comparisonFolderSwitchOptions = folderSwitchOptions.map((folder) => ({
+      ...folder,
+      isSelected: folder.id === this.#comparisonFolderId
+    }));
 
     return {
       ...context,
@@ -520,6 +530,14 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       collapseFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.CollapseFolders", "Hide folders"),
       expandFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ExpandFolders", "Show folders"),
       comparisonPaneLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ComparisonPane", "Transfer modules"),
+      moduleSearchPlaceholder: localize("MANY_TWEAKS.ConfigurationOrganizer.SearchModules", "Search modules..."),
+      noModuleSearchResultsLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoSearchResults", "No modules match your search."),
+      moduleSearchQuery: this.#moduleSearchQuery,
+      folderSwitchOptions,
+      comparisonFolderSwitchOptions,
+      unorganizedSortMode: groups.unorganizedSortMode ?? "alphabetical",
+      isUnorganizedSortManual: groups.unorganizedSortMode === "manual",
+      isUnorganizedSortAlphabetical: groups.unorganizedSortMode !== "manual",
       emptyFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.EmptyFolder", "Drop modules here"),
       noModulesLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoModules", "No active modules were found."),
       deleteFolderLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.DeleteFolder", "Delete folder"),
@@ -565,6 +583,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#root = this.element;
     this.#root.addEventListener("click", this.#handleClick);
     this.#root.addEventListener("submit", this.#handleFolderDialogSubmit);
+    this.#root.addEventListener("input", this.#handleInput);
     this.#root.addEventListener("change", this.#handleChange);
     this.#root.addEventListener("contextmenu", this.#handleContextMenu);
     this.#root.addEventListener("keydown", this.#handleKeyDown);
@@ -572,6 +591,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#root.addEventListener("dragover", this.#handleDragOver);
     this.#root.addEventListener("drop", this.#handleDrop);
     this.#root.addEventListener("dragend", this.#handleDragEnd);
+    this.#applyModuleSearch();
   }
 
   _onClose(options) {
@@ -616,12 +636,19 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (folderEntry) {
       event.preventDefault();
       const nextFolderId = folderEntry.dataset.selectFolder;
-      if (!nextFolderId || nextFolderId === this.#selectedFolderId) return;
+      if (!nextFolderId) return;
 
-      // Left-click retains the original navigation behavior: replace the
-      // primary folder and close any secondary transfer pane.
-      this.#selectedFolderId = nextFolderId;
-      this.#comparisonFolderId = null;
+      if (event.ctrlKey) {
+        if (nextFolderId === this.#comparisonFolderId) {
+          this.#comparisonFolderId = null;
+        } else if (nextFolderId !== this.#selectedFolderId) {
+          this.#comparisonFolderId = nextFolderId;
+        }
+      } else {
+        if (nextFolderId === this.#selectedFolderId && !this.#comparisonFolderId) return;
+        this.#selectedFolderId = nextFolderId;
+        this.#comparisonFolderId = null;
+      }
       await this.render({ force: true });
       return;
     }
@@ -708,39 +735,18 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     await this.#persist();
   };
 
-  #handleContextMenu = async (event) => {
-    const comparisonPanel = event.target?.closest?.("[data-comparison-folder-id]");
-    const selectableEntry = event.target?.closest?.("[data-select-folder]");
-    const clickedFolderId = comparisonPanel?.dataset.comparisonFolderId
-      ?? selectableEntry?.dataset.selectFolder;
-
-    // Right-clicking the active secondary destination toggles the split off.
-    if (this.#comparisonFolderId && clickedFolderId === this.#comparisonFolderId) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.#comparisonFolderId = null;
-      this.#closeContextMenu();
-      await this.render({ force: true });
-      return;
-    }
-
-    // Right-clicking another sidebar entry opens it as the secondary pane,
-    // without changing the primary selection. This works for Unorganized too.
-    if (selectableEntry && clickedFolderId && clickedFolderId !== this.#selectedFolderId) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.#comparisonFolderId = clickedFolderId;
-      this.#closeContextMenu();
-      await this.render({ force: true });
-      return;
-    }
-
-    // Preserve the folder options menu on the primary folder.
+  #handleContextMenu = (event) => {
+    // Ignore context-menu events outside the sidebar. In particular, a
+    // right-click on a module row must never change the active panes.
     const folderEntry = event.target?.closest?.("[data-folder-context-id]");
-    if (!folderEntry || folderEntry.dataset.folderContextId === "__unorganized__") {
+    if (!folderEntry || !this.#root?.querySelector?.(".many-tweaks-organizer-folder-list")?.contains(folderEntry)) {
+      return;
+    }
+    if (folderEntry.dataset.folderContextId === "__unorganized__") {
       this.#closeContextMenu();
       return;
     }
+
     event.preventDefault();
     event.stopPropagation();
     this.#openFolderContextMenu(event, folderEntry.dataset.folderContextId);
@@ -980,7 +986,60 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     }
   }
 
+  #handleInput = (event) => {
+    const searchInput = event.target?.closest?.("[data-module-search]");
+    if (!searchInput) return;
+    this.#moduleSearchQuery = String(searchInput.value ?? "");
+    this.#applyModuleSearch();
+  };
+
+  #applyModuleSearch() {
+    if (!this.#root) return;
+    const query = String(this.#moduleSearchQuery ?? "")
+      .trim()
+      .normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .toLocaleLowerCase(game.i18n?.lang || undefined);
+
+    for (const list of this.#root.querySelectorAll(".many-tweaks-organizer-module-list")) {
+      const rows = [...list.querySelectorAll(".many-tweaks-organizer-module[data-module-id]")];
+      let visibleCount = 0;
+      for (const row of rows) {
+        const name = String(row.dataset.moduleName ?? row.title ?? row.textContent ?? "")
+          .normalize("NFD")
+          .replace(/[\\u0300-\\u036f]/g, "")
+          .toLocaleLowerCase(game.i18n?.lang || undefined);
+        const matches = !query || name.includes(query);
+        row.hidden = !matches;
+        if (matches) visibleCount += 1;
+      }
+      const noResults = list.querySelector("[data-module-search-empty]");
+      if (noResults) noResults.hidden = !query || visibleCount > 0 || rows.length === 0;
+    }
+  }
+
   #handleChange = async (event) => {
+    const paneSelect = event.target?.closest?.("[data-pane-folder-select]");
+    if (paneSelect) {
+      const folderId = paneSelect.value;
+      if (paneSelect.dataset.paneFolderSelect === "comparison") {
+        this.#comparisonFolderId = folderId === this.#selectedFolderId ? null : folderId;
+      } else {
+        const previousPrimary = this.#selectedFolderId;
+        this.#selectedFolderId = folderId;
+        if (folderId === this.#comparisonFolderId) this.#comparisonFolderId = previousPrimary;
+      }
+      await this.render({ force: true });
+      return;
+    }
+
+    const unorganizedSort = event.target?.closest?.("[data-unorganized-sort]");
+    if (unorganizedSort) {
+      this.#layout = setUnorganizedConfigurationModuleSortMode(this.#layout, unorganizedSort.value);
+      await this.#persist();
+      return;
+    }
+
     const folderOrderSelect = event.target?.closest?.("[data-folder-order-mode]");
     if (folderOrderSelect) {
       this.#layout = setConfigurationFolderOrderMode(
@@ -1067,13 +1126,16 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (draggingFolderId) {
       const folderTarget = event.target?.closest?.("[data-folder-order-id]");
       const folderList = event.target?.closest?.("[data-folder-order-list]");
-      this.#root.querySelectorAll(".is-folder-drop-target, .is-folder-order-drop-target")
-        .forEach((element) => element.classList.remove("is-folder-drop-target", "is-folder-order-drop-target"));
-      if (!folderTarget && !folderList) return;
+      const paneTarget = event.target?.closest?.("[data-folder-pane-drop]");
+      this.#root.querySelectorAll(".is-folder-drop-target, .is-folder-order-drop-target, .is-folder-pane-drop-target")
+        .forEach((element) => element.classList.remove("is-folder-drop-target", "is-folder-order-drop-target", "is-folder-pane-drop-target"));
+      if (!folderTarget && !folderList && !paneTarget) return;
 
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
-      if (folderTarget && folderTarget.dataset.folderOrderId !== draggingFolderId) {
+      if (paneTarget) {
+        paneTarget.classList.add("is-folder-pane-drop-target");
+      } else if (folderTarget && folderTarget.dataset.folderOrderId !== draggingFolderId) {
         const bounds = folderTarget.getBoundingClientRect();
         const after = event.clientY >= bounds.top + bounds.height / 2;
         folderTarget.classList.add("is-folder-drop-target");
@@ -1104,7 +1166,10 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       const targetFolder = targetFolderId
         ? this.#layout.folders.find((folder) => folder.id === targetFolderId)
         : null;
-      if (!targetFolder || targetFolder.sortMode === "manual") {
+      const targetUsesManualOrder = targetFolder
+        ? targetFolder.sortMode === "manual"
+        : this.#layout.unorganizedSortMode === "manual";
+      if (targetUsesManualOrder) {
         moduleTarget.classList.add("is-insertion-target");
       } else {
         moduleTarget.closest(".many-tweaks-organizer-module-list")?.classList.add("is-drop-target");
@@ -1122,8 +1187,25 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (draggedFolderId) {
       const folderTarget = event.target?.closest?.("[data-folder-order-id]");
       const folderList = event.target?.closest?.("[data-folder-order-list]");
-      if (!folderTarget && !folderList) return;
+      const paneTarget = event.target?.closest?.("[data-folder-pane-drop]");
+      if (!folderTarget && !folderList && !paneTarget) return;
       event.preventDefault();
+
+      if (paneTarget) {
+        this.#clearDragState();
+        const pane = paneTarget.dataset.folderPaneDrop;
+        if (pane === "primary") {
+          const previousPrimary = this.#selectedFolderId;
+          this.#selectedFolderId = draggedFolderId;
+          if (this.#comparisonFolderId === draggedFolderId) {
+            this.#comparisonFolderId = previousPrimary === draggedFolderId ? null : previousPrimary;
+          }
+        } else if (pane === "comparison") {
+          this.#comparisonFolderId = draggedFolderId === this.#selectedFolderId ? null : draggedFolderId;
+        }
+        await this.render({ force: true });
+        return;
+      }
 
       const targetFolderId = folderTarget?.dataset.folderOrderId ?? null;
       if (targetFolderId === draggedFolderId) {
@@ -1165,9 +1247,10 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       const destinationFolder = destinationFolderId
         ? this.#layout.folders.find((folder) => folder.id === destinationFolderId)
         : null;
-      if (!destinationFolder || destinationFolder.sortMode === "manual") {
-        beforeModuleId = moduleTarget.dataset.moduleId;
-      }
+      const destinationUsesManualOrder = destinationFolder
+        ? destinationFolder.sortMode === "manual"
+        : this.#layout.unorganizedSortMode === "manual";
+      if (destinationUsesManualOrder) beforeModuleId = moduleTarget.dataset.moduleId;
     } else if (folderTarget) {
       destinationFolderId = folderTarget.dataset.dropFolderId;
     } else if (!unorganizedTarget) {
@@ -1193,8 +1276,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (!this.#root) return;
     delete this.#root.dataset.draggingModuleId;
     delete this.#root.dataset.draggingFolderId;
-    this.#root.querySelectorAll(".is-dragging, .is-drop-target, .is-insertion-target, .is-folder-dragging, .is-folder-drop-target, .is-folder-order-drop-target").forEach((element) => {
-      element.classList.remove("is-dragging", "is-drop-target", "is-insertion-target", "is-folder-dragging", "is-folder-drop-target", "is-folder-order-drop-target");
+    this.#root.querySelectorAll(".is-dragging, .is-drop-target, .is-insertion-target, .is-folder-dragging, .is-folder-drop-target, .is-folder-order-drop-target, .is-folder-pane-drop-target").forEach((element) => {
+      element.classList.remove("is-dragging", "is-drop-target", "is-insertion-target", "is-folder-dragging", "is-folder-drop-target", "is-folder-order-drop-target", "is-folder-pane-drop-target");
       delete element.dataset.folderDropPlacement;
     });
   }
@@ -1211,6 +1294,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#closeFolderDialog();
     this.#root.removeEventListener("click", this.#handleClick);
     this.#root.removeEventListener("submit", this.#handleFolderDialogSubmit);
+    this.#root.removeEventListener("input", this.#handleInput);
     this.#root.removeEventListener("change", this.#handleChange);
     this.#root.removeEventListener("contextmenu", this.#handleContextMenu);
     this.#root.removeEventListener("keydown", this.#handleKeyDown);
