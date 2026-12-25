@@ -1925,3 +1925,9 @@
     min-width: 5rem;
   }
 }
+
+
+/* Keep the organizer's main heading in uppercase without changing the window title. */
+.many-tweaks-configuration-organizer-intro h2 {
+  text-transform: uppercase;
+}
