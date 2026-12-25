@@ -89,7 +89,7 @@ Adds a compact horizontal row of icon buttons below the **Actors** Sidebar's exi
 
 ### Configuration Organizer
 
-When enabled, the same client-side folder layout is applied in two native Foundry windows: **Game Settings** and **Controls Configuration**. A folder assignment belongs to the module ID, so placing Dice So Nice in a folder such as Tweaks in either view places that same module in Tweaks in the other view as well. Folder order, per-folder module order, and collapsed state are shared too.
+When enabled, the same **per-user, per-world** folder layout is applied in two native Foundry windows: **Game Settings** and **Controls Configuration**. Each user's organization is saved separately inside each world, so it does not follow the browser into other worlds or Foundry installations. A folder assignment belongs to the module ID, so placing Dice So Nice in a folder such as Tweaks in either view places that same module in Tweaks in the other view as well. Folder order, per-folder module order, and collapsed state are shared between the two windows within that user's current world.
 
 The folder manager is available from the header of both windows. It lists all installed modules, including inactive ones, so their assignments can be prepared in advance. Core and the active game system remain fixed outside user folders. Folders are alphabetically ordered by default, with an optional manual order and numbered Position field. Modules inside each folder are also alphabetically sorted by default, with an optional manual drag-and-drop order per folder.
 
