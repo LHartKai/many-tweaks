@@ -16,17 +16,12 @@ const HEADER_ATTRIBUTE = "data-many-tweaks-folder-header";
 const COLLAPSED_CLASS = "many-tweaks-configuration-module-collapsed";
 const FOLDER_MEMBER_CLASS = "many-tweaks-configuration-module-in-folder";
 const FOLDER_ID_ATTRIBUTE = "data-many-tweaks-folder-id";
-const MODULE_FOLDER_HEADER_ATTRIBUTE = "data-many-tweaks-module-folder-header";
-const MODULE_FOLDER_MEMBER_CLASS = "many-tweaks-module-management-folder-member";
-const MODULE_FOLDER_COLLAPSED_CLASS = "many-tweaks-module-management-collapsed";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 let activeFeature = false;
 let organizerWindow = null;
 const navigationStates = new WeakMap();
 const trackedNavigationStates = new Set();
-const moduleManagementStates = new WeakMap();
-const trackedModuleManagementStates = new Set();
 const organizerActionApplications = new Set();
 
 function organizerFrameAction(event) {
@@ -71,19 +66,8 @@ function isControlsConfigApplication(application) {
     || (application?.id ?? application?.options?.id) === "controls-config";
 }
 
-function isModuleManagementApplication(application) {
-  const ModuleManagement = foundry.applications?.sidebar?.apps?.ModuleManagement;
-  if (typeof ModuleManagement === "function" && application instanceof ModuleManagement) return true;
-  return application?.constructor?.name === "ModuleManagement"
-    || (application?.id ?? application?.options?.id) === "module-management";
-}
-
 function isCategoryNavigationApplication(application) {
   return isSettingsConfigApplication(application) || isControlsConfigApplication(application);
-}
-
-function isOrganizerApplication(application) {
-  return isCategoryNavigationApplication(application) || isModuleManagementApplication(application);
 }
 
 function getRoot(application, renderedElement) {
@@ -403,243 +387,12 @@ function applyCategoryNavigationGrouping(application, renderedElement = null) {
 }
 
 
-function getModuleManagementList(root, application) {
-  const applicationRoot = getApplicationElement(application);
-  for (const candidate of [root, applicationRoot]) {
-    if (!candidate?.querySelector) continue;
-    const list = candidate.matches?.("#module-list")
-      ? candidate
-      : candidate.querySelector("#module-list");
-    if (list) return list;
-  }
-  return null;
-}
-
-function getModuleManagementEntries(list) {
-  const entries = new Map();
-  for (const element of list.querySelectorAll(":scope > li.package[data-module-id]")) {
-    const id = element.dataset?.moduleId ?? element.getAttribute?.("data-module-id");
-    if (!id || entries.has(id)) continue;
-    const module = game.modules?.get?.(id);
-    const title = module?.title ?? module?.name;
-    const fallbackTitle = element.querySelector?.(".package-title")?.textContent?.trim();
-    entries.set(id, {
-      id,
-      name: typeof title === "string" && title.trim()
-        ? title.trim()
-        : fallbackTitle || id,
-      entry: element
-    });
-  }
-  return entries;
-}
-
-function restoreModuleManagementList(list, state) {
-  list.querySelectorAll("[" + MODULE_FOLDER_HEADER_ATTRIBUTE + "]").forEach((element) => element.remove());
-  list.querySelectorAll("." + MODULE_FOLDER_COLLAPSED_CLASS).forEach((element) => {
-    element.classList.remove(MODULE_FOLDER_COLLAPSED_CLASS);
-  });
-  list.querySelectorAll("." + MODULE_FOLDER_MEMBER_CLASS).forEach((element) => {
-    element.classList.remove(MODULE_FOLDER_MEMBER_CLASS);
-    element.removeAttribute(FOLDER_ID_ATTRIBUTE);
-  });
-
-  const known = new Set(state.originalChildren);
-  for (const child of [...list.children]) {
-    if (child.hasAttribute(MODULE_FOLDER_HEADER_ATTRIBUTE) || known.has(child)) continue;
-    state.originalChildren.push(child);
-    known.add(child);
-  }
-
-  // Preserve the native package rows and their event handlers. Restore their
-  // original sibling order without cloning, rebuilding, or changing their markup.
-  for (const child of state.originalChildren) {
-    if (child.parentElement === list) list.appendChild(child);
-  }
-}
-
-function isModuleManagementEntryVisible(element) {
-  return element?.hidden !== true
-    && !element?.classList?.contains("hidden")
-    && element?.style?.display !== "none";
-}
-
-function updateModuleManagementFolderVisibility(state) {
-  const search = state.root?.querySelector?.('nav.list-filters input[type="search"], input[type="search"]');
-  const searching = Boolean(String(search?.value ?? "").trim());
-
-  for (const record of state.folderRecords.values()) {
-    const visibleRows = record.rows.filter(isModuleManagementEntryVisible);
-    record.header.hidden = visibleRows.length === 0;
-    const expanded = searching || !record.collapsed;
-    record.header.setAttribute("aria-expanded", String(expanded));
-    record.header.querySelector("i:first-child").className =
-      "fa-solid fa-chevron-" + (expanded ? "down" : "right");
-    record.header.querySelector("i:nth-child(2)").className =
-      "fa-solid fa-folder" + (expanded ? "-open" : "");
-    for (const row of record.rows) {
-      row.classList.toggle(MODULE_FOLDER_COLLAPSED_CLASS, !expanded);
-    }
-  }
-}
-
-function createModuleManagementFolderHeader(list, folder) {
-  const header = list.ownerDocument.createElement("li");
-  header.className = "many-tweaks-module-management-folder-header";
-  header.setAttribute(MODULE_FOLDER_HEADER_ATTRIBUTE, folder.id);
-  header.setAttribute("role", "presentation");
-  header.setAttribute("aria-label", folder.name);
-
-  const button = list.ownerDocument.createElement("button");
-  button.type = "button";
-  button.className = "many-tweaks-module-management-folder-toggle";
-  button.setAttribute("aria-expanded", String(!folder.collapsed));
-
-  const chevron = list.ownerDocument.createElement("i");
-  chevron.className = "fa-solid fa-chevron-" + (folder.collapsed ? "right" : "down");
-  chevron.setAttribute("aria-hidden", "true");
-  const icon = list.ownerDocument.createElement("i");
-  icon.className = "fa-solid fa-folder" + (folder.collapsed ? "" : "-open");
-  icon.setAttribute("aria-hidden", "true");
-  const label = list.ownerDocument.createElement("span");
-  label.textContent = folder.name;
-
-  button.append(chevron, icon, label);
-  header.append(button);
-  return header;
-}
-
-function applyModuleManagementGrouping(application, renderedElement = null) {
-  if (!activeFeature || !isModuleManagementApplication(application)) return false;
-  const root = getRoot(application, renderedElement);
-  const list = getModuleManagementList(root, application);
-  if (!list) return false;
-
-  for (const record of trackedModuleManagementStates) {
-    if (record.list.isConnected) continue;
-    record.list.removeEventListener("click", record.state.onClick);
-    record.state.root?.removeEventListener("input", record.state.onFilter);
-    record.state.root?.removeEventListener("change", record.state.onFilter);
-    record.state.root?.removeEventListener("click", record.state.onFilter);
-    record.state.frameRoot?.classList.remove("many-tweaks-module-management-organizer");
-    record.state.root = null;
-    record.state.frameRoot = null;
-    record.state.onClick = null;
-    record.state.onFilter = null;
-    trackedModuleManagementStates.delete(record);
-  }
-
-  let state = moduleManagementStates.get(list);
-  if (!state) {
-    state = {
-      originalChildren: [...list.children],
-      folderRecords: new Map(),
-      onClick: null,
-      onFilter: null,
-      root: null,
-      frameRoot: null,
-      application
-    };
-    moduleManagementStates.set(list, state);
-  }
-  if (![...trackedModuleManagementStates].some((record) => record.list === list)) {
-    trackedModuleManagementStates.add({ list, state });
-  }
-
-  restoreModuleManagementList(list, state);
-  state.application = application;
-  const previousRoot = state.root;
-  const previousFrameRoot = state.frameRoot;
-  state.root = root;
-  state.frameRoot = getSettingsFrameRoot(application, root);
-  if (previousFrameRoot && previousFrameRoot !== state.frameRoot) {
-    previousFrameRoot.classList.remove("many-tweaks-module-management-organizer");
-  }
-  state.frameRoot?.classList.add("many-tweaks-module-management-organizer");
-  state.folderRecords.clear();
-  registerOrganizerFrameAction(application);
-
-  const entries = getModuleManagementEntries(list);
-  if (!entries.size) return true;
-
-  const groups = buildConfigurationOrganizerGroups(
-    [...entries.values()].map(({ id, name }) => ({ id, name })),
-    getSettingsLayout(),
-    getFixedCategoryIds(),
-    game.i18n?.lang
-  );
-
-  for (const folder of groups.folders) {
-    const rows = folder.modules.map((module) => entries.get(module.id)?.entry).filter(Boolean);
-    if (!rows.length) continue;
-
-    const header = createModuleManagementFolderHeader(list, folder);
-    list.appendChild(header);
-    for (const row of rows) {
-      row.classList.add(MODULE_FOLDER_MEMBER_CLASS);
-      row.setAttribute(FOLDER_ID_ATTRIBUTE, folder.id);
-      list.appendChild(row);
-    }
-    state.folderRecords.set(folder.id, {
-      header,
-      rows,
-      collapsed: folder.collapsed
-    });
-  }
-
-  for (const module of groups.unorganized) {
-    const entry = entries.get(module.id);
-    if (entry) list.appendChild(entry.entry);
-  }
-
-  if (!state.onClick) {
-    state.onClick = async (event) => {
-      const header = event.target?.closest?.("[" + MODULE_FOLDER_HEADER_ATTRIBUTE + "]");
-      if (!header || !list.contains(header)) return;
-      event.preventDefault();
-      event.stopPropagation();
-
-      const folderId = header.getAttribute(MODULE_FOLDER_HEADER_ATTRIBUTE);
-      const currentLayout = getSettingsLayout();
-      const folder = currentLayout.folders.find((candidate) => candidate.id === folderId);
-      if (!folder) return;
-
-      const search = root?.querySelector?.('nav.list-filters input[type="search"], input[type="search"]');
-      if (String(search?.value ?? "").trim()) return;
-
-      await saveLayout(
-        setConfigurationFolderCollapsed(currentLayout, folderId, !folder.collapsed),
-        application,
-        root
-      );
-    };
-    list.addEventListener("click", state.onClick);
-  }
-
-  if (previousRoot !== root || !state.onFilter) {
-    state.root?.removeEventListener("input", state.onFilter);
-    state.root?.removeEventListener("change", state.onFilter);
-    state.root?.removeEventListener("click", state.onFilter);
-    state.onFilter = () => updateModuleManagementFolderVisibility(state);
-    root?.addEventListener("input", state.onFilter);
-    root?.addEventListener("change", state.onFilter);
-    root?.addEventListener("click", state.onFilter);
-  }
-
-  updateModuleManagementFolderVisibility(state);
-  return true;
-}
-
 async function saveLayout(layout, sourceApplication = null, sourceRoot = null) {
   const normalized = normalizeConfigurationOrganizerLayout(layout, getFixedCategoryIds());
   try {
     await game.settings.set(MODULE_ID, LAYOUT_SETTING, normalized);
-    if (sourceApplication) {
-      if (isCategoryNavigationApplication(sourceApplication)) {
-        applyCategoryNavigationGrouping(sourceApplication, sourceRoot);
-      } else if (isModuleManagementApplication(sourceApplication)) {
-        applyModuleManagementGrouping(sourceApplication, sourceRoot);
-      }
+    if (sourceApplication && isCategoryNavigationApplication(sourceApplication)) {
+      applyCategoryNavigationGrouping(sourceApplication, sourceRoot);
     }
     refreshOpenOrganizerApplications(sourceApplication);
     return true;
@@ -657,7 +410,6 @@ function refreshOpenOrganizerApplications(excludedApplication = null) {
   for (const application of getOpenApplications()) {
     if (application === excludedApplication) continue;
     if (isCategoryNavigationApplication(application)) applyCategoryNavigationGrouping(application);
-    else if (isModuleManagementApplication(application)) applyModuleManagementGrouping(application);
   }
 }
 
@@ -1029,8 +781,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 function installOrganizerFrameButtonPatches(logger) {
   const applicationClasses = [
     foundry.applications?.settings?.SettingsConfig,
-    foundry.applications?.sidebar?.apps?.ControlsConfig,
-    foundry.applications?.sidebar?.apps?.ModuleManagement
+    foundry.applications?.sidebar?.apps?.ControlsConfig
   ].filter((ApplicationClass) => typeof ApplicationClass === "function");
 
   const cleanups = [];
@@ -1047,7 +798,7 @@ function installOrganizerFrameButtonPatches(logger) {
     const originalActionDescriptor = Object.getOwnPropertyDescriptor(prototype, "_onClickAction");
     const wrappedMethod = function (...args) {
       const buttons = originalMethod.apply(this, args);
-      if (!Array.isArray(buttons) || !activeFeature || !isOrganizerApplication(this)) return buttons;
+      if (!Array.isArray(buttons) || !activeFeature || !isCategoryNavigationApplication(this)) return buttons;
       if (buttons.some((button) => button?.action === HEADER_ACTION)) return buttons;
 
       buttons.unshift({
@@ -1063,7 +814,7 @@ function installOrganizerFrameButtonPatches(logger) {
 
     const wrappedActionMethod = function (event, target) {
       const action = target?.dataset?.action ?? target?.getAttribute?.("data-action");
-      if (activeFeature && isOrganizerApplication(this) && action === HEADER_ACTION) {
+      if (activeFeature && isCategoryNavigationApplication(this) && action === HEADER_ACTION) {
         event?.preventDefault?.();
         return openOrganizer(this);
       }
@@ -1104,16 +855,12 @@ export const configurationOrganizer = Object.freeze({
     activeFeature = true;
 
     const onRenderApplication = (application, element) => {
-      if (!activeFeature || !isOrganizerApplication(application)) return;
+      if (!activeFeature || !isCategoryNavigationApplication(application)) return;
       try {
         registerOrganizerFrameAction(application);
-        if (isCategoryNavigationApplication(application)) {
-          applyCategoryNavigationGrouping(application, element);
-        } else if (isModuleManagementApplication(application)) {
-          applyModuleManagementGrouping(application, element);
-        }
+        applyCategoryNavigationGrouping(application, element);
       } catch (error) {
-        logger?.error?.("Could not synchronize Configuration Organizer folders with a native Foundry menu.", error);
+        logger?.error?.("Could not organize a native Foundry category menu.", error);
       }
     };
 
@@ -1160,22 +907,6 @@ export const configurationOrganizer = Object.freeze({
         );
       }
       trackedNavigationStates.clear();
-
-      for (const record of trackedModuleManagementStates) {
-        const { list, state } = record;
-        list.removeEventListener("click", state.onClick);
-        state.root?.removeEventListener("input", state.onFilter);
-        state.root?.removeEventListener("change", state.onFilter);
-        state.root?.removeEventListener("click", state.onFilter);
-        state.frameRoot?.classList.remove("many-tweaks-module-management-organizer");
-        restoreModuleManagementList(list, state);
-        state.root = null;
-        state.frameRoot = null;
-        state.onClick = null;
-        state.onFilter = null;
-        state.folderRecords.clear();
-      }
-      trackedModuleManagementStates.clear();
 
       // Leave open native windows in place. Their Foundry-owned content, form data,
       // and window geometry remain intact; only our inserted group headers are removed.
