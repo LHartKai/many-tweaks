@@ -46,7 +46,8 @@
         "FilterByType": "FILTRAR POR TIPO",
         "AllActors": "Todos os Atores",
         "AllTypesSelected": "Todos os tipos",
-        "Selected": "selecionados",
+        "OneTypeSelected": "1 tipo selecionado",
+        "TypesSelected": "tipos selecionados",
         "AllTypes": "Todos"
       },
       "BetterThumbnailsDisplay": {
