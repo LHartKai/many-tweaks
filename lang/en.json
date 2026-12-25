@@ -41,10 +41,7 @@
       },
       "ActorTypeFilteringAndSearch": {
         "Name": "Actor Type Filtering and Search",
-        "Hint": "Adds quick filter buttons for Actor types and a dedicated search bar to the Actors directory.",
-        "ControlsLabel": "Filter and search Actors",
-        "SearchPlaceholder": "Search Actors...",
-        "SearchLabel": "Search Actors",
+        "Hint": "Adds compact icon buttons to filter the Actors directory by Actor type. The native Foundry search field continues to work alongside the type filter.",
         "TypeFilterLabel": "Filter Actors by type",
         "AllTypes": "All"
       },
