@@ -60,7 +60,13 @@ function getOrCreateActorSheetContextMenu(root) {
     root,
     "." + ADJUSTABLE_CLASS,
     menuItems,
-    { fixed: true, relative: "cursor" }
+    {
+      fixed: true,
+      relative: "cursor",
+      // The feature binds the native contextmenu event itself and calls render()
+      // explicitly. A private event name prevents a second, implicit listener.
+      eventName: "many-tweaks-actor-sheet-contextmenu"
+    }
   );
   contextMenusByRoot.set(root, menu);
   return menu;
@@ -270,6 +276,7 @@ export const actorSheetImageAdjustment = Object.freeze({
     const boundImages = new Map();
     const hookIds = [];
     const contextMenusInUse = new Set();
+    const contextMenuBindings = new Map();
 
     const restoreImage = (image, binding) => {
       if (binding.originalTitle == null) image.removeAttribute?.("title");
@@ -394,13 +401,39 @@ export const actorSheetImageAdjustment = Object.freeze({
       }
 
       const contextMenu = getOrCreateActorSheetContextMenu(root);
-      if (contextMenu) contextMenusInUse.add(contextMenu);
-      else logger?.warn?.("Foundry ContextMenu is unavailable; Actor sheet image crop options were not attached.");
+      if (!contextMenu) {
+        logger?.warn?.("Foundry ContextMenu is unavailable; Actor sheet image crop options were not attached.");
+        return;
+      }
+
+      // ContextMenu instances created outside an Application's own
+      // _createContextMenu lifecycle are not guaranteed to receive the
+      // Application's delegated event binding. Bind the sheet target explicitly
+      // and open the public ContextMenu API with the original MouseEvent.
+      if (!contextMenuBindings.has(root)) {
+        const handlePortraitContextMenu = (event) => {
+          const image = event.target?.closest?.("." + ADJUSTABLE_CLASS);
+          if (!image || !root.contains?.(image) || !boundImages.has(image)) return;
+          event.preventDefault();
+          event.stopPropagation?.();
+          void contextMenu.render(image, { event }).catch((error) => {
+            logger?.error?.("Could not open Actor sheet image crop menu.", error);
+          });
+        };
+        root.addEventListener("contextmenu", handlePortraitContextMenu, true);
+        contextMenuBindings.set(root, handlePortraitContextMenu);
+      }
+      contextMenusInUse.add(contextMenu);
     };
 
     const cleanup = () => {
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
       hookIds.length = 0;
+      for (const [root, handler] of contextMenuBindings) {
+        root.removeEventListener?.("contextmenu", handler, true);
+        contextMenusByRoot.delete(root);
+      }
+      contextMenuBindings.clear();
       for (const menu of contextMenusInUse) {
         void menu.close?.({ animate: false });
       }
