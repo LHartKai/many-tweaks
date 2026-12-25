@@ -184,8 +184,8 @@ export function applyActorDirectoryFilters(root, collection, state = {}) {
   return { visible, total: rows.length };
 }
 
-function buildControlBar(application, state, typeEntries, totalActors) {
-  const document = getRoot(application)?.ownerDocument ?? globalThis.document;
+function buildControlBar(root, state, typeEntries, totalActors) {
+  const document = root?.ownerDocument ?? globalThis.document;
   if (!document?.createElement) return null;
 
   const wrapper = document.createElement("section");
@@ -279,7 +279,7 @@ function renderDirectoryControls(application, state, providedRoot = null) {
   if (state.type !== ALL_TYPES_VALUE && !types.some((entry) => entry.type === state.type)) {
     state.type = ALL_TYPES_VALUE;
   }
-  const bar = buildControlBar({ ...application, element: root }, state, types, visibleActors.length);
+  const bar = buildControlBar(root, state, types, visibleActors.length);
   if (!bar) return false;
 
   const list = directoryPart.querySelector(".directory-list, [data-directory-list]");
