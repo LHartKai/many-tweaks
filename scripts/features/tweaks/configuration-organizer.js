@@ -22,7 +22,12 @@ let activeFeature = false;
 let organizerWindow = null;
 const navigationStates = new WeakMap();
 const trackedNavigationStates = new Set();
-const organizerHeaderApplications = new Set();
+const organizerActionApplications = new Set();
+
+function organizerFrameAction(event) {
+  event?.preventDefault?.();
+  return openOrganizer(this);
+}
 function localize(key, fallback) {
   const value = game.i18n?.localize?.(key);
   return typeof value === "string" && value !== key ? value : fallback;
@@ -714,20 +719,79 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 }
 
-function addOrganizerHeaderControl(application, controls) {
-  if (!activeFeature || !Array.isArray(controls) || !isCategoryNavigationApplication(application)) return;
-  if (controls.some((control) => control?.action === HEADER_ACTION)) return;
+function registerOrganizerFrameAction(application) {
+  const actions = application?.options?.actions;
+  if (!actions || typeof actions !== "object" || actions[HEADER_ACTION]) return;
 
-  controls.push({
-    action: HEADER_ACTION,
-    icon: "fa-solid fa-folder-tree",
-    label: localize(
-      "MANY_TWEAKS.ConfigurationOrganizer.OpenManager",
-      "Organize module folders"
-    ),
-    onClick: () => activeFeature ? openOrganizer(application) : undefined
-  });
-  organizerHeaderApplications.add(application);
+  try {
+    actions[HEADER_ACTION] = organizerFrameAction;
+    organizerActionApplications.add(application);
+  } catch (error) {
+    console.warn("[Many Tweaks] Could not register the Configuration Organizer frame action.", error);
+  }
+}
+
+function installOrganizerFrameButtonPatches(logger) {
+  const applicationClasses = [
+    foundry.applications?.settings?.SettingsConfig,
+    foundry.applications?.sidebar?.apps?.ControlsConfig
+  ].filter((ApplicationClass) => typeof ApplicationClass === "function");
+
+  const cleanups = [];
+  for (const ApplicationClass of new Set(applicationClasses)) {
+    const prototype = ApplicationClass.prototype;
+    const originalMethod = prototype?._getFrameButtons;
+    if (typeof originalMethod !== "function") {
+      logger?.warn?.("Configuration Organizer could not find _getFrameButtons on " + ApplicationClass.name + ".");
+      continue;
+    }
+
+    const originalActionMethod = prototype?._onClickAction;
+    const originalDescriptor = Object.getOwnPropertyDescriptor(prototype, "_getFrameButtons");
+    const originalActionDescriptor = Object.getOwnPropertyDescriptor(prototype, "_onClickAction");
+    const wrappedMethod = function (...args) {
+      const buttons = originalMethod.apply(this, args);
+      if (!Array.isArray(buttons) || !activeFeature || !isCategoryNavigationApplication(this)) return buttons;
+      if (buttons.some((button) => button?.action === HEADER_ACTION)) return buttons;
+
+      buttons.unshift({
+        action: HEADER_ACTION,
+        icon: "fa-solid fa-folder-tree",
+        label: localize(
+          "MANY_TWEAKS.ConfigurationOrganizer.OpenManager",
+          "Organize module folders"
+        )
+      });
+      return buttons;
+    };
+
+    const wrappedActionMethod = function (event, target) {
+      const action = target?.dataset?.action ?? target?.getAttribute?.("data-action");
+      if (activeFeature && isCategoryNavigationApplication(this) && action === HEADER_ACTION) {
+        event?.preventDefault?.();
+        return openOrganizer(this);
+      }
+      return originalActionMethod?.call(this, event, target);
+    };
+
+    prototype._getFrameButtons = wrappedMethod;
+    if (typeof originalActionMethod === "function") prototype._onClickAction = wrappedActionMethod;
+
+    cleanups.push(() => {
+      if (prototype._getFrameButtons === wrappedMethod) {
+        if (originalDescriptor) Object.defineProperty(prototype, "_getFrameButtons", originalDescriptor);
+        else delete prototype._getFrameButtons;
+      }
+      if (prototype._onClickAction === wrappedActionMethod) {
+        if (originalActionDescriptor) Object.defineProperty(prototype, "_onClickAction", originalActionDescriptor);
+        else delete prototype._onClickAction;
+      }
+    });
+  }
+
+  return () => {
+    for (const cleanup of cleanups.reverse()) cleanup();
+  };
 }
 
 export const configurationOrganizer = Object.freeze({
@@ -746,28 +810,33 @@ export const configurationOrganizer = Object.freeze({
     const onRenderApplication = (application, element) => {
       if (!activeFeature || !isCategoryNavigationApplication(application)) return;
       try {
+        registerOrganizerFrameAction(application);
         applyCategoryNavigationGrouping(application, element);
       } catch (error) {
         logger?.error?.("Could not organize a native Foundry category menu.", error);
       }
     };
 
-    const headerControlsHookId = Hooks.on("getHeaderControlsApplicationV2", addOrganizerHeaderControl);
+    const removeFrameButtonPatches = installOrganizerFrameButtonPatches(logger);
     const renderHookId = Hooks.on("renderApplicationV2", onRenderApplication);
 
     return () => {
       activeFeature = false;
-      Hooks.off("getHeaderControlsApplicationV2", headerControlsHookId);
+      removeFrameButtonPatches();
       Hooks.off("renderApplicationV2", renderHookId);
       organizerWindow?.close?.();
       organizerWindow = null;
 
-      for (const application of organizerHeaderApplications) {
+      for (const application of organizerActionApplications) {
+        const actions = application?.options?.actions;
+        if (actions?.[HEADER_ACTION] === organizerFrameAction) {
+          delete actions[HEADER_ACTION];
+        }
         getApplicationElement(application)
           ?.querySelectorAll?.('[data-action="' + HEADER_ACTION + '"]')
           .forEach((button) => button.remove());
       }
-      organizerHeaderApplications.clear();
+      organizerActionApplications.clear();
 
       for (const record of trackedNavigationStates) {
         const { nav, state } = record;
