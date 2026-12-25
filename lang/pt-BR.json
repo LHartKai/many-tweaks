@@ -73,7 +73,10 @@
       "FolderDialogPositionTitle": "Alterar posição da pasta",
       "FolderDialogNameLabel": "Nome da pasta",
       "FolderDialogCancel": "Cancelar",
-      "FolderDialogSave": "Salvar"
+      "FolderDialogSave": "Salvar",
+      "CollapseFolders": "Recolher área de pastas",
+      "ExpandFolders": "Expandir área de pastas",
+      "ComparisonPane": "Transferência de módulos"
     }
   }
 }
