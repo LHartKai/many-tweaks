@@ -2,226 +2,408 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  ACTOR_DIRECTORY_FILTERED_CLASS,
+  ACTOR_TYPE_FILTER_BAR_CLASS,
+  ACTOR_TYPE_FILTER_BUTTON_CLASS,
   actorTypeFilteringAndSearch,
-  applyActorDirectoryTypeFilter,
-  getActorDirectoryTypeEntries
+  applyActorTypeFiltersToDirectory,
+  getActorTypeFilterOptions
 } from "../scripts/features/tweaks/actor-type-filtering-and-search.js";
 
-function createClassList(initial = []) {
-  const classes = new Set(initial);
-  return {
-    add(value) { classes.add(value); },
-    remove(value) { classes.delete(value); },
-    contains(value) { return classes.has(value); },
-    toggle(value, force) {
-      const enabled = force ?? !classes.has(value);
-      if (enabled) classes.add(value);
-      else classes.delete(value);
-      return enabled;
+function createFakeDocument() {
+  const document = {
+    defaultView: { Event: class FakeEvent {
+      constructor(type, options = {}) {
+        this.type = type;
+        this.bubbles = options.bubbles ?? false;
+      }
+    } },
+    createElement(tagName) {
+      return createFakeElement(tagName, document);
     }
   };
+  return document;
 }
 
-function createDirectoryNode({
-  classNames = [],
-  dataset = {},
-  children = [],
-  folderId = null
-} = {}) {
+function createFakeElement(tagName, ownerDocument, classNames = []) {
+  const classes = new Set(classNames);
   const attributes = new Map();
-  const node = {
+  const listeners = new Map();
+
+  const element = {
     nodeType: 1,
-    dataset,
-    children,
-    classList: createClassList(classNames),
-    ownerDocument: null,
-    getAttribute(name) {
-      if (name === "data-folder-id" && folderId) return folderId;
-      return attributes.get(name) ?? null;
+    tagName: tagName.toUpperCase(),
+    ownerDocument,
+    parentElement: null,
+    children: [],
+    dataset: {},
+    hidden: false,
+    value: "",
+    style: {
+      display: "",
+      removeProperty(name) {
+        if (name === "display") this.display = "";
+      }
     },
-    setAttribute(name, value) { attributes.set(name, String(value)); },
-    removeAttribute(name) { attributes.delete(name); },
+    classList: {
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+      contains(name) { return classes.has(name); },
+      toggle(name, force) {
+        const enabled = force ?? !classes.has(name);
+        if (enabled) classes.add(name);
+        else classes.delete(name);
+        return enabled;
+      }
+    },
+    set className(value) {
+      classes.clear();
+      for (const name of String(value ?? "").split(/\s+/).filter(Boolean)) classes.add(name);
+    },
+    get className() { return [...classes].join(" "); },
+    setAttribute(name, value) {
+      attributes.set(name, String(value));
+      if (name.startsWith("data-")) {
+        const key = name.slice(5).replace(/-([a-z])/g, (_match, letter) => letter.toUpperCase());
+        this.dataset[key] = String(value);
+      }
+    },
+    getAttribute(name) { return attributes.get(name) ?? null; },
+    append(child) {
+      child.parentElement = this;
+      this.children.push(child);
+    },
+    remove() {
+      if (!this.parentElement) return;
+      this.parentElement.children = this.parentElement.children.filter((child) => child !== this);
+      this.parentElement = null;
+    },
+    addEventListener(name, callback) {
+      const callbacks = listeners.get(name) ?? [];
+      callbacks.push(callback);
+      listeners.set(name, callbacks);
+    },
+    dispatchEvent(event) {
+      const dispatched = {
+        type: event.type,
+        target: this,
+        preventDefault: event.preventDefault?.bind(event) ?? (() => {}),
+        stopPropagation: event.stopPropagation?.bind(event) ?? (() => {})
+      };
+      for (const callback of listeners.get(event.type) ?? []) callback(dispatched);
+      return true;
+    },
     matches(selector) {
-      return selector === ".directory-item" && this.classList.contains("directory-item");
+      if (selector.startsWith(".")) return classes.has(selector.slice(1));
+      if (selector === 'input[name="search"]' || selector === "input[name='search']") {
+        return this.tagName === "INPUT" && this.getAttribute("name") === "search";
+      }
+      return false;
+    },
+    closest(selector) {
+      let current = this;
+      while (current) {
+        if (current.matches?.(selector)) return current;
+        current = current.parentElement;
+      }
+      return null;
+    },
+    contains(candidate) {
+      if (candidate === this) return true;
+      return this.children.some((child) => child.contains(candidate));
     },
     querySelectorAll(selector) {
-      const descendants = [];
+      const matches = [];
       const visit = (parent) => {
-        for (const child of parent.children ?? []) {
-          descendants.push(child);
+        for (const child of parent.children) {
+          if (selector.includes("input[name=")) {
+            if (child.matches('input[name="search"]')) matches.push(child);
+          } else if (selector.startsWith(".")) {
+            if (child.matches(selector)) matches.push(child);
+          }
           visit(child);
         }
       };
       visit(this);
-
-      if (selector === ".directory-item") {
-        return descendants.filter((element) => element.classList.contains("directory-item"));
-      }
-      if (selector === ".folder[data-folder-id], li.folder, .folder") {
-        return descendants.filter((element) => element.classList.contains("folder"));
-      }
-      return [];
+      return matches;
     },
-    compareDocumentPosition() { return 0; }
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] ?? null;
+    }
   };
-  return node;
+
+  return element;
 }
 
-describe("Actor Type Filtering and Search — type choices", () => {
-  it("creates alphabetically sorted icon buttons with actor counts", () => {
-    const entries = getActorDirectoryTypeEntries([
-      { id: "1", type: "npc" },
-      { id: "2", type: "character" },
-      { id: "3", type: "npc" },
-      { id: "4", type: "vehicle" },
-      { id: "5", type: "" }
-    ], {
-      npc: "Non-Player Character",
-      character: "Player Character",
-      vehicle: "Vehicle"
-    }, {
-      npc: "fa-solid fa-dragon",
-      character: "fa-solid fa-user",
-      vehicle: "fa-solid fa-car"
+function makeDocumentRow(document, actor) {
+  const row = createFakeElement("li", document, ["directory-item", "document"]);
+  row.dataset.documentId = actor.id;
+  return row;
+}
+
+function makeFolderRow(document, folder) {
+  const row = createFakeElement("li", document, ["directory-item", "folder"]);
+  row.dataset.folderId = folder.id;
+  row.dataset.uuid = folder.uuid;
+  return row;
+}
+
+function makeEvent(type, target) {
+  return {
+    type,
+    target,
+    preventDefault() { this.defaultPrevented = true; },
+    stopPropagation() { this.propagationStopped = true; }
+  };
+}
+
+describe("Actor Type Filtering and Search — type buttons", () => {
+  it("derives button options from configured Actor types and reports live counts", () => {
+    const actors = [
+      { id: "actor-1", type: "npc" },
+      { id: "actor-2", type: "character" },
+      { id: "actor-3", type: "npc" }
+    ];
+
+    const options = getActorTypeFilterOptions(actors, {
+      typeLabels: {
+        npc: "Non-Player Character",
+        character: "Player Character",
+        vehicle: "Vehicle"
+      },
+      typeIcons: {
+        npc: "fa-solid fa-dragon",
+        character: "fa-solid fa-user",
+        vehicle: "fa-solid fa-car"
+      }
     });
 
-    assert.deepEqual(entries, [
-      { type: "npc", label: "Non-Player Character", icon: "fa-solid fa-dragon", count: 2 },
+    assert.deepEqual(options, [
       { type: "character", label: "Player Character", icon: "fa-solid fa-user", count: 1 },
-      { type: "vehicle", label: "Vehicle", icon: "fa-solid fa-car", count: 1 }
+      { type: "npc", label: "Non-Player Character", icon: "fa-solid fa-dragon", count: 2 },
+      { type: "vehicle", label: "Vehicle", icon: "fa-solid fa-car", count: 0 }
     ]);
   });
 
-  it("uses a fallback icon when a system does not define one for a type", () => {
-    const [entry] = getActorDirectoryTypeEntries(
-      [{ id: "1", type: "custom" }],
-      { custom: "Custom Actor" },
-      {}
+  it("uses a fallback icon when a system has no type icon configured", () => {
+    const [option] = getActorTypeFilterOptions(
+      [{ id: "actor-1", type: "custom" }],
+      { typeLabels: { custom: "Custom Actor" }, typeIcons: {} }
     );
-    assert.equal(entry.icon, "fa-solid fa-user-tag");
-  });
-
-  it("returns no type buttons when there are no Actors", () => {
-    assert.deepEqual(getActorDirectoryTypeEntries([]), []);
+    assert.equal(option.icon, "fa-solid fa-user");
   });
 });
 
-describe("Actor Type Filtering and Search — directory rows", () => {
+describe("Actor Type Filtering and Search — post-search filtering", () => {
   function makeDirectory() {
-    const characterRow = createDirectoryNode({
-      classNames: ["directory-item"],
-      dataset: { documentId: "character-1" }
-    });
-    const npcRow = createDirectoryNode({
-      classNames: ["directory-item"],
-      dataset: { entryId: "npc-1" }
-    });
-    const characterFolder = createDirectoryNode({
-      classNames: ["folder"],
-      folderId: "folder-characters",
-      children: [characterRow]
-    });
-    const npcFolder = createDirectoryNode({
-      classNames: ["folder"],
-      folderId: "folder-npcs",
-      children: [npcRow]
-    });
-    const root = createDirectoryNode({
-      children: [characterFolder, npcFolder]
-    });
+    const document = createFakeDocument();
+    const characterFolder = {
+      id: "folder-characters",
+      uuid: "Folder.folder-characters",
+      folder: null
+    };
+    const npcFolder = {
+      id: "folder-npcs",
+      uuid: "Folder.folder-npcs",
+      folder: null
+    };
     const actors = [
-      { id: "character-1", name: "Mira", type: "character" },
-      { id: "npc-1", name: "Goblin", type: "npc" }
+      { id: "character-1", name: "Mira", type: "character", folder: characterFolder },
+      { id: "npc-1", name: "Goblin", type: "npc", folder: npcFolder }
     ];
-    return { root, actors, characterRow, npcRow, characterFolder, npcFolder };
+    const collection = new Map(actors.map((actor) => [actor.id, actor]));
+    const characterRow = makeDocumentRow(document, actors[0]);
+    const npcRow = makeDocumentRow(document, actors[1]);
+    const characterFolderRow = makeFolderRow(document, characterFolder);
+    const npcFolderRow = makeFolderRow(document, npcFolder);
+    const directory = createFakeElement("ol", document);
+    for (const row of [characterRow, npcRow, characterFolderRow, npcFolderRow]) {
+      directory.append(row);
+    }
+
+    return {
+      document,
+      actors,
+      collection,
+      directory,
+      characterRow,
+      npcRow,
+      characterFolderRow,
+      npcFolderRow
+    };
   }
 
-  it("filters Actors by type, hides folders without matches, and restores all rows", () => {
-    const { root, actors, characterRow, npcRow, characterFolder, npcFolder } = makeDirectory();
+  it("applies the type filter after the native search and hides empty folders", () => {
+    const {
+      collection,
+      directory,
+      characterRow,
+      npcRow,
+      characterFolderRow,
+      npcFolderRow
+    } = makeDirectory();
 
-    const filtered = applyActorDirectoryTypeFilter(root, actors, "npc");
-    assert.deepEqual(filtered, { visible: 1, total: 2 });
-    assert.equal(characterRow.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), true);
-    assert.equal(npcRow.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
-    assert.equal(characterFolder.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), true);
-    assert.equal(npcFolder.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
+    const result = applyActorTypeFiltersToDirectory(directory, collection, new Set(["npc"]));
 
-    applyActorDirectoryTypeFilter(root, actors, "*");
-    assert.equal(characterRow.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
-    assert.equal(npcRow.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
-    assert.equal(characterFolder.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
-    assert.equal(npcFolder.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
+    assert.deepEqual(result, { filtered: true, visibleActors: 1, totalActors: 2 });
+    assert.equal(characterRow.style.display, "none");
+    assert.equal(npcRow.style.display, "");
+    assert.equal(characterFolderRow.style.display, "none");
+    assert.equal(npcFolderRow.style.display, "");
+    assert.equal(npcFolderRow.classList.contains("expanded"), true);
   });
 
-  it("supports row type metadata when a directory row does not expose its document ID", () => {
-    const row = createDirectoryNode({
-      classNames: ["directory-item"],
-      dataset: { type: "npc" }
-    });
-    const root = createDirectoryNode({ children: [row] });
+  it("does not override entries already hidden by the native search", () => {
+    const { collection, directory, characterRow, npcRow } = makeDirectory();
+    characterRow.hidden = true;
 
-    const result = applyActorDirectoryTypeFilter(root, [], "npc");
-    assert.deepEqual(result, { visible: 1, total: 1 });
-    assert.equal(row.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
+    const result = applyActorTypeFiltersToDirectory(directory, collection, new Set(["npc"]));
 
-    applyActorDirectoryTypeFilter(root, [], "character");
-    assert.equal(row.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), true);
+    assert.deepEqual(result, { filtered: true, visibleActors: 1, totalActors: 1 });
+    assert.equal(characterRow.hidden, true);
+    assert.equal(characterRow.style.display, "");
+    assert.equal(npcRow.style.display, "");
   });
 
-  it("does not add or replace a search input; it only applies a type class to directory rows", () => {
-    const { root, actors, characterRow, npcRow } = makeDirectory();
-    const result = applyActorDirectoryTypeFilter(root, actors, "character");
+  it("does nothing when no type button is active", () => {
+    const { collection, directory, characterRow, npcRow } = makeDirectory();
 
-    assert.deepEqual(result, { visible: 1, total: 2 });
-    assert.equal(characterRow.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
-    assert.equal(npcRow.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), true);
-  });
+    const result = applyActorTypeFiltersToDirectory(directory, collection, new Set());
 
-  it("shows all Actors when the type filter is omitted", () => {
-    const row = createDirectoryNode({
-      classNames: ["directory-item"],
-      dataset: { documentId: "actor-1" }
-    });
-    const root = createDirectoryNode({ children: [row] });
-
-    const result = applyActorDirectoryTypeFilter(root, [
-      { id: "actor-1", name: "Test Actor", type: "character" }
-    ]);
-
-    assert.deepEqual(result, { visible: 1, total: 1 });
-    assert.equal(row.classList.contains(ACTOR_DIRECTORY_FILTERED_CLASS), false);
+    assert.deepEqual(result, { filtered: false, visibleActors: 0, totalActors: 0 });
+    assert.equal(characterRow.style.display, "");
+    assert.equal(npcRow.style.display, "");
   });
 });
 
-describe("Actor Type Filtering and Search — lifecycle", () => {
-  it("registers both ActorDirectory-specific and generic V2 render hooks and cleans them up", () => {
-    class ActorDirectory {}
-    const registered = [];
-    const removed = [];
-    globalThis.foundry = {
-      applications: { sidebar: { tabs: { ActorDirectory } } }
+describe("Actor Type Filtering and Search — Monk-style integration", () => {
+  it("adds icon buttons beside the native search and reapplies the native search on click", () => {
+    class ActorDirectory {
+      constructor(root, collection) {
+        this.element = root;
+        this.collection = collection;
+        this.documentName = "Actor";
+        this.rendered = true;
+        this.nativeSearchCalls = 0;
+      }
+
+      _onSearchFilter(_event, query, regex, html) {
+        this.nativeSearchCalls += 1;
+        for (const row of html.querySelectorAll(".directory-item")) {
+          if (row.classList.contains("folder")) {
+            row.hidden = false;
+            row.style.display = "";
+            continue;
+          }
+
+          const actor = this.collection.get(row.dataset.documentId);
+          row.hidden = Boolean(query && !regex.test(actor?.name ?? ""));
+          row.style.display = "";
+        }
+      }
+    }
+
+    const document = createFakeDocument();
+    const root = createFakeElement("section", document);
+    const header = createFakeElement("header", document, ["directory-header"]);
+    const searchInput = createFakeElement("input", document);
+    searchInput.setAttribute("name", "search");
+    header.append(searchInput);
+    root.append(header);
+
+    const characterFolder = { id: "folder-characters", uuid: "Folder.folder-characters", folder: null };
+    const npcFolder = { id: "folder-npcs", uuid: "Folder.folder-npcs", folder: null };
+    const actors = [
+      { id: "character-1", name: "Mira", type: "character", folder: characterFolder },
+      { id: "npc-1", name: "Goblin", type: "npc", folder: npcFolder }
+    ];
+    const collection = new Map(actors.map((actor) => [actor.id, actor]));
+    const list = createFakeElement("ol", document);
+    const characterRow = makeDocumentRow(document, actors[0]);
+    const npcRow = makeDocumentRow(document, actors[1]);
+    const characterFolderRow = makeFolderRow(document, characterFolder);
+    const npcFolderRow = makeFolderRow(document, npcFolder);
+    for (const row of [characterRow, npcRow, characterFolderRow, npcFolderRow]) list.append(row);
+    root.append(list);
+
+    const application = new ActorDirectory(root, collection);
+    searchInput.addEventListener("input", (event) => {
+      const query = searchInput.value;
+      const regex = query ? new RegExp(query, "i") : /.*/;
+      application._onSearchFilter(event, query, regex, list);
+    });
+
+    globalThis.CONFIG = {
+      Actor: {
+        typeLabels: { character: "Character", npc: "NPC" },
+        typeIcons: { character: "fa-solid fa-user", npc: "fa-solid fa-dragon" }
+      }
     };
+    globalThis.game = {
+      actors: collection,
+      folders: { _expanded: {} },
+      i18n: { localize: (value) => value }
+    };
+
+    const hooks = new Map();
+    let nextHookId = 0;
     globalThis.Hooks = {
       on(name, callback) {
-        const hookId = name + "-id";
-        registered.push({ name, callback, hookId });
-        return hookId;
+        const id = ++nextHookId;
+        const entries = hooks.get(name) ?? [];
+        entries.push({ id, callback });
+        hooks.set(name, entries);
+        return id;
       },
-      off(name, hookId) { removed.push({ name, hookId }); }
+      off(name, id) {
+        hooks.set(name, (hooks.get(name) ?? []).filter((entry) => entry.id !== id));
+      }
+    };
+    globalThis.foundry = {
+      applications: {
+        sidebar: { tabs: { ActorDirectory } },
+        api: { ApplicationV2: { instances: () => [] } }
+      }
     };
 
     const cleanup = actorTypeFilteringAndSearch.enable({ logger: { warn() {} } });
+    const renderHook = hooks.get("renderActorDirectory")[0].callback;
+    renderHook(application, root, {}, {});
 
-    assert.deepEqual(registered.map(({ name }) => name), [
-      "renderActorDirectory",
-      "renderApplicationV2",
-      "createActor",
-      "updateActor",
-      "deleteActor"
-    ]);
+    const toolbar = root.querySelector("." + ACTOR_TYPE_FILTER_BAR_CLASS);
+    assert.ok(toolbar);
+    assert.equal(root.querySelectorAll('input[name="search"]').length, 1);
+    const typeButtons = toolbar.querySelectorAll("." + ACTOR_TYPE_FILTER_BUTTON_CLASS);
+    assert.equal(typeButtons.length, 2);
+
+    const npcButton = typeButtons.find((button) => button.dataset.tab === "npc");
+    toolbar.dispatchEvent(makeEvent("click", npcButton));
+
+    assert.equal(application.nativeSearchCalls, 1);
+    assert.equal(npcButton.classList.contains("active"), true);
+    assert.equal(characterRow.style.display, "none");
+    assert.equal(npcRow.style.display, "");
+    assert.equal(characterFolderRow.style.display, "none");
+    assert.equal(npcFolderRow.classList.contains("expanded"), true);
+
+    searchInput.value = "Goblin";
+    searchInput.dispatchEvent(new document.defaultView.Event("input", { bubbles: true }));
+    assert.equal(application.nativeSearchCalls, 2);
+    assert.equal(npcRow.hidden, false);
+
+    searchInput.value = "";
+    searchInput.dispatchEvent(new document.defaultView.Event("input", { bubbles: true }));
+    assert.equal(application.nativeSearchCalls, 3);
+    assert.equal(characterRow.style.display, "none");
+    assert.equal(npcRow.style.display, "");
+
+    toolbar.dispatchEvent(makeEvent("click", npcButton));
+    assert.equal(application.nativeSearchCalls, 4);
+    assert.equal(npcButton.classList.contains("active"), false);
+    assert.equal(characterRow.style.display, "");
+    assert.equal(npcRow.style.display, "");
 
     cleanup();
-    assert.deepEqual(removed, registered.map(({ name, hookId }) => ({ name, hookId })));
+    assert.equal(hooks.get("renderActorDirectory").length, 0);
+    assert.equal(application._onSearchFilter.name, "_onSearchFilter");
   });
 });
