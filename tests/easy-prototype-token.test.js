@@ -94,25 +94,17 @@ describe("Easy Prototype Token", () => {
     );
   });
 
-  it("supports ActorSheetV2 subclasses and does not duplicate an existing frame button", () => {
+  it("supports ActorSheetV2 subclasses that inherit the native frame-button method", () => {
     const ActorSheetV2 = createActorSheetV2Class();
-    class SystemActorSheet extends ActorSheetV2 {
-      _getFrameButtons() {
-        return [
-          ...super._getFrameButtons(),
-          {
-            action: EASY_PROTOTYPE_TOKEN_ACTION,
-            icon: "fa-solid fa-user",
-            label: "Configure Prototype Token",
-            ownership: "OWNER"
-          }
-        ];
-      }
-    }
+    class SystemActorSheet extends ActorSheetV2 {}
 
     const cleanup = enableFeature(ActorSheetV2);
     const sheet = new SystemActorSheet();
 
+    assert.equal(
+      sheet._getHeaderControls().some(({ action }) => action === EASY_PROTOTYPE_TOKEN_ACTION),
+      false
+    );
     assert.equal(
       sheet._getFrameButtons().filter(({ action }) => action === EASY_PROTOTYPE_TOKEN_ACTION).length,
       1
