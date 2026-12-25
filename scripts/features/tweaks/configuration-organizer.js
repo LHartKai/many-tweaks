@@ -1183,8 +1183,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (folderOrderSelect) {
       this.#layout = setConfigurationFolderOrderMode(
         this.#layout,
-        folderOrderSelect.value,
-        game.i18n?.lang
+        folderOrderSelect.value
       );
       await this.#persist();
       return;
