@@ -19,6 +19,15 @@ const FALLBACK_TYPE_ICONS = [
   "fa-solid fa-masks-theater"
 ];
 
+const GENERIC_TYPE_ICON_IDENTITIES = new Set([
+  "fa-user",
+  "fa-user-circle",
+  "fa-user-large",
+  "fa-person",
+  "fa-users",
+  "fa-address-card"
+]);
+
 const SEMANTIC_TYPE_ICONS = [
   {
     icon: "fa-solid fa-user-secret",
@@ -43,6 +52,22 @@ const SEMANTIC_TYPE_ICONS = [
     terms: [
       "creature", "creatures", "monster", "monsters", "monstro",
       "monstros", "criatura", "criaturas", "boss", "chefe"
+    ]
+  },
+  {
+    icon: "fa-solid fa-magnifying-glass",
+    terms: [
+      "investigacao", "investigacoes", "investigation", "investigations",
+      "inquiry", "inquiries", "case", "cases", "mystery", "mysteries",
+      "investigator", "investigador", "investigadora", "investigadores"
+    ]
+  },
+  {
+    icon: "fa-solid fa-film",
+    terms: [
+      "cena acao", "cenas acao", "cena de acao", "cenas de acao",
+      "action scene", "action scenes", "scene action", "scenes action",
+      "encounter", "encounters", "combat scene", "combat scenes"
     ]
   },
   {
@@ -233,38 +258,55 @@ export function getActorTypeFilterOptions(
     })
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }));
 
-  // Explicit system icons have first priority. Reserve them before applying
-  // semantic matches so an inferred icon never steals another type's icon.
-  const reservedIcons = new Set(options.map((option) => option.configuredIcon).filter(Boolean)
-    .map(getActorTypeIconIdentity));
+  // Allocate distinct, specific system icons first. Generic placeholders (such
+  // as the same user glyph on every type) yield to semantic recognition.
   const usedIcons = new Set();
+  const resolved = new Map();
 
-  return options.map((option) => {
-    let icon = option.configuredIcon;
-    let identity = icon ? getActorTypeIconIdentity(icon) : null;
+  for (const option of options) {
+    if (!option.configuredIcon) continue;
+    const identity = getActorTypeIconIdentity(option.configuredIcon);
+    const isGeneric = GENERIC_TYPE_ICON_IDENTITIES.has(identity);
 
-    if (icon && usedIcons.has(identity)) icon = null;
+    if (isGeneric && option.semanticIcon) continue;
+    if (usedIcons.has(identity)) continue;
 
-    if (!icon && option.semanticIcon) {
-      const semanticIdentity = getActorTypeIconIdentity(option.semanticIcon);
-      if (!usedIcons.has(semanticIdentity) && !reservedIcons.has(semanticIdentity)) {
-        icon = option.semanticIcon;
-        identity = semanticIdentity;
-      }
+    resolved.set(option.type, option.configuredIcon);
+    usedIcons.add(identity);
+  }
+
+  // Semantic matches get the next priority. This maps bilingual names to a
+  // meaningful icon before unknown types are assigned neutral distinct icons.
+  for (const option of options) {
+    if (resolved.has(option.type) || !option.semanticIcon) continue;
+    const identity = getActorTypeIconIdentity(option.semanticIcon);
+    if (usedIcons.has(identity)) continue;
+
+    resolved.set(option.type, option.semanticIcon);
+    usedIcons.add(identity);
+  }
+
+  // Unknown types (or duplicate configured icons) receive distinct fallbacks.
+  for (const option of options) {
+    if (resolved.has(option.type)) continue;
+    const icon = FALLBACK_TYPE_ICONS.find((candidate) => {
+      return !usedIcons.has(getActorTypeIconIdentity(candidate));
+    }) ?? FALLBACK_TYPE_ICONS.find((candidate) => {
+      return !usedIcons.has(getActorTypeIconIdentity(candidate));
+    });
+
+    if (icon) {
+      resolved.set(option.type, icon);
+      usedIcons.add(getActorTypeIconIdentity(icon));
     }
+  }
 
-    if (!icon) {
-      icon = FALLBACK_TYPE_ICONS.find((candidate) => {
-        const candidateIdentity = getActorTypeIconIdentity(candidate);
-        return !usedIcons.has(candidateIdentity) && !reservedIcons.has(candidateIdentity);
-      }) ?? FALLBACK_TYPE_ICONS.find((candidate) => !usedIcons.has(getActorTypeIconIdentity(candidate)));
-
-      identity = icon ? getActorTypeIconIdentity(icon) : null;
-    }
-
-    if (identity) usedIcons.add(identity);
-    return { type: option.type, label: option.label, icon: icon ?? "fa-solid fa-user", count: option.count };
-  });
+  return options.map((option) => ({
+    type: option.type,
+    label: option.label,
+    icon: resolved.get(option.type) ?? "fa-solid fa-user",
+    count: option.count
+  }));
 }
 
 function getDirectoryRows(html) {
