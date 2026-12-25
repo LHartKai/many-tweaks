@@ -738,6 +738,36 @@ describe("Batch Select — document moves", () => {
     assert.equal(updateCount, 0);
   });
 
+  it("skips already-destined documents before checking edit permissions", async () => {
+    let updateCount = 0;
+    const documents = [
+      {
+        id: "already-there",
+        folder: { id: "folder-1" },
+        canUserModify: () => false,
+        async update() { assert.fail("No update is needed for this document."); }
+      },
+      {
+        id: "needs-moving",
+        folder: null,
+        canUserModify: () => true,
+        async update(data) {
+          updateCount += 1;
+          assert.deepEqual(data, { folder: "folder-1" });
+        }
+      }
+    ];
+    const result = await moveBatchDocuments({
+      ids: ["already-there", "needs-moving"],
+      collection: { get: (id) => documents.find((document) => document.id === id) },
+      folder: { id: "folder-1" },
+      user: { id: "user-1" }
+    });
+
+    assert.deepEqual(result, { moved: 1, failed: 0, skipped: 1 });
+    assert.equal(updateCount, 1);
+  });
+
   it("reports individual update failures", async () => {
     const documents = [
       { id: "a1", folder: null, canUserModify: () => true, async update() {} },
