@@ -1080,3 +1080,82 @@
   z-index: 1;
 }
 
+
+
+/* Configuration Organizer — focused folder edit dialogs. */
+.many-tweaks-organizer-dialog-backdrop {
+  position: absolute;
+  z-index: 250;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 1rem;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 48%);
+  backdrop-filter: blur(2px);
+}
+.many-tweaks-organizer-dialog {
+  box-sizing: border-box;
+  width: min(100%, 22rem);
+  padding: 1rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--color-text-primary);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 38%);
+}
+.many-tweaks-organizer-dialog > h3 {
+  margin: 0 0 0.85rem;
+  padding: 0;
+  border: 0;
+  font-size: var(--font-size-16);
+  line-height: 1.3;
+}
+.many-tweaks-organizer-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.many-tweaks-organizer-dialog-form > label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  font-weight: 650;
+}
+.many-tweaks-organizer-dialog-form > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  font-size: var(--font-size-13);
+}
+.many-tweaks-organizer-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+.many-tweaks-organizer-dialog-button {
+  min-width: 5.25rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--background));
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  cursor: pointer;
+}
+.many-tweaks-organizer-dialog-button:hover,
+.many-tweaks-organizer-dialog-button:focus-visible {
+  border-color: var(--color-border-highlight);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, var(--background));
+}
+.many-tweaks-organizer-dialog-button.is-primary {
+  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 55%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 16%, var(--background));
+  font-weight: 650;
+}
