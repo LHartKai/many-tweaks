@@ -18,6 +18,22 @@
         "DeleteBatchPartial": "Deleted {{deleted}} item(s); {{failed}} could not be deleted.",
         "DeleteBatchError": "The batch delete operation could not be completed."
       },
+      "ActorSheetImageAdjustment": {
+        "Name": "Actor Sheet Image Framing",
+        "Hint": "Right-click an Actor's image in an open Actor sheet to adjust its zoom and focal position. This framing is independent of the Sidebar portrait.",
+        "ContextHint": "Right-click to adjust image framing",
+        "EditorTitle": "Adjust Actor Sheet Image",
+        "EditorHint": "Adjust how this Actor's image is framed in Actor sheets. This is a personal display setting and does not modify the original image or the Sidebar framing.",
+        "Zoom": "Zoom",
+        "HorizontalPosition": "Horizontal position",
+        "VerticalPosition": "Vertical position",
+        "Save": "Save framing",
+        "SaveFailed": "Could not save the Actor sheet image framing.",
+        "Settings": {
+          "Name": "Actor Sheet image adjustments",
+          "Hint": "Personal zoom and focal-position settings for Actor images displayed in open Actor sheets."
+        }
+      },
       "BetterThumbnailsDisplay": {
         "Name": "Actor Portrait Framing",
         "Hint": "Adjust each Actor portrait's zoom and framing in the Sidebar and other interface areas that reuse actor.img. Actor sheets and token images remain untouched.",
