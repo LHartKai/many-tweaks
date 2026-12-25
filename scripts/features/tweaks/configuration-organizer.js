@@ -616,20 +616,13 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (folderEntry) {
       event.preventDefault();
       const nextFolderId = folderEntry.dataset.selectFolder;
-      if (!nextFolderId) return;
+      if (!nextFolderId || nextFolderId === this.#selectedFolderId) return;
 
-      if (nextFolderId === this.#selectedFolderId) {
-        if (this.#comparisonFolderId) {
-          this.#comparisonFolderId = null;
-          await this.render({ force: true });
-        }
-        return;
-      }
-
-      if (nextFolderId !== this.#comparisonFolderId) {
-        this.#comparisonFolderId = nextFolderId;
-        await this.render({ force: true });
-      }
+      // Left-click retains the original navigation behavior: replace the
+      // primary folder and close any secondary transfer pane.
+      this.#selectedFolderId = nextFolderId;
+      this.#comparisonFolderId = null;
+      await this.render({ force: true });
       return;
     }
 
@@ -720,6 +713,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     const selectableEntry = event.target?.closest?.("[data-select-folder]");
     const clickedFolderId = comparisonPanel?.dataset.comparisonFolderId
       ?? selectableEntry?.dataset.selectFolder;
+
+    // Right-clicking the active secondary destination toggles the split off.
     if (this.#comparisonFolderId && clickedFolderId === this.#comparisonFolderId) {
       event.preventDefault();
       event.stopPropagation();
@@ -729,6 +724,18 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       return;
     }
 
+    // Right-clicking another sidebar entry opens it as the secondary pane,
+    // without changing the primary selection. This works for Unorganized too.
+    if (selectableEntry && clickedFolderId && clickedFolderId !== this.#selectedFolderId) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#comparisonFolderId = clickedFolderId;
+      this.#closeContextMenu();
+      await this.render({ force: true });
+      return;
+    }
+
+    // Preserve the folder options menu on the primary folder.
     const folderEntry = event.target?.closest?.("[data-folder-context-id]");
     if (!folderEntry || folderEntry.dataset.folderContextId === "__unorganized__") {
       this.#closeContextMenu();
