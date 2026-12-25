@@ -193,6 +193,28 @@ describe("Actor Type Filtering and Search — type buttons", () => {
     );
     assert.equal(option.icon, "fa-solid fa-user");
   });
+
+  it("assigns distinct fallback icons when types are missing or reuse another type's icon", () => {
+    const options = getActorTypeFilterOptions(
+      [
+        { id: "actor-1", type: "alpha" },
+        { id: "actor-2", type: "beta" },
+        { id: "actor-3", type: "gamma" }
+      ],
+      {
+        typeLabels: { alpha: "Alpha", beta: "Beta", gamma: "Gamma" },
+        typeIcons: {
+          alpha: "fa-solid fa-user",
+          beta: "fa-solid fa-user"
+        }
+      }
+    );
+
+    assert.equal(new Set(options.map((option) => option.icon)).size, 3);
+    assert.equal(options[0].icon, "fa-solid fa-user");
+    assert.notEqual(options[1].icon, options[0].icon);
+    assert.notEqual(options[2].icon, options[1].icon);
+  });
 });
 
 describe("Actor Type Filtering and Search — post-search filtering", () => {
@@ -278,7 +300,7 @@ describe("Actor Type Filtering and Search — post-search filtering", () => {
 });
 
 describe("Actor Type Filtering and Search — Monk-style integration", () => {
-  it("adds labeled and counted type chips beside the native search and reapplies it on click", () => {
+  it("adds native icon-only type controls beside the native search and reapplies it on click", () => {
     class ActorDirectory {
       constructor(root, collection) {
         this.element = root;
@@ -373,19 +395,26 @@ describe("Actor Type Filtering and Search — Monk-style integration", () => {
 
     const toolbar = root.querySelector("." + ACTOR_TYPE_FILTER_BAR_CLASS);
     assert.ok(toolbar);
+    assert.ok(toolbar.className.includes("action-buttons"));
+    assert.ok(toolbar.className.includes("flexrow"));
     assert.equal(root.querySelectorAll('input[name="search"]').length, 1);
     const typeButtons = toolbar.querySelectorAll("." + ACTOR_TYPE_FILTER_BUTTON_CLASS);
-    assert.equal(typeButtons.length, 3);
+    assert.equal(typeButtons.length, 2);
 
-    const allButton = typeButtons.find((button) => button.dataset.tab === "*");
-    const npcButton = typeButtons.find((button) => button.dataset.tab === "npc");
-    assert.ok(allButton);
-    assert.equal(allButton.getAttribute("aria-pressed"), "true");
-    assert.equal(allButton.children[1].textContent, "All Actors");
-    assert.equal(allButton.children[2].textContent, "2");
-    assert.equal(npcButton.children[1].textContent, "NPC");
-    assert.equal(npcButton.children[2].textContent, "1");
-    assert.ok(npcButton.children[0].className.includes("many-tweaks-actor-type-filter-icon"));
+    const characterButton = typeButtons.find((button) => button.dataset.actorType === "character");
+    const npcButton = typeButtons.find((button) => button.dataset.actorType === "npc");
+    assert.ok(characterButton);
+    assert.ok(npcButton);
+    assert.ok(characterButton.className.includes("inline-control"));
+    assert.ok(characterButton.className.includes("icon"));
+    assert.ok(characterButton.className.includes("fa-user"));
+    assert.ok(npcButton.className.includes("fa-dragon"));
+    assert.equal(characterButton.getAttribute("data-tooltip"), "Character");
+    assert.equal(npcButton.getAttribute("data-tooltip"), "NPC");
+    assert.equal(characterButton.children.length, 0);
+    assert.equal(npcButton.children.length, 0);
+    assert.equal(root.querySelector(".many-tweaks-actor-type-filter-heading"), null);
+    assert.equal(npcButton.getAttribute("aria-pressed"), "false");
 
     toolbar.dispatchEvent(makeEvent("click", npcButton));
 
@@ -412,15 +441,26 @@ describe("Actor Type Filtering and Search — Monk-style integration", () => {
     assert.equal(npcButton.classList.contains("active"), false);
     assert.equal(characterRow.style.display, "");
     assert.equal(npcRow.style.display, "");
-    assert.equal(allButton.classList.contains("active"), true);
 
     toolbar.dispatchEvent(makeEvent("click", npcButton));
     assert.equal(application.nativeSearchCalls, 5);
     assert.equal(npcButton.classList.contains("active"), true);
-    toolbar.dispatchEvent(makeEvent("click", allButton));
+    toolbar.dispatchEvent(makeEvent("click", characterButton));
     assert.equal(application.nativeSearchCalls, 6);
+    assert.equal(characterButton.classList.contains("active"), true);
+    assert.equal(characterRow.style.display, "");
+    assert.equal(npcRow.style.display, "");
+
+    toolbar.dispatchEvent(makeEvent("click", npcButton));
+    assert.equal(application.nativeSearchCalls, 7);
     assert.equal(npcButton.classList.contains("active"), false);
-    assert.equal(allButton.classList.contains("active"), true);
+    assert.equal(characterButton.classList.contains("active"), true);
+    assert.equal(characterRow.style.display, "");
+    assert.equal(npcRow.style.display, "none");
+
+    toolbar.dispatchEvent(makeEvent("click", characterButton));
+    assert.equal(application.nativeSearchCalls, 8);
+    assert.equal(characterButton.classList.contains("active"), false);
     assert.equal(characterRow.style.display, "");
     assert.equal(npcRow.style.display, "");
 
