@@ -2074,67 +2074,47 @@ img.many-tweaks-actor-sheet-image-adjustable {
 }
 
 
-/* Actor Type Filtering and Search — Actors Sidebar directory. */
-.many-tweaks-actor-directory-tools {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: 0.4rem;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 0.45rem 0.5rem;
-  border-bottom: 1px solid var(--color-border-light-primary);
-  background: var(--background);
-}
-
-.many-tweaks-actor-directory-search {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 1.9rem;
-  height: 1.9rem;
-  margin: 0;
-  padding: 0.25rem 0.5rem;
-  font-size: var(--font-size-12);
-}
-
+/* Actor Type Filtering and Search — compact icon row below the native search. */
 .many-tweaks-actor-directory-type-filters {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.28rem;
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
+  padding: 0.25rem 0.35rem 0.35rem;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.05rem 0 0.15rem;
+  border-bottom: 1px solid var(--color-border-light-primary);
+  background: var(--background);
   scrollbar-width: thin;
 }
 
 .many-tweaks-actor-directory-type-button {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 0 1.72rem;
   align-items: center;
   justify-content: center;
-  min-height: 1.75rem;
-  height: 1.75rem;
+  width: 1.72rem;
+  min-width: 1.72rem;
+  height: 1.72rem;
+  min-height: 1.72rem;
   margin: 0;
-  padding: 0.2rem 0.55rem;
-  border: 1px solid var(--color-border-light-primary);
+  padding: 0.15rem;
+  border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-11);
-  line-height: 1.1;
-  white-space: nowrap;
+  font-size: 0.88rem;
+  line-height: 1;
   box-shadow: none;
+  cursor: pointer;
 }
 
 .many-tweaks-actor-directory-type-button:hover {
-  border-color: var(--color-border-highlight);
+  border-color: var(--color-border-light-primary);
   background: var(--button-hover-background);
   color: var(--color-text-primary);
 }
@@ -2144,11 +2124,9 @@ img.many-tweaks-actor-sheet-image-adjustable {
   border-color: var(--color-border-highlight);
   background: var(--color-level-info-bg, rgba(76, 145, 210, 0.16));
   color: var(--color-text-primary);
-  font-weight: 650;
 }
 
-.many-tweaks-actor-directory-type-button:focus-visible,
-.many-tweaks-actor-directory-search:focus-visible {
+.many-tweaks-actor-directory-type-button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
