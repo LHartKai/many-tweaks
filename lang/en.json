@@ -52,7 +52,7 @@
       "EmptyFolder": "Drop modules here",
       "NoModules": "No installed modules were found.",
       "DeleteFolder": "Delete folder",
-      "DragHint": "Drag folders to reorder them. Right-click a folder for its options. Move modules between folders without leaving the folder currently open.",
+      "DragHint": "Click another folder or Unorganized modules to open a second pane. Drag modules between panes; right-click the target to close the split.",
       "SaveFailed": "Could not save the folder organization.",
       "SortMode": "Order",
       "SortManual": "Manual",
