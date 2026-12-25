@@ -2,6 +2,7 @@ import { MODULE_ID } from "../../core/constants.js";
 import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
 import {
   buildConfigurationOrganizerGroups,
+  getOrderedConfigurationFolders,
   getActiveConfigurationModules,
   moveConfigurationModule,
   moveConfigurationFolder,
@@ -419,9 +420,9 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #fixedCategoryIds = [];
   #layout = normalizeConfigurationOrganizerLayout({});
   #selectedFolderId = null;
-  #editingFolderId = null;
   #root = null;
   #contextMenu = null;
+  #folderDialog = null;
 
   static DEFAULT_OPTIONS = {
     id: "many-tweaks-configuration-organizer",
@@ -516,7 +517,6 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       isFolderOrderManual: groups.folderOrderMode === "manual",
       folderCount: folders.length,
       selectedFolder: selectedFolderView,
-      isEditingSelectedFolder: Boolean(selectedFolder && this.#editingFolderId === selectedFolder.id),
       selectedFolderId: this.#selectedFolderId,
       isUnorganizedSelected,
       selectedModules,
@@ -532,6 +532,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#removeListeners();
     this.#root = this.element;
     this.#root.addEventListener("click", this.#handleClick);
+    this.#root.addEventListener("submit", this.#handleFolderDialogSubmit);
     this.#root.addEventListener("change", this.#handleChange);
     this.#root.addEventListener("contextmenu", this.#handleContextMenu);
     this.#root.addEventListener("keydown", this.#handleKeyDown);
@@ -548,6 +549,17 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   #handleClick = async (event) => {
+    const dialogClose = event.target?.closest?.("[data-folder-dialog-close]");
+    if (dialogClose) {
+      event.preventDefault();
+      this.#closeFolderDialog();
+      return;
+    }
+    if (this.#folderDialog && event.target === this.#folderDialog) {
+      this.#closeFolderDialog();
+      return;
+    }
+
     const contextAction = event.target?.closest?.("[data-folder-context-action]");
     if (contextAction) {
       event.preventDefault();
@@ -606,6 +618,52 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     }
   };
 
+  #handleFolderDialogSubmit = async (event) => {
+    const form = event.target?.closest?.("[data-folder-dialog-form]");
+    if (!form) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const folderId = form.dataset.folderId;
+    const action = form.dataset.folderDialogAction;
+    const folder = this.#layout.folders.find((candidate) => candidate.id === folderId);
+    const input = form.querySelector("[data-folder-dialog-input]");
+    if (!folder || !input) {
+      this.#closeFolderDialog();
+      return;
+    }
+
+    if (action === "rename") {
+      const name = String(input.value ?? "").trim().slice(0, 48);
+      if (!name) {
+        input.focus();
+        return;
+      }
+      this.#layout = renameConfigurationFolder(this.#layout, folderId, name);
+    } else if (action === "position") {
+      const rawPosition = String(input.value ?? "").trim();
+      const position = Number(rawPosition);
+      const maxPosition = this.#layout.folders.length;
+      if (!rawPosition || !Number.isInteger(position) || position < 1 || position > maxPosition) {
+        input.focus();
+        input.reportValidity?.();
+        return;
+      }
+      this.#layout = reorderConfigurationFolder(
+        this.#layout,
+        folderId,
+        position,
+        game.i18n?.lang
+      );
+    } else {
+      return;
+    }
+
+    this.#closeFolderDialog();
+    await this.#persist();
+  };
+
   #handleContextMenu = (event) => {
     const folderEntry = event.target?.closest?.("[data-folder-context-id]");
     if (!folderEntry) {
@@ -623,15 +681,9 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       this.#root?.querySelector?.("[data-action='create-folder']")?.click();
       return;
     }
-    if (event.key === "Enter" && event.target?.matches?.("[data-folder-name]")) {
+    if (event.key === "Escape" && this.#folderDialog) {
       event.preventDefault();
-      event.target.blur();
-      return;
-    }
-    if (event.key === "Escape" && this.#editingFolderId) {
-      event.preventDefault();
-      this.#editingFolderId = null;
-      this.render({ force: true });
+      this.#closeFolderDialog();
       return;
     }
     if (event.key === "Escape" && this.#contextMenu) {
@@ -660,6 +712,11 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
         action: "rename",
         icon: "fa-pen",
         label: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderContextRename", "Edit name")
+      },
+      {
+        action: "position",
+        icon: "fa-list-ol",
+        label: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderContextPosition", "Change position")
       },
       {
         action: "clear",
@@ -715,6 +772,98 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     menu.querySelector("button")?.focus();
   }
 
+  #openFolderDialog(folderId, action) {
+    const folder = this.#layout.folders.find((candidate) => candidate.id === folderId);
+    if (!folder || !this.#root || !["rename", "position"].includes(action)) return;
+
+    this.#closeContextMenu();
+    this.#closeFolderDialog();
+
+    const document = this.#root.ownerDocument;
+    const isRename = action === "rename";
+    const orderedFolders = getOrderedConfigurationFolders(this.#layout, game.i18n?.lang);
+    const currentPosition = Math.max(
+      1,
+      orderedFolders.findIndex((candidate) => candidate.id === folderId) + 1
+    );
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "many-tweaks-organizer-dialog-backdrop";
+    backdrop.dataset.folderDialogBackdrop = "true";
+
+    const dialog = document.createElement("section");
+    dialog.className = "many-tweaks-organizer-dialog";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "many-tweaks-organizer-dialog-title");
+
+    const heading = document.createElement("h3");
+    heading.id = "many-tweaks-organizer-dialog-title";
+    heading.textContent = isRename
+      ? localize("MANY_TWEAKS.ConfigurationOrganizer.FolderDialogRenameTitle", "Rename folder")
+      : localize("MANY_TWEAKS.ConfigurationOrganizer.FolderDialogPositionTitle", "Change folder position");
+
+    const form = document.createElement("form");
+    form.className = "many-tweaks-organizer-dialog-form";
+    form.dataset.folderDialogForm = "true";
+    form.dataset.folderId = folderId;
+    form.dataset.folderDialogAction = action;
+
+    const label = document.createElement("label");
+    label.htmlFor = "many-tweaks-organizer-dialog-input";
+    label.textContent = isRename
+      ? localize("MANY_TWEAKS.ConfigurationOrganizer.FolderDialogNameLabel", "Folder name")
+      : localize("MANY_TWEAKS.ConfigurationOrganizer.FolderPosition", "Position");
+
+    const input = document.createElement("input");
+    input.id = "many-tweaks-organizer-dialog-input";
+    input.dataset.folderDialogInput = "true";
+    input.name = isRename ? "folderName" : "folderPosition";
+    input.required = true;
+    input.autocomplete = "off";
+    if (isRename) {
+      input.type = "text";
+      input.maxLength = 48;
+      input.value = folder.name;
+    } else {
+      input.type = "number";
+      input.inputMode = "numeric";
+      input.min = "1";
+      input.max = String(this.#layout.folders.length);
+      input.step = "1";
+      input.value = String(currentPosition);
+    }
+
+    const footer = document.createElement("footer");
+    footer.className = "many-tweaks-organizer-dialog-actions";
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "many-tweaks-organizer-dialog-button";
+    cancel.dataset.folderDialogClose = "true";
+    cancel.textContent = localize("MANY_TWEAKS.ConfigurationOrganizer.FolderDialogCancel", "Cancel");
+
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.className = "many-tweaks-organizer-dialog-button is-primary";
+    save.textContent = localize("MANY_TWEAKS.ConfigurationOrganizer.FolderDialogSave", "Save");
+
+    footer.append(cancel, save);
+    form.append(label, input, footer);
+    dialog.append(heading, form);
+    backdrop.appendChild(dialog);
+    this.#root.appendChild(backdrop);
+    this.#folderDialog = backdrop;
+
+    input.focus();
+    input.select?.();
+  }
+
+  #closeFolderDialog() {
+    this.#folderDialog?.remove();
+    this.#folderDialog = null;
+  }
+
   #closeContextMenu() {
     this.#contextMenu?.remove();
     this.#contextMenu = null;
@@ -724,13 +873,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     const folder = this.#layout.folders.find((candidate) => candidate.id === folderId);
     if (!folder) return;
 
-    if (action === "rename") {
-      this.#selectedFolderId = folderId;
-      this.#editingFolderId = folderId;
-      await this.render({ force: true });
-      const input = this.#root?.querySelector?.("[data-folder-name]");
-      input?.focus();
-      input?.select();
+    if (action === "rename" || action === "position") {
+      this.#openFolderDialog(folderId, action);
       return;
     }
 
@@ -792,18 +936,6 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       return;
     }
 
-    const input = event.target?.closest?.("[data-folder-name]");
-    if (!input) return;
-    const folder = this.#layout.folders.find((candidate) => candidate.id === input.dataset.folderName);
-    const name = String(input.value ?? "").trim().slice(0, 48);
-    if (!folder || !name) {
-      this.#editingFolderId = null;
-      await this.render({ force: true });
-      return;
-    }
-    this.#layout = renameConfigurationFolder(this.#layout, folder.id, name);
-    this.#editingFolderId = null;
-    await this.#persist();
   };
 
   #handleDragStart = (event) => {
@@ -987,7 +1119,9 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #removeListeners() {
     if (!this.#root) return;
     this.#closeContextMenu();
+    this.#closeFolderDialog();
     this.#root.removeEventListener("click", this.#handleClick);
+    this.#root.removeEventListener("submit", this.#handleFolderDialogSubmit);
     this.#root.removeEventListener("change", this.#handleChange);
     this.#root.removeEventListener("contextmenu", this.#handleContextMenu);
     this.#root.removeEventListener("keydown", this.#handleKeyDown);
