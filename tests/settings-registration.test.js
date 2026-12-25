@@ -11,9 +11,14 @@ before(async () => {
   class ApplicationV2 {}
   const HandlebarsApplicationMixin = (Base) => class extends Base {};
 
+  class FontConfig {
+    static SETTING = "fonts";
+    static async loadFont() { return true; }
+  }
   globalThis.foundry = {
     applications: {
-      api: { ApplicationV2, HandlebarsApplicationMixin }
+      api: { ApplicationV2, HandlebarsApplicationMixin },
+      settings: { menus: { FontConfig } }
     }
   };
   registeredSettings = [];
@@ -42,8 +47,13 @@ before(async () => {
 });
 
 describe("Many Tweaks native module settings", () => {
-  it("does not register a custom settings window or menu", () => {
-    assert.deepEqual(registeredMenus, []);
+  it("registers Foundry native FontConfig as the GM-only Custom Fonts submenu", () => {
+    assert.deepEqual(registeredMenus.map(({ key }) => key), ["custom-fonts"]);
+    const menu = registeredMenus[0];
+    assert.equal(menu.moduleId, "many-tweaks");
+    assert.equal(menu.definition.type, globalThis.foundry.applications.settings.menus.FontConfig);
+    assert.equal(menu.definition.restricted, true);
+    assert.equal(menu.definition.icon, "fa-solid fa-font");
   });
 
   it("registers every feature activation as a native Boolean setting", () => {
