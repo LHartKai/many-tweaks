@@ -52,7 +52,7 @@
       "EmptyFolder": "Arraste módulos para cá",
       "NoModules": "Nenhum módulo instalado foi encontrado.",
       "DeleteFolder": "Excluir pasta",
-      "DragHint": "Arraste qualquer parte da linha de um módulo para uma pasta à esquerda. Na ordem manual, solte sobre outro módulo para inseri-lo naquela posição.",
+      "DragHint": "Arraste pastas para reordená-las. Clique com o botão direito em uma pasta para ver suas opções. Arraste módulos para uma pasta sem sair da pasta que está aberta.",
       "SaveFailed": "Não foi possível salvar a organização das pastas.",
       "SortMode": "Ordem",
       "SortManual": "Manual",
@@ -62,7 +62,12 @@
       "FolderOrderAlphabetical": "Alfabética",
       "FolderOrderManual": "Manual",
       "FolderPosition": "Posição",
-      "Folders": "Pastas"
+      "Folders": "Pastas",
+      "FolderModuleCount": "Módulos na pasta",
+      "FolderContextMenu": "Opções da pasta",
+      "FolderContextRename": "Editar nome",
+      "FolderContextClear": "Esvaziar pasta",
+      "FolderContextDelete": "Excluir pasta"
     }
   }
 }
