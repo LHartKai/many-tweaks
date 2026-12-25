@@ -52,7 +52,7 @@
       "EmptyFolder": "Drop modules here",
       "NoModules": "No installed modules were found.",
       "DeleteFolder": "Delete folder",
-      "DragHint": "Drag any part of a module row onto a folder on the left. In manual order, drop onto another module to insert it there.",
+      "DragHint": "Drag folders to reorder them. Right-click a folder for its options. Move modules between folders without leaving the folder currently open.",
       "SaveFailed": "Could not save the folder organization.",
       "SortMode": "Order",
       "SortManual": "Manual",
@@ -62,7 +62,12 @@
       "FolderOrderAlphabetical": "Alphabetical",
       "FolderOrderManual": "Manual",
       "FolderPosition": "Position",
-      "Folders": "Folders"
+      "Folders": "Folders",
+      "FolderModuleCount": "Modules in folder",
+      "FolderContextMenu": "Folder options",
+      "FolderContextRename": "Edit name",
+      "FolderContextClear": "Clear folder",
+      "FolderContextDelete": "Delete folder"
     }
   }
 }
