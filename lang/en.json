@@ -78,7 +78,17 @@
       "FolderDialogSave": "Save",
       "CollapseFolders": "Collapse folder area",
       "ExpandFolders": "Expand folder area",
-      "ComparisonPane": "Module transfer"
+      "ComparisonPane": "Module transfer",
+      "SearchFolders": "Search folders or modules...",
+      "NoFolderSearchResults": "No folders contain matching modules.",
+      "EditFolderName": "Edit folder name",
+      "ModuleDescriptionShow": "Show module description",
+      "ModuleDescriptionHide": "Hide module description",
+      "ModuleDescriptionEmpty": "No description was provided for this module.",
+      "FolderView": "Folder view",
+      "ModuleView": "Module view",
+      "ListView": "List view",
+      "GridView": "Grid view"
     }
   }
 }
