@@ -1,6 +1,5 @@
 const FILTER_BAR_CLASS = "many-tweaks-actor-type-filter-bar";
 const FILTER_BUTTON_CLASS = "filter-actor";
-const DEFAULT_TYPE_ICON = "fa-solid fa-user";
 const FALLBACK_TYPE_ICONS = [
   "fa-solid fa-user",
   "fa-solid fa-dragon",
@@ -270,7 +269,6 @@ function createTypeFilterButton(document, {
   button.className = [
     "inline-control",
     "icon",
-    "filter-actor",
     FILTER_BUTTON_CLASS,
     "many-tweaks-actor-type-filter-button",
     ...iconClasses
