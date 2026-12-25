@@ -717,7 +717,24 @@ describe("Batch Select — document moves", () => {
       user: { id: "user-1" }
     });
 
-    assert.deepEqual(result, { moved: 0, failed: 1, skipped: 0 });
+    assert.deepEqual(result, { moved: 0, failed: 2, skipped: 0 });
+    assert.equal(updateCount, 0);
+  });
+
+  it("counts every selected document as failed when a missing document aborts the move", async () => {
+    let updateCount = 0;
+    const document = {
+      id: "a1", folder: null, canUserModify: () => true,
+      async update() { updateCount += 1; }
+    };
+    const result = await moveBatchDocuments({
+      ids: ["a1", "missing"],
+      collection: { get: (id) => id === "a1" ? document : null },
+      folder: { id: "folder-1" },
+      user: { id: "user-1" }
+    });
+
+    assert.deepEqual(result, { moved: 0, failed: 2, skipped: 0 });
     assert.equal(updateCount, 0);
   });
 
@@ -1320,7 +1337,7 @@ describe("Batch Select — folder root and canvas drops", () => {
       clientY: 0
     });
 
-    assert.deepEqual(missing, { created: 0, failed: 1 });
+    assert.deepEqual(missing, { created: 0, failed: 2 });
     assert.deepEqual(denied, { created: 0, failed: 1 });
     assert.equal(createCalls, 0);
   });
@@ -1511,6 +1528,30 @@ describe("Batch Select — Actor sheet transfers", () => {
     assert.equal(calls[0].type, "Item");
     assert.equal(calls[0].data.length, 3);
     assert.ok(calls[0].data.every((item) => !("_id" in item) && !("folder" in item) && !("sort" in item)));
+  });
+
+  it("counts every selected Item as failed when a missing source Item aborts creation", async () => {
+    const { createBatchOwnedItems } = await import("../scripts/features/tweaks/batch-select.js");
+    let createCalls = 0;
+    const sourceItem = {
+      id: "item-1",
+      toObject: () => ({ _id: "item-1", name: "Item 1", type: "loot" })
+    };
+    const actor = {
+      documentName: "Actor",
+      canUserModify: () => true,
+      async createEmbeddedDocuments() { createCalls += 1; return []; }
+    };
+    const result = await createBatchOwnedItems({
+      ids: ["item-1", "missing-item"],
+      collection: { get: (id) => id === "item-1" ? sourceItem : null },
+      actor,
+      application: {},
+      user: { id: "gm" }
+    });
+
+    assert.deepEqual(result, { created: 0, failed: 2 });
+    assert.equal(createCalls, 0);
   });
 
   it("uses the ActorSheet V1 array-aware item creation helper when available", async () => {
