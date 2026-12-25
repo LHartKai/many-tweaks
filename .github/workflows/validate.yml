@@ -22,6 +22,8 @@ jobs:
           node-version: 22
       - name: Validate manifest, localizations, and JavaScript
         run: npm run validate
+      - name: Run Actor sheet image framing tests
+        run: node --test tests/actor-sheet-image-adjustment.test.js
       - name: Run feature and release version tests
         run: npm test
       - name: Verify Foundry release package
