@@ -1,9 +1,11 @@
 import { batchSelect } from "./tweaks/batch-select.js";
+import { actorSheetImageAdjustment } from "./tweaks/actor-sheet-image-adjustment.js";
 import { configurationOrganizer } from "./tweaks/configuration-organizer.js";
 import { betterThumbnailsDisplay } from "./core-css/better-thumbnails-display.js";
 
 export function registerFeatures(manager) {
   manager.register(batchSelect);
+  manager.register(actorSheetImageAdjustment);
   manager.register(betterThumbnailsDisplay);
   manager.register(configurationOrganizer);
 }

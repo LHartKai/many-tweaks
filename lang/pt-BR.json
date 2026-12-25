@@ -18,6 +18,23 @@
         "DeleteBatchPartial": "{{deleted}} item(ns) excluído(s); {{failed}} não puderam ser excluídos.",
         "DeleteBatchError": "Não foi possível concluir a exclusão em lote."
       },
+      "ActorSheetImageAdjustment": {
+        "Name": "Enquadramento de Imagem nas Fichas",
+        "Hint": "Use o ícone de recorte no cabeçalho da ficha do Ator para ajustar o zoom e a posição focal da imagem. O ajuste é independente do retrato da Sidebar.",
+        "HeaderButtonLabel": "Ajustar recorte da imagem",
+        "EditorTitle": "Ajustar Imagem da Ficha",
+        "EditorHint": "Ajuste como a imagem deste Ator aparece nas fichas. Esta é uma preferência visual pessoal e não modifica o arquivo original nem o enquadramento da Sidebar.",
+        "Zoom": "Zoom",
+        "HorizontalPosition": "Posição horizontal",
+        "VerticalPosition": "Posição vertical",
+        "ResetCrop": "Restaurar enquadramento original",
+        "Save": "Salvar enquadramento",
+        "SaveFailed": "Não foi possível salvar o enquadramento da imagem da ficha.",
+        "Settings": {
+          "Name": "Ajustes de imagem nas fichas",
+          "Hint": "Preferências pessoais de zoom e posição focal para imagens de Atores exibidas em fichas abertas."
+        }
+      },
       "BetterThumbnailsDisplay": {
         "Name": "Enquadramento de Retratos de Atores",
         "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar e em outras áreas de interface que reutilizam actor.img. A ficha e as imagens de tokens permanecem intactas.",

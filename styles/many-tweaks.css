@@ -2066,3 +2066,9 @@
   min-height: 4.8rem;
   box-sizing: border-box;
 }
+
+
+/* Right-click an Actor sheet portrait to open its independent framing editor. */
+img.many-tweaks-actor-sheet-image-adjustable {
+  cursor: context-menu;
+}
