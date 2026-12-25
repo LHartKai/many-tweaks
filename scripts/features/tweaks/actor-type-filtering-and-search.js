@@ -1,53 +1,29 @@
-import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
-
-const DIRECTORY_TAB_NAME = "actors";
-const CONTROL_CLASS = "many-tweaks-actor-directory-type-filters";
-const BUTTON_CLASS = "many-tweaks-actor-directory-type-button";
-const HIDDEN_CLASS = "many-tweaks-actor-directory-filtered-out";
-const ALL_TYPES_VALUE = "*";
-const FALLBACK_TYPE_ICON = "fa-solid fa-user-tag";
+const FILTER_BAR_CLASS = "many-tweaks-actor-type-filter-bar";
+const FILTER_BUTTON_CLASS = "filter-actor";
+const DEFAULT_TYPE_ICON = "fa-solid fa-user";
 
 function getActorDirectoryClass() {
   return globalThis.foundry?.applications?.sidebar?.tabs?.ActorDirectory ?? null;
 }
 
 function isActorDirectory(application, ActorDirectory) {
-  if (!application) return false;
-  if (typeof ActorDirectory === "function") {
-    try {
-      if (application instanceof ActorDirectory) return true;
-    } catch {
-      // Fall through to the stable directory identity checks.
-    }
+  if (typeof ActorDirectory !== "function" || !application) return false;
+  try {
+    return application instanceof ActorDirectory
+      && application.documentName === "Actor";
+  } catch {
+    return false;
   }
-
-  return application?.documentName === "Actor"
-    && (application?.tabName === DIRECTORY_TAB_NAME
-      || application?.constructor?.name === "ActorDirectory");
 }
 
-function getRoot(application, renderedElement = null) {
-  if (renderedElement?.nodeType === 1 || typeof renderedElement?.querySelectorAll === "function") {
-    return renderedElement;
-  }
-  if (renderedElement?.jquery) return renderedElement[0] ?? getApplicationElement(application);
-  if (renderedElement?.[0]?.querySelectorAll) return renderedElement[0];
-  return getApplicationElement(application);
+function getElement(element) {
+  if (element?.nodeType === 1 || typeof element?.querySelectorAll === "function") return element;
+  if (element?.jquery) return element[0] ?? null;
+  if (element?.[0]?.querySelectorAll) return element[0];
+  return null;
 }
 
-function getDirectoryPart(root) {
-  if (!root?.querySelector) return null;
-  if (root.matches?.('[data-application-part="directory"]')) return root;
-  return root.querySelector('[data-application-part="directory"]')
-    ?? root.querySelector(".directory")
-    ?? root;
-}
-
-function getActorCollection(application) {
-  return application?.collection ?? globalThis.game?.actors ?? null;
-}
-
-function collectionValues(collection) {
+function getCollectionValues(collection) {
   if (!collection) return [];
   if (Array.isArray(collection.contents)) return collection.contents;
   if (Array.isArray(collection)) return collection;
@@ -68,237 +44,290 @@ function collectionValues(collection) {
   return [];
 }
 
-function localizeActorType(type, typeLabels = globalThis.CONFIG?.Actor?.typeLabels ?? {}) {
-  const label = typeLabels?.[type] ?? type;
+function localizeActorType(type, labels = globalThis.CONFIG?.Actor?.typeLabels ?? {}) {
+  const label = labels?.[type] ?? type;
   const localized = globalThis.game?.i18n?.localize?.(label);
   return typeof localized === "string" && localized && localized !== label
     ? localized
     : String(label ?? type);
 }
 
-function getActorTypeIcon(type, typeIcons = globalThis.CONFIG?.Actor?.typeIcons ?? {}) {
-  const icon = typeIcons?.[type];
-  return typeof icon === "string" && icon.trim() ? icon.trim() : FALLBACK_TYPE_ICON;
+function getActorTypeIcon(type, icons = globalThis.CONFIG?.Actor?.typeIcons ?? {}) {
+  const icon = icons?.[type];
+  return typeof icon === "string" && icon.trim() ? icon.trim() : DEFAULT_TYPE_ICON;
 }
 
-export function getActorDirectoryTypeEntries(
-  actors,
-  typeLabels = globalThis.CONFIG?.Actor?.typeLabels ?? {},
-  typeIcons = globalThis.CONFIG?.Actor?.typeIcons ?? {}
+export function getActorTypeFilterOptions(
+  collection,
+  actorConfig = globalThis.CONFIG?.Actor ?? {}
 ) {
   const counts = new Map();
-  for (const actor of actors ?? []) {
-    if (typeof actor?.type !== "string" || !actor.type) continue;
+  for (const actor of getCollectionValues(collection)) {
+    if (!actor?.type) continue;
     counts.set(actor.type, (counts.get(actor.type) ?? 0) + 1);
   }
 
-  return [...counts.entries()]
-    .map(([type, count]) => ({
+  const configuredTypes = new Set([
+    ...Object.keys(actorConfig.typeLabels ?? {}),
+    ...Object.keys(actorConfig.typeIcons ?? {}),
+    ...counts.keys()
+  ]);
+
+  return [...configuredTypes]
+    .map((type) => ({
       type,
-      label: localizeActorType(type, typeLabels),
-      icon: getActorTypeIcon(type, typeIcons),
-      count
+      label: localizeActorType(type, actorConfig.typeLabels ?? {}),
+      icon: getActorTypeIcon(type, actorConfig.typeIcons ?? {}),
+      count: counts.get(type) ?? 0
     }))
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }));
 }
 
-function getRowDocumentId(row) {
-  const data = row?.dataset;
-  const values = [
-    data?.documentId,
-    data?.entryId,
-    data?.actorId,
-    data?.id,
-    row?.getAttribute?.("data-document-id"),
-    row?.getAttribute?.("data-entry-id"),
-    row?.getAttribute?.("data-actor-id"),
-    row?.getAttribute?.("data-id")
-  ];
-
-  const id = values.find((value) => typeof value === "string" && value.length > 0);
-  if (id) return id;
-
-  const uuid = data?.uuid ?? row?.getAttribute?.("data-uuid");
-  if (typeof uuid === "string" && uuid.startsWith("Actor.")) return uuid.slice("Actor.".length);
-  return null;
+function getDirectoryRows(html) {
+  const root = getElement(html);
+  if (!root?.querySelectorAll) return [];
+  const rows = [...root.querySelectorAll(".directory-item")];
+  if (root.matches?.(".directory-item")) rows.unshift(root);
+  return [...new Set(rows)];
 }
 
-function getDirectoryActorRows(root) {
-  const rows = [...(root?.querySelectorAll?.(".directory-item") ?? [])];
-  if (root?.matches?.(".directory-item")) rows.unshift(root);
-  return [...new Set(rows)].filter((row) => getRowDocumentId(row) || row?.dataset?.type);
+function getActorIdFromRow(element) {
+  const data = element?.dataset ?? {};
+  return data.documentId
+    || data.actorId
+    || data.entryId
+    || data.id
+    || element?.getAttribute?.("data-document-id")
+    || element?.getAttribute?.("data-actor-id")
+    || element?.getAttribute?.("data-entry-id")
+    || null;
 }
 
-function getFolderElements(root) {
-  return [...(root?.querySelectorAll?.(".folder[data-folder-id], li.folder, .folder") ?? [])]
-    .filter((folder) => folder?.querySelectorAll);
+function isFolderRow(element) {
+  return Boolean(element?.classList?.contains("folder"));
 }
 
-function setFilteredOut(element, filteredOut) {
-  element?.classList?.toggle(HIDDEN_CLASS, filteredOut);
+function getFolderIdFromRow(element) {
+  return element?.dataset?.folderId
+    || element?.getAttribute?.("data-folder-id")
+    || null;
 }
 
-export function applyActorDirectoryTypeFilter(root, collection, selectedType = ALL_TYPES_VALUE) {
-  if (!root?.querySelectorAll) return { visible: 0, total: 0 };
+function resolveFolder(folder) {
+  if (typeof folder === "string") return globalThis.game?.folders?.get?.(folder) ?? null;
+  return folder && typeof folder === "object" ? folder : null;
+}
 
-  const actorsById = new Map(collectionValues(collection)
-    .filter((actor) => actor?.id)
-    .map((actor) => [actor.id, actor]));
-  const filtering = selectedType !== ALL_TYPES_VALUE;
-  const rows = getDirectoryActorRows(root);
-  let visible = 0;
+function addMatchingFolderAndAncestors(folder, folderIds, autoExpandIds) {
+  folder = resolveFolder(folder);
+  if (!folder) return;
 
-  for (const row of rows) {
-    const actor = actorsById.get(getRowDocumentId(row));
-    const rowType = actor?.type ?? row?.dataset?.type ?? row?.getAttribute?.("data-type") ?? null;
-    const matches = Boolean(rowType && (!filtering || rowType === selectedType));
-    setFilteredOut(row, filtering && !matches);
-    if (matches) visible += 1;
+  const folderId = folder.id ?? folder._id;
+  if (!folderId) return;
+
+  const visited = folderIds.has(folderId);
+  folderIds.add(folderId);
+  autoExpandIds.add(folderId);
+
+  if (!visited && folder.folder) {
+    addMatchingFolderAndAncestors(folder.folder, folderIds, autoExpandIds);
+  }
+}
+
+function isFolderExpandedByUser(element) {
+  const uuid = element?.dataset?.uuid;
+  const expanded = globalThis.game?.folders?._expanded;
+  if (!uuid || !expanded) return false;
+  return Object.prototype.hasOwnProperty.call(expanded, uuid) || uuid in expanded;
+}
+
+function setFolderExpanded(element, expanded) {
+  element?.classList?.toggle("expanded", expanded);
+}
+
+export function applyActorTypeFiltersToDirectory(html, collection, selectedTypes) {
+  const root = getElement(html);
+  if (!root?.querySelectorAll || !(selectedTypes instanceof Set) || selectedTypes.size === 0) {
+    return { filtered: false, visibleActors: 0, totalActors: 0 };
   }
 
-  // Hide folders only when no Actor entry inside them matches the active type.
-  // Foundry's native search remains responsible for text matching.
-  const folders = getFolderElements(root);
-  for (const folder of folders) {
-    if (!filtering) {
-      setFilteredOut(folder, false);
+  const actorsById = new Map(getCollectionValues(collection)
+    .filter((actor) => actor?.id)
+    .map((actor) => [actor.id, actor]));
+  const folderIds = new Set();
+  const autoExpandIds = new Set();
+  const rows = getDirectoryRows(root);
+  let visibleActors = 0;
+  let totalActors = 0;
+
+  // The native DocumentDirectory search runs before this method. Preserve its
+  // hidden entries and apply the selected Actor types only to its remaining results.
+  for (const element of rows) {
+    if (element.hidden || isFolderRow(element)) continue;
+
+    const actorId = getActorIdFromRow(element);
+    if (!actorId) continue;
+
+    const actor = actorsById.get(actorId);
+    if (!actor) continue;
+    totalActors += 1;
+
+    if (!selectedTypes.has(actor.type)) {
+      element.style.display = "none";
       continue;
     }
 
-    const hasVisibleActor = getDirectoryActorRows(folder).some((row) =>
-      !row.classList?.contains(HIDDEN_CLASS)
-    );
-    setFilteredOut(folder, !hasVisibleActor);
+    visibleActors += 1;
+    addMatchingFolderAndAncestors(actor.folder, folderIds, autoExpandIds);
   }
 
-  return { visible, total: rows.length };
+  // Retain folders containing matching entries, hide empty branches, and
+  // expand matching paths while the filter is active.
+  for (const element of rows) {
+    if (element.hidden || !isFolderRow(element)) continue;
+
+    const folderId = getFolderIdFromRow(element);
+    const matches = Boolean(folderId && folderIds.has(folderId));
+    if (!matches) element.style.display = "none";
+
+    if (autoExpandIds.has(folderId)) {
+      if (matches) setFolderExpanded(element, true);
+    } else {
+      setFolderExpanded(element, isFolderExpandedByUser(element));
+    }
+  }
+
+  return { filtered: true, visibleActors, totalActors };
 }
 
-function createTypeButton(document, type, label, icon, count) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = BUTTON_CLASS;
-  button.dataset.actorType = type;
-  const tooltip = label + " (" + count + ")";
-  button.setAttribute("aria-label", tooltip);
-  button.setAttribute("aria-pressed", "false");
-  button.setAttribute("title", tooltip);
-  button.setAttribute("data-tooltip", tooltip);
-
-  const iconElement = document.createElement("i");
-  iconElement.className = icon;
-  iconElement.setAttribute("aria-hidden", "true");
-  button.append(iconElement);
-  return button;
-}
-
-function updateActiveTypeButton(toolbar, selectedType) {
-  for (const button of toolbar?.querySelectorAll?.("[data-actor-type]") ?? []) {
-    const active = button.dataset.actorType === selectedType;
+function updateFilterButtonStates(toolbar, selectedTypes) {
+  for (const button of toolbar?.querySelectorAll?.("." + FILTER_BUTTON_CLASS) ?? []) {
+    const active = selectedTypes.has(button.dataset.tab);
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   }
 }
 
-function buildTypeFilterBar(root, state, entries, totalActors) {
+function createFilterToolbar(application, root, selectedTypes) {
   const document = root?.ownerDocument ?? globalThis.document;
   if (!document?.createElement) return null;
 
-  const toolbar = document.createElement("nav");
-  toolbar.className = CONTROL_CLASS;
-  toolbar.setAttribute("aria-label", localize(
-    "MANY_TWEAKS.Features.ActorTypeFilteringAndSearch.TypeFilterLabel",
-    "Filter Actors by type"
-  ));
+  const header = root.querySelector?.(".directory-header");
+  if (!header) return null;
 
-  const allLabel = localize(
-    "MANY_TWEAKS.Features.ActorTypeFilteringAndSearch.AllTypes",
-    "All Actors"
+  const toolbar = document.createElement("div");
+  toolbar.className = "action-buttons flexrow " + FILTER_BAR_CLASS;
+
+  const nav = document.createElement("nav");
+  nav.className = "tabs actor-type-filter-links";
+  nav.setAttribute("aria-label", globalThis.game?.i18n?.localize?.(
+    "MANY_TWEAKS.Features.ActorTypeFilteringAndSearch.TypeFilterLabel"
+  ) ?? "Filter Actors by type");
+
+  const options = getActorTypeFilterOptions(
+    application.collection ?? globalThis.game?.actors
   );
-  toolbar.append(createTypeButton(
-    document,
-    ALL_TYPES_VALUE,
-    allLabel,
-    "fa-solid fa-filter-circle-xmark",
-    totalActors
-  ));
 
-  for (const entry of entries) {
-    toolbar.append(createTypeButton(
-      document,
-      entry.type,
-      entry.label,
-      entry.icon,
-      entry.count
-    ));
+  for (const option of options) {
+    const tooltip = option.label + " (" + option.count + ")";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "inline-control icon " + FILTER_BUTTON_CLASS + " " + option.icon;
+    button.dataset.tab = option.type;
+    button.dataset.actorType = option.type;
+    button.setAttribute("data-tooltip", tooltip);
+    button.setAttribute("title", tooltip);
+    button.setAttribute("aria-label", tooltip);
+    button.setAttribute("aria-pressed", String(selectedTypes.has(option.type)));
+    if (selectedTypes.has(option.type)) button.classList.add("active");
+    nav.append(button);
   }
 
-  updateActiveTypeButton(toolbar, state.type);
+  toolbar.append(nav);
+  toolbar.addEventListener("click", (event) => {
+    const button = event.target?.closest?.("." + FILTER_BUTTON_CLASS);
+    if (!button || !nav.contains(button)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const type = button.dataset.tab;
+    if (!type) return;
+
+    if (selectedTypes.has(type)) selectedTypes.delete(type);
+    else selectedTypes.add(type);
+
+    updateFilterButtonStates(toolbar, selectedTypes);
+    dispatchNativeActorSearch(application, root);
+  });
+
   return toolbar;
 }
 
-function getNativeSearchRow(root) {
-  const search = root?.querySelector?.(
-    '.directory-header input[type="search"], .directory-header input[name="search"], ' +
-    '.directory-search input[type="search"], input.directory-search, input[type="search"]'
+function dispatchNativeActorSearch(application, root) {
+  const searchInput = root?.querySelector?.(
+    '.directory-header input[name="search"], input[name="search"]'
   );
-  if (!search) return null;
+  if (searchInput?.dispatchEvent) {
+    const EventClass = searchInput.ownerDocument?.defaultView?.Event ?? globalThis.Event;
+    if (typeof EventClass === "function") {
+      searchInput.dispatchEvent(new EventClass("input", { bubbles: true }));
+      return true;
+    }
+  }
 
-  return search.closest?.(".directory-header, .directory-search, form")
-    ?? search.parentElement
-    ?? null;
+  if (typeof application?._onSearchFilter === "function") {
+    const EventClass = root?.ownerDocument?.defaultView?.Event ?? globalThis.Event;
+    const event = typeof EventClass === "function" ? new EventClass("input") : {};
+    const query = searchInput?.value ?? "";
+    const escapedQuery = query.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+    const regex = query ? new RegExp(escapedQuery, "i") : /.*/;
+    application._onSearchFilter(event, query, regex, root);
+    return true;
+  }
+
+  return false;
 }
 
-function removeControls(root) {
-  root?.querySelectorAll?.("." + CONTROL_CLASS).forEach((control) => control.remove());
+function removeToolbar(root) {
+  root?.querySelectorAll?.("." + FILTER_BAR_CLASS).forEach((toolbar) => toolbar.remove());
 }
 
-function clearFilteredClasses(root) {
+function clearTypeFilterStyles(root) {
   if (!root?.querySelectorAll) return;
-  for (const element of root.querySelectorAll("." + HIDDEN_CLASS)) {
-    setFilteredOut(element, false);
+  for (const row of getDirectoryRows(root)) {
+    if (row.style?.display === "none") row.style.removeProperty?.("display");
   }
-  if (root.matches?.("." + HIDDEN_CLASS)) setFilteredOut(root, false);
 }
 
-function renderDirectoryTypeFilters(application, state, providedRoot = null) {
-  const root = providedRoot ?? getRoot(application);
-  const directoryPart = getDirectoryPart(root);
-  if (!root || !directoryPart) return false;
+function installActorDirectorySearchWrapper(ActorDirectory, states, isActive) {
+  const prototype = ActorDirectory?.prototype;
+  const original = prototype?._onSearchFilter;
+  if (typeof original !== "function") return null;
 
-  removeControls(root);
-  const actors = collectionValues(getActorCollection(application));
-  const entries = getActorDirectoryTypeEntries(actors);
-  if (state.type !== ALL_TYPES_VALUE && !entries.some((entry) => entry.type === state.type)) {
-    state.type = ALL_TYPES_VALUE;
-  }
+  const hadOwnMethod = Object.prototype.hasOwnProperty.call(prototype, "_onSearchFilter");
+  const wrapper = function (...args) {
+    const result = original.apply(this, args);
+    if (!isActive()) return result;
 
-  const toolbar = buildTypeFilterBar(root, state, entries, actors.length);
-  if (!toolbar) return false;
+    const state = states.get(this);
+    if (!state?.selectedTypes?.size) return result;
 
-  // Match the Compendium Directory layout: preserve Foundry's native search
-  // and place the icon filter row immediately beneath its toolbar.
-  const searchRow = getNativeSearchRow(root);
-  const list = directoryPart.querySelector(".directory-list, [data-directory-list]");
-  if (searchRow?.parentElement) {
-    searchRow.insertAdjacentElement("afterend", toolbar);
-  } else if (list?.parentElement) {
-    list.parentElement.insertBefore(toolbar, list);
-  } else {
-    directoryPart.insertBefore(toolbar, directoryPart.firstChild);
-  }
+    applyActorTypeFiltersToDirectory(
+      args[3],
+      this.collection ?? globalThis.game?.actors,
+      state.selectedTypes
+    );
+    return result;
+  };
 
-  toolbar.addEventListener("click", (event) => {
-    const button = event.target?.closest?.("[data-actor-type]");
-    if (!button || !toolbar.contains(button)) return;
+  prototype._onSearchFilter = wrapper;
 
-    state.type = button.dataset.actorType ?? ALL_TYPES_VALUE;
-    updateActiveTypeButton(toolbar, state.type);
-    applyActorDirectoryTypeFilter(directoryPart, getActorCollection(application), state.type);
-  });
-
-  applyActorDirectoryTypeFilter(directoryPart, getActorCollection(application), state.type);
-  return true;
+  return () => {
+    if (prototype._onSearchFilter !== wrapper) return;
+    if (hadOwnMethod) prototype._onSearchFilter = original;
+    else delete prototype._onSearchFilter;
+  };
 }
 
 export const actorTypeFilteringAndSearch = Object.freeze({
@@ -312,71 +341,97 @@ export const actorTypeFilteringAndSearch = Object.freeze({
 
   enable({ logger } = {}) {
     const ActorDirectory = getActorDirectoryClass();
+    if (typeof ActorDirectory !== "function") {
+      logger?.warn?.("Actor Type Filtering and Search could not find Foundry's ActorDirectory class.");
+      return () => {};
+    }
+
+    let active = true;
     const states = new Map();
     const hookIds = [];
 
     const getState = (application) => {
-      if (!states.has(application)) states.set(application, { type: ALL_TYPES_VALUE, root: null });
-      return states.get(application);
+      let state = states.get(application);
+      if (!state) {
+        state = { selectedTypes: new Set(), root: null };
+        states.set(application, state);
+      }
+      return state;
     };
 
-    const onRenderDirectory = (application, element) => {
+    const onRenderActorDirectory = (application, element) => {
       if (!isActorDirectory(application, ActorDirectory)) return;
 
-      const root = getRoot(application, element);
+      const root = getElement(element) ?? getElement(application.element);
+      if (!root) return;
+
       const state = getState(application);
-      if (state.root && state.root !== root) {
-        removeControls(state.root);
-        clearFilteredClasses(state.root);
-      }
-
-      if (!renderDirectoryTypeFilters(application, state, root)) {
-        logger?.warn?.("Actor Type Filtering and Search could not find the Actor directory content.");
-      }
       state.root = root;
-    };
+      removeToolbar(root);
 
-    const refreshDirectories = () => {
-      for (const [application, state] of states) {
-        if (application?.rendered === false) continue;
-        renderDirectoryTypeFilters(application, state, state.root ?? getRoot(application));
+      const toolbar = createFilterToolbar(application, root, state.selectedTypes);
+      if (!toolbar) {
+        logger?.warn?.("Actor Type Filtering and Search could not find the native Actor directory header.");
+        return;
+      }
+
+      root.querySelector(".directory-header").append(toolbar);
+      if (state.selectedTypes.size) {
+        dispatchNativeActorSearch(application, root);
       }
     };
 
-    const onActorCollectionChange = () => refreshDirectories();
+    const refreshToolbar = () => {
+      for (const [application, state] of states) {
+        if (application?.rendered === false || !state.root?.isConnected) continue;
+        removeToolbar(state.root);
+        const toolbar = createFilterToolbar(application, state.root, state.selectedTypes);
+        if (toolbar) state.root.querySelector(".directory-header")?.append(toolbar);
+      }
+    };
 
-    // The class-specific V2 hook is the primary integration. The generic hook
-    // is retained for systems which wrap or subclass ActorDirectory.
-    hookIds.push([
-      "renderActorDirectory",
-      globalThis.Hooks?.on?.("renderActorDirectory", onRenderDirectory)
-    ]);
-    hookIds.push([
-      "renderApplicationV2",
-      globalThis.Hooks?.on?.("renderApplicationV2", onRenderDirectory)
-    ]);
-    for (const hookName of ["createActor", "updateActor", "deleteActor"]) {
-      hookIds.push([hookName, globalThis.Hooks?.on?.(hookName, onActorCollectionChange)]);
+    const wrapperCleanup = installActorDirectorySearchWrapper(
+      ActorDirectory,
+      states,
+      () => active
+    );
+    if (!wrapperCleanup) {
+      active = false;
+      logger?.warn?.("Actor Type Filtering and Search could not wrap ActorDirectory._onSearchFilter.");
+      return () => {};
     }
 
-    for (const application of getOpenApplications()) {
+    hookIds.push([
+      "renderActorDirectory",
+      globalThis.Hooks?.on?.("renderActorDirectory", onRenderActorDirectory)
+    ]);
+
+    for (const hookName of ["createActor", "updateActor", "deleteActor"]) {
+      hookIds.push([hookName, globalThis.Hooks?.on?.(hookName, refreshToolbar)]);
+    }
+
+    for (const application of globalThis.foundry?.applications?.api?.ApplicationV2?.instances?.() ?? []) {
       if (!isActorDirectory(application, ActorDirectory)) continue;
-      onRenderDirectory(application, getApplicationElement(application));
+      onRenderActorDirectory(application, application.element);
     }
 
     return () => {
+      active = false;
       for (const [hookName, hookId] of hookIds) {
         if (hookId !== undefined && hookId !== null) globalThis.Hooks?.off?.(hookName, hookId);
       }
+
       for (const [application, state] of states) {
-        const root = state.root ?? getRoot(application);
-        removeControls(root);
-        clearFilteredClasses(root);
+        state.selectedTypes.clear();
+        clearTypeFilterStyles(state.root);
+        removeToolbar(state.root);
+        dispatchNativeActorSearch(application, state.root);
       }
       states.clear();
+      wrapperCleanup();
     };
   }
 });
 
-export const ACTOR_DIRECTORY_ALL_TYPES = ALL_TYPES_VALUE;
-export const ACTOR_DIRECTORY_FILTERED_CLASS = HIDDEN_CLASS;
+export const ACTOR_TYPE_FILTER_BAR_CLASS = FILTER_BAR_CLASS;
+export const ACTOR_TYPE_FILTER_BUTTON_CLASS = FILTER_BUTTON_CLASS;
