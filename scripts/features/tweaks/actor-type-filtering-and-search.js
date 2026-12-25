@@ -151,13 +151,14 @@ export function applyActorDirectoryFilters(root, collection, state = {}) {
     .filter((actor) => actor?.id)
     .map((actor) => [actor.id, actor]));
   const typeLabels = globalThis.CONFIG?.Actor?.typeLabels ?? {};
-  const filtering = state.type !== ALL_TYPES_VALUE || Boolean(normalizeActorSearchQuery(state.query));
+  const selectedType = state.type ?? ALL_TYPES_VALUE;
+  const filtering = selectedType !== ALL_TYPES_VALUE || Boolean(normalizeActorSearchQuery(state.query));
   const rows = getDirectoryActorRows(root);
   let visible = 0;
 
   for (const row of rows) {
     const actor = actorsById.get(getRowDocumentId(row));
-    const matches = Boolean(actor && matchesActorDirectoryFilter(actor, state, typeLabels));
+    const matches = Boolean(actor && matchesActorDirectoryFilter(actor, { ...state, type: selectedType }, typeLabels));
     setFilteredOut(row, filtering && !matches);
     if (matches) visible += 1;
   }
@@ -263,8 +264,8 @@ function removeControls(root) {
   root?.querySelectorAll?.("." + CONTROL_CLASS).forEach((control) => control.remove());
 }
 
-function renderDirectoryControls(application, state) {
-  const root = getRoot(application);
+function renderDirectoryControls(application, state, providedRoot = null) {
+  const root = providedRoot ?? getRoot(application);
   const directoryPart = getDirectoryPart(root);
   if (!root || !directoryPart) return false;
 
@@ -275,7 +276,10 @@ function renderDirectoryControls(application, state) {
     .map((actor) => [actor.id, actor]));
   const visibleActors = rows.map((row) => actorsById.get(getRowDocumentId(row))).filter(Boolean);
   const types = getActorDirectoryTypeEntries(visibleActors);
-  const bar = buildControlBar(application, state, types, visibleActors.length);
+  if (state.type !== ALL_TYPES_VALUE && !types.some((entry) => entry.type === state.type)) {
+    state.type = ALL_TYPES_VALUE;
+  }
+  const bar = buildControlBar({ ...application, element: root }, state, types, visibleActors.length);
   if (!bar) return false;
 
   const list = directoryPart.querySelector(".directory-list, [data-directory-list]");
@@ -333,7 +337,11 @@ export const actorTypeFilteringAndSearch = Object.freeze({
       if (!isActorDirectory(application, ActorDirectory)) return;
       const root = getRoot(application, element);
       const state = getState(application);
-      if (!renderDirectoryControls(application, state)) {
+      if (state.root && state.root !== root) {
+        removeControls(state.root);
+        clearFilteredClasses(state.root);
+      }
+      if (!renderDirectoryControls(application, state, root)) {
         logger?.warn?.("Actor Type Filtering and Search could not find the Actor directory content.");
       }
       state.root = root;
@@ -342,7 +350,7 @@ export const actorTypeFilteringAndSearch = Object.freeze({
     const refreshDirectories = () => {
       for (const [application, state] of states) {
         if (application?.rendered === false) continue;
-        renderDirectoryControls(application, state);
+        renderDirectoryControls(application, state, state.root ?? getRoot(application));
       }
     };
 
