@@ -1432,3 +1432,221 @@
   outline-offset: -3px;
   background: color-mix(in srgb, var(--color-level-success, #4b9b68) 7%, transparent);
 }
+
+
+/* Configuration Organizer — consolidated pane header and clearer surfaces. */
+.many-tweaks-configuration-organizer-content {
+  gap: 0.65rem;
+}
+.many-tweaks-configuration-organizer-hint {
+  flex: 0 0 auto;
+  padding: 0.12rem 0.1rem;
+  color: color-mix(in srgb, var(--color-text-primary) 74%, var(--color-text-secondary));
+  font-size: var(--font-size-11);
+}
+.many-tweaks-configuration-organizer-hint > i {
+  color: var(--color-level-info, #5b9bd5);
+}
+.many-tweaks-configuration-organizer-create {
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 28%, var(--color-border-light-primary));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-text-primary) 4.5%, var(--background));
+}
+.many-tweaks-configuration-organizer-create input {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 42%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+}
+.many-tweaks-organizer-browser {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 38%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 4.5%, var(--background));
+}
+.many-tweaks-organizer-sidebar {
+  background: color-mix(in srgb, var(--color-text-primary) 6%, var(--background));
+}
+.many-tweaks-organizer-sidebar-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  min-height: 0;
+  padding: 0.55rem 0.6rem;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+}
+.many-tweaks-organizer-sidebar-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.many-tweaks-organizer-sidebar-heading > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.many-tweaks-organizer-sidebar-heading > span {
+  flex: 0 0 auto;
+  min-width: 1.25rem;
+  margin: 0 0 0 auto;
+  text-align: center;
+}
+.many-tweaks-organizer-sidebar-header .many-tweaks-configuration-organizer-folder-order {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-content: stretch;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+.many-tweaks-organizer-sidebar-header .many-tweaks-configuration-organizer-folder-order > span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.many-tweaks-organizer-sidebar-header .many-tweaks-configuration-organizer-folder-order > select {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0.08rem 1.35rem 0.08rem 0.4rem;
+  border-color: color-mix(in srgb, var(--color-text-secondary) 36%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+  font-size: var(--font-size-11);
+}
+.many-tweaks-organizer-folder-list {
+  background: color-mix(in srgb, var(--color-text-primary) 1.5%, transparent);
+}
+.many-tweaks-organizer-folder-entry {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 17%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 3.5%, transparent);
+}
+.many-tweaks-organizer-folder-entry:hover {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 46%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 9%, var(--background));
+}
+.many-tweaks-organizer-folder-entry.is-selected {
+  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 58%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 17%, var(--background));
+  box-shadow: inset 3px 0 0 var(--color-level-info, #4c91d2);
+}
+.many-tweaks-organizer-detail {
+  background: color-mix(in srgb, var(--color-text-primary) 2%, var(--background));
+}
+.many-tweaks-organizer-detail-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0;
+  min-height: 3.15rem;
+  padding: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-secondary) 40%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+}
+.many-tweaks-organizer-detail-header.is-split-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 4.8rem;
+}
+.many-tweaks-organizer-detail-pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.5rem 0.65rem;
+  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+}
+.many-tweaks-organizer-detail-pane-comparison {
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-secondary) 52%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+.many-tweaks-organizer-detail-header.is-split-view .many-tweaks-organizer-detail-pane {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.38rem;
+}
+.many-tweaks-organizer-detail-pane.is-folder-pane-drop-target {
+  outline: 2px dashed var(--color-level-success, #4b9b68);
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 12%, var(--background));
+}
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-detail-title {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-detail-title > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  font-weight: 700;
+}
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-detail-controls {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 0.45rem;
+}
+.many-tweaks-organizer-detail-header.is-split-view .many-tweaks-organizer-detail-controls {
+  width: 100%;
+}
+.many-tweaks-organizer-detail-pane-comparison[draggable="true"] {
+  cursor: grab;
+}
+.many-tweaks-organizer-detail-pane-comparison[draggable="true"]:active,
+.many-tweaks-organizer-detail-pane-comparison.is-folder-dragging {
+  cursor: grabbing;
+  opacity: 0.55;
+}
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-position,
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-sort {
+  gap: 0.25rem;
+}
+.many-tweaks-organizer-module-panels {
+  background: color-mix(in srgb, var(--color-text-primary) 2.5%, var(--background));
+}
+.many-tweaks-organizer-module-panel {
+  background: color-mix(in srgb, var(--color-text-primary) 1.5%, var(--background));
+}
+.many-tweaks-organizer-module-list {
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 32%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module:nth-child(even) {
+  background: color-mix(in srgb, var(--color-text-primary) 10%, var(--background));
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module:hover {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 58%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 14%, var(--background));
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module.is-insertion-target,
+.many-tweaks-organizer-module-list.is-drop-target {
+  border-color: var(--color-level-success, #4b9b68);
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 14%, var(--background));
+}
+@media (max-width: 720px) {
+  .many-tweaks-organizer-sidebar-header .many-tweaks-configuration-organizer-folder-order {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+  .many-tweaks-organizer-detail-header.is-split-view {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .many-tweaks-organizer-detail-pane {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
