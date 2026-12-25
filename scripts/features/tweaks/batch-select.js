@@ -293,7 +293,7 @@ export async function moveBatchDocuments({ ids, collection, folder = null, user 
   // Do not perform a partial move if any selected document is missing or
   // cannot be updated by the current user.
   if (missing > 0 || denied > 0) {
-    return { moved: 0, failed: missing + denied, skipped: 0 };
+    return { moved: 0, failed: uniqueIds.length, skipped: 0 };
   }
 
   const pending = validDocuments.filter((document) =>
@@ -846,7 +846,7 @@ export async function createBatchOwnedItems({ ids, collection, actor, applicatio
   const missing = sourceItems.filter((item) => !item).length;
   const validItems = sourceItems.filter(Boolean);
 
-  if (missing > 0) return { created: 0, failed: missing };
+  if (missing > 0) return { created: 0, failed: uniqueIds.length };
 
   const itemData = validItems.map((item) => {
     const data = item.toObject();
@@ -988,7 +988,7 @@ export async function createBatchActorTokens({
 
   // Avoid placing only a subset of the selected actors.
   if (missing > 0 || denied > 0) {
-    return { created: 0, failed: missing + denied };
+    return { created: 0, failed: uniqueIds.length };
   }
 
   const origin = canvasInstance.canvasCoordinatesFromClient({ x: clientX, y: clientY });
