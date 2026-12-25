@@ -41,14 +41,8 @@
       },
       "ActorTypeFilteringAndSearch": {
         "Name": "Filtragem e Pesquisa por Tipo de Ator",
-        "Hint": "Adiciona botões de filtro com ícones, nomes e contagens, diferenciados por cores. A barra de pesquisa nativa do Foundry continua funcionando junto com os filtros por tipo.",
-        "TypeFilterLabel": "Filtrar Atores por tipo",
-        "FilterByType": "FILTRAR POR TIPO",
-        "AllActors": "Todos os Atores",
-        "AllTypesSelected": "Todos os tipos",
-        "OneTypeSelected": "1 tipo selecionado",
-        "TypesSelected": "tipos selecionados",
-        "AllTypes": "Todos"
+        "Hint": "Adiciona uma faixa compacta de filtros por ícone no estilo nativo do Foundry para os tipos de Ator definidos pelo sistema de jogo ativo. Cada tipo usa seu ícone configurado e uma tooltip localizada; a pesquisa nativa do Foundry continua funcionando junto com os filtros.",
+        "TypeFilterLabel": "Filtrar Atores por tipo"
       },
       "BetterThumbnailsDisplay": {
         "Name": "Enquadramento de Retratos de Atores",
