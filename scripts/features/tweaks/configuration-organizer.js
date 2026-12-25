@@ -451,7 +451,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     return {
       ...context,
       title: localize("MANY_TWEAKS.ConfigurationOrganizer.Title", "Configuration Organizer"),
-      description: localize("MANY_TWEAKS.ConfigurationOrganizer.Description", "Create shared folders for installed modules across Game Settings, Controls Configuration, and Module Management."),
+      description: localize("MANY_TWEAKS.ConfigurationOrganizer.Description", "Create shared folders for installed modules in Game Settings and Controls Configuration."),
       folderNamePlaceholder: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderNamePlaceholder", "Folder name"),
       createFolderLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.CreateFolder", "Create folder"),
       unorganizedLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.Unorganized", "Unorganized modules"),
