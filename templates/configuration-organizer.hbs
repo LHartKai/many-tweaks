@@ -233,7 +233,7 @@
                 class="many-tweaks-organizer-module-panel is-comparison-panel"
                 data-comparison-folder-id="{{comparisonFolderId}}"
               >
-                <header class="many-tweaks-organizer-module-panel-header" data-folder-pane-drop="comparison">
+                <header class="many-tweaks-organizer-module-panel-header" data-folder-pane-drop="comparison" {{#unless isComparisonUnorganized}}data-folder-order-id="{{comparisonFolder.id}}" draggable="true"{{/unless}}>
                   {{#if isComparisonUnorganized}}
                     <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
                     {{#if isSidebarCollapsed}}
