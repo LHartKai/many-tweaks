@@ -216,28 +216,34 @@ describe("Actor Type Filtering and Search — type buttons", () => {
     assert.notEqual(options[2].icon, options[1].icon);
   });
 
-  it("maps Portuguese Actor type names to meaningful icons", () => {
+  it("maps Portuguese system Actor types to meaningful icons even when their defaults are generic", () => {
     const actors = [
       { id: "actor-1", type: "npc" },
       { id: "actor-2", type: "personagem" },
-      { id: "actor-3", type: "animal" },
-      { id: "actor-4", type: "veiculo" }
+      { id: "actor-3", type: "investigacao" },
+      { id: "actor-4", type: "cena-acao" }
     ];
+    const genericIcon = "fa-solid fa-user";
     const options = getActorTypeFilterOptions(actors, {
       typeLabels: {
-        npc: "Personagem não jogador",
+        npc: "NPC",
         personagem: "Personagem",
-        animal: "Animal",
-        veiculo: "Veículo"
+        investigacao: "Investigação",
+        "cena-acao": "Cena de ação"
       },
-      typeIcons: {}
+      typeIcons: {
+        npc: genericIcon,
+        personagem: genericIcon,
+        investigacao: genericIcon,
+        "cena-acao": genericIcon
+      }
     });
     const icons = Object.fromEntries(options.map((option) => [option.type, option.icon]));
 
     assert.equal(icons.npc, "fa-solid fa-user-secret");
     assert.equal(icons.personagem, "fa-solid fa-user");
-    assert.equal(icons.animal, "fa-solid fa-paw");
-    assert.equal(icons.veiculo, "fa-solid fa-car");
+    assert.equal(icons.investigacao, "fa-solid fa-magnifying-glass");
+    assert.equal(icons["cena-acao"], "fa-solid fa-film");
     assert.equal(new Set(Object.values(icons)).size, 4);
   });
 
