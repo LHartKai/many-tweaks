@@ -24,22 +24,25 @@
       </button>
     </div>
 
-    <p class="many-tweaks-configuration-organizer-hint">
-      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-      {{dragHint}}
-    </p>
+    <div class="many-tweaks-configuration-organizer-toolbar">
+      <p class="many-tweaks-configuration-organizer-hint">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        {{dragHint}}
+      </p>
+      {{#if hasModules}}
+        <div class="many-tweaks-configuration-organizer-folder-order">
+          <label for="many-tweaks-folder-order-mode">
+            <span>{{folderOrderModeLabel}}</span>
+            <select id="many-tweaks-folder-order-mode" data-folder-order-mode>
+              <option value="alphabetical" {{#if isFolderOrderAlphabetical}}selected{{/if}}>{{foldersOrderAlphabeticalLabel}}</option>
+              <option value="manual" {{#if isFolderOrderManual}}selected{{/if}}>{{foldersOrderManualLabel}}</option>
+            </select>
+          </label>
+        </div>
+      {{/if}}
+    </div>
 
     {{#if hasModules}}
-      <div class="many-tweaks-configuration-organizer-folder-order">
-        <label for="many-tweaks-folder-order-mode">
-          <span>{{folderOrderModeLabel}}</span>
-          <select id="many-tweaks-folder-order-mode" data-folder-order-mode>
-            <option value="alphabetical" {{#if isFolderOrderAlphabetical}}selected{{/if}}>{{foldersOrderAlphabeticalLabel}}</option>
-            <option value="manual" {{#if isFolderOrderManual}}selected{{/if}}>{{foldersOrderManualLabel}}</option>
-          </select>
-        </label>
-      </div>
-
       {{#each folders as |folder|}}
         <section
           class="many-tweaks-organizer-folder"
