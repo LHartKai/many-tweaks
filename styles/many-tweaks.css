@@ -2074,63 +2074,16 @@ img.many-tweaks-actor-sheet-image-adjustable {
 }
 
 
-/* Actor Type Filtering and Search — compact icon row below the native search. */
-.many-tweaks-actor-directory-type-filters {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.28rem;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0.25rem 0.35rem 0.35rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-bottom: 1px solid var(--color-border-light-primary);
-  background: var(--background);
-  scrollbar-width: thin;
+
+/* Actor Type Filtering and Search — Monk's compact Compendium-style toolbar. */
+.actor-type-filter-links {
+  gap: 0.5rem;
 }
 
-.many-tweaks-actor-directory-type-button {
-  display: inline-flex;
-  flex: 0 0 1.72rem;
-  align-items: center;
-  justify-content: center;
-  width: 1.72rem;
-  min-width: 1.72rem;
-  height: 1.72rem;
-  min-height: 1.72rem;
-  margin: 0;
-  padding: 0.15rem;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 0.88rem;
-  line-height: 1;
-  box-shadow: none;
+.filter-actor {
   cursor: pointer;
 }
 
-.many-tweaks-actor-directory-type-button:hover {
-  border-color: var(--color-border-light-primary);
-  background: var(--button-hover-background);
-  color: var(--color-text-primary);
-}
-
-.many-tweaks-actor-directory-type-button.active,
-.many-tweaks-actor-directory-type-button[aria-pressed="true"] {
-  border-color: var(--color-border-highlight);
-  background: var(--color-level-info-bg, rgba(76, 145, 210, 0.16));
-  color: var(--color-text-primary);
-}
-
-.many-tweaks-actor-directory-type-button:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.many-tweaks-actor-directory-filtered-out {
-  display: none !important;
+.filter-actor.active {
+  background: var(--button-hover-background-color, var(--button-hover-background));
 }
