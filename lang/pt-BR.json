@@ -52,7 +52,7 @@
       "EmptyFolder": "Arraste módulos para cá",
       "NoModules": "Nenhum módulo instalado foi encontrado.",
       "DeleteFolder": "Excluir pasta",
-      "DragHint": "Clique em outra pasta ou em Módulos sem pasta para abrir um segundo painel. Arraste módulos entre os painéis; clique com o botão direito no destino para fechar a divisão.",
+      "DragHint": "Clique esquerdo troca a pasta atual. Clique direito em outra pasta ou em Módulos sem pasta abre uma segunda lista para transferência; clique direito novamente no destino para fechá-la. Na pasta atual, clique direito abre suas opções.",
       "SaveFailed": "Não foi possível salvar a organização das pastas.",
       "SortMode": "Ordem",
       "SortManual": "Manual",
