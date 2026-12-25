@@ -20,15 +20,14 @@
       },
       "ActorSheetImageAdjustment": {
         "Name": "Enquadramento de Imagem nas Fichas",
-        "Hint": "Clique com o botão direito na imagem de um Ator em uma ficha aberta para ajustar o zoom e a posição focal. Este enquadramento é independente do retrato da Sidebar.",
-        "ContextHint": "Clique com o botão direito para abrir as opções de recorte",
-        "CropMenuLabel": "Recortar imagem…",
-        "ResetCropMenuLabel": "Restaurar enquadramento original",
+        "Hint": "Use o ícone de recorte no cabeçalho da ficha do Ator para ajustar o zoom e a posição focal da imagem. O ajuste é independente do retrato da Sidebar.",
+        "HeaderButtonLabel": "Ajustar recorte da imagem",
         "EditorTitle": "Ajustar Imagem da Ficha",
         "EditorHint": "Ajuste como a imagem deste Ator aparece nas fichas. Esta é uma preferência visual pessoal e não modifica o arquivo original nem o enquadramento da Sidebar.",
         "Zoom": "Zoom",
         "HorizontalPosition": "Posição horizontal",
         "VerticalPosition": "Posição vertical",
+        "ResetCrop": "Restaurar enquadramento original",
         "Save": "Salvar enquadramento",
         "SaveFailed": "Não foi possível salvar o enquadramento da imagem da ficha.",
         "Settings": {
