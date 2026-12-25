@@ -1286,25 +1286,35 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #handleDragOver = (event) => {
     if (!event.dataTransfer) return;
 
-    const draggingFolderId = this.#root?.dataset.draggingFolderId;
-    if (draggingFolderId) {
+    const plainFolderData = String(event.dataTransfer.getData("text/plain") ?? "");
+    const transferredFolderId = event.dataTransfer.getData("application/x-many-tweaks-folder-id")
+      || (plainFolderData.startsWith("folder:") ? plainFolderData.slice("folder:".length) : "");
+    const transferTypes = Array.from(event.dataTransfer.types ?? []);
+    const hasFolderTransfer = transferTypes.includes("application/x-many-tweaks-folder-id");
+    const draggingFolderId = this.#root?.dataset.draggingFolderId || transferredFolderId;
+    if (draggingFolderId || hasFolderTransfer) {
       const folderTarget = event.target?.closest?.("[data-folder-order-id]");
       const folderList = event.target?.closest?.("[data-folder-order-list]");
       const secondaryDropTarget = event.target?.closest?.("[data-folder-pane-open-secondary]");
       const paneTarget = event.target?.closest?.("[data-folder-pane-drop]");
+      const modulePanelTarget = event.target?.closest?.(".many-tweaks-organizer-module-panel");
       this.#root.querySelectorAll(".is-folder-drop-target, .is-folder-order-drop-target, .is-folder-pane-drop-target")
         .forEach((element) => element.classList.remove("is-folder-drop-target", "is-folder-order-drop-target", "is-folder-pane-drop-target"));
+
       const isUnorganizedSource = draggingFolderId === "__unorganized__";
-      if (isUnorganizedSource) {
-        if (!paneTarget && !secondaryDropTarget) return;
-      } else if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
+      const isViewerTarget = Boolean(secondaryDropTarget || paneTarget || modulePanelTarget);
+      if (isUnorganizedSource || !draggingFolderId) {
+        if (!isViewerTarget) return;
+      } else if (!folderTarget && !folderList && !isViewerTarget) {
+        return;
+      }
 
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
       if (secondaryDropTarget) {
         secondaryDropTarget.classList.add("is-folder-pane-drop-target");
-      } else if (paneTarget) {
-        paneTarget.classList.add("is-folder-pane-drop-target");
+      } else if (paneTarget || modulePanelTarget) {
+        (paneTarget || modulePanelTarget).classList.add("is-folder-pane-drop-target");
       } else if (folderTarget && folderTarget.dataset.folderOrderId !== draggingFolderId) {
         const bounds = folderTarget.getBoundingClientRect();
         const after = event.clientY >= bounds.top + bounds.height / 2;
@@ -1352,20 +1362,26 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleDrop = async (event) => {
-    const draggedFolderId = this.#root?.dataset.draggingFolderId
-      || event.dataTransfer?.getData("application/x-many-tweaks-folder-id");
+    const plainFolderData = String(event.dataTransfer?.getData("text/plain") ?? "");
+    const transferredFolderId = event.dataTransfer?.getData("application/x-many-tweaks-folder-id")
+      || (plainFolderData.startsWith("folder:") ? plainFolderData.slice("folder:".length) : "");
+    const draggedFolderId = this.#root?.dataset.draggingFolderId || transferredFolderId;
     if (draggedFolderId) {
       const folderTarget = event.target?.closest?.("[data-folder-order-id]");
       const folderList = event.target?.closest?.("[data-folder-order-list]");
       const secondaryDropTarget = event.target?.closest?.("[data-folder-pane-open-secondary]");
       const paneTarget = event.target?.closest?.("[data-folder-pane-drop]");
+      const modulePanelTarget = event.target?.closest?.(".many-tweaks-organizer-module-panel");
       const isUnorganizedSource = draggedFolderId === "__unorganized__";
+      const isViewerTarget = Boolean(secondaryDropTarget || paneTarget || modulePanelTarget);
       if (isUnorganizedSource) {
-        if (!paneTarget && !secondaryDropTarget) return;
-      } else if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
+        if (!isViewerTarget) return;
+      } else if (!folderTarget && !folderList && !isViewerTarget) {
+        return;
+      }
       event.preventDefault();
 
-      if (secondaryDropTarget || paneTarget) {
+      if (isViewerTarget) {
         this.#clearDragState();
         if (draggedFolderId !== this.#selectedFolderId) {
           this.#comparisonFolderId = draggedFolderId;
