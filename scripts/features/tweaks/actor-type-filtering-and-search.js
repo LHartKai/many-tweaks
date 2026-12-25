@@ -12,7 +12,100 @@ const FALLBACK_TYPE_ICONS = [
   "fa-solid fa-hat-wizard",
   "fa-solid fa-map-pin",
   "fa-solid fa-users",
-  "fa-solid fa-person"
+  "fa-solid fa-person",
+  "fa-solid fa-user-tie",
+  "fa-solid fa-user-astronaut",
+  "fa-solid fa-shield-halved",
+  "fa-solid fa-masks-theater"
+];
+
+const SEMANTIC_TYPE_ICONS = [
+  {
+    icon: "fa-solid fa-user-secret",
+    terms: [
+      "npc", "non player", "nonplayer", "non playable", "nonplayable",
+      "personagem nao jogador", "personagem nao jogavel",
+      "personagem secundario", "non player character"
+    ]
+  },
+  {
+    icon: "fa-solid fa-paw",
+    terms: [
+      "animal", "animals", "beast", "beasts", "creature animal",
+      "bicho", "bichos", "fera", "feras", "besta", "bestas", "fauna",
+      "pet", "pets", "mascote", "mascotes", "companheiro animal"
+    ]
+  },
+  {
+    icon: "fa-solid fa-dragon",
+    terms: [
+      "creature", "creatures", "monster", "monsters", "monstro",
+      "monstros", "criatura", "criaturas", "boss", "chefe"
+    ]
+  },
+  {
+    icon: "fa-solid fa-car",
+    terms: [
+      "vehicle", "vehicles", "veiculo", "veiculos", "car", "cars",
+      "carro", "carros", "automovel", "automoveis", "transport",
+      "transporte", "transportes", "mecha", "mechas"
+    ]
+  },
+  {
+    icon: "fa-solid fa-ghost",
+    terms: [
+      "spirit", "spirits", "ghost", "ghosts", "specter", "spectre",
+      "espectro", "espectros", "fantasma", "fantasmas", "espirito",
+      "espiritos", "assombracao", "assombracoes"
+    ]
+  },
+  {
+    icon: "fa-solid fa-skull",
+    terms: [
+      "undead", "zombie", "zombies", "zumbi", "zumbis", "skeleton",
+      "skeletons", "esqueleto", "esqueletos", "lich", "liches"
+    ]
+  },
+  {
+    icon: "fa-solid fa-robot",
+    terms: [
+      "robot", "robots", "robotic", "android", "androids", "machine",
+      "machines", "maquina", "maquinas", "construto", "construtos",
+      "construct", "constructs", "automato", "automatos"
+    ]
+  },
+  {
+    icon: "fa-solid fa-cube",
+    terms: [
+      "object", "objects", "item", "items", "prop", "props",
+      "objeto", "objetos", "artefato", "artefatos", "artifact", "artifacts"
+    ]
+  },
+  {
+    icon: "fa-solid fa-users",
+    terms: [
+      "group", "groups", "party", "faction", "factions", "guild", "guilds",
+      "team", "teams", "organization", "organizations",
+      "grupo", "grupos", "faccao", "faccoes", "equipe", "equipes",
+      "organizacao", "organizacoes", "guilda", "guildas"
+    ]
+  },
+  {
+    icon: "fa-solid fa-map-pin",
+    terms: [
+      "location", "locations", "place", "places", "region", "regions",
+      "local", "locais", "localizacao", "localizacoes", "regiao", "regioes"
+    ]
+  },
+  {
+    icon: "fa-solid fa-user",
+    terms: [
+      "pc", "player character", "player characters", "player",
+      "character", "characters", "personagem", "personagens",
+      "jogador", "jogadora", "jogadores", "jogadoras",
+      "hero", "heroes", "heroi", "herois", "protagonist", "protagonista"
+    ]
+  }
 ];
 
 function getActorDirectoryClass() {
@@ -76,6 +169,35 @@ function getActorTypeIconIdentity(icon) {
   return glyph ?? String(icon ?? "").trim();
 }
 
+function normalizeActorTypeText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .replace(/[_-]+/g, " ")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getSemanticActorTypeIcon(type, rawLabel, localizedLabel) {
+  const text = [
+    normalizeActorTypeText(type),
+    normalizeActorTypeText(rawLabel),
+    normalizeActorTypeText(localizedLabel)
+  ].filter(Boolean);
+
+  for (const candidate of SEMANTIC_TYPE_ICONS) {
+    const matches = text.some((value) => candidate.terms.some((term) => {
+      const normalizedTerm = normalizeActorTypeText(term);
+      return value === normalizedTerm || (" " + value + " ").includes(" " + normalizedTerm + " ");
+    }));
+    if (matches) return candidate.icon;
+  }
+
+  return null;
+}
+
 export function getActorTypeFilterOptions(
   collection,
   actorConfig = globalThis.CONFIG?.Actor ?? {}
@@ -93,26 +215,41 @@ export function getActorTypeFilterOptions(
   ]);
 
   const options = [...configuredTypes]
-    .map((type) => ({
-      type,
-      label: localizeActorType(type, actorConfig.typeLabels ?? {}),
-      icon: getActorTypeIcon(type, actorConfig.typeIcons ?? {}),
-      count: counts.get(type) ?? 0
-    }))
+    .map((type) => {
+      const rawLabel = actorConfig.typeLabels?.[type] ?? type;
+      const label = localizeActorType(type, actorConfig.typeLabels ?? {});
+      return {
+        type,
+        label,
+        rawLabel,
+        configuredIcon: getActorTypeIcon(type, actorConfig.typeIcons ?? {}),
+        semanticIcon: getSemanticActorTypeIcon(type, rawLabel, label),
+        count: counts.get(type) ?? 0
+      };
+    })
     .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }));
 
-  // Prefer the icons supplied by the active game system. If a type has no
-  // icon, or a system reuses one icon for multiple types, assign a distinct
-  // Foundry-compatible fallback so every filter remains visually identifiable.
-  const reservedIcons = new Set(options.map((option) => option.icon).filter(Boolean)
+  // Explicit system icons have first priority. Reserve them before applying
+  // semantic matches so an inferred icon never steals another type's icon.
+  const reservedIcons = new Set(options.map((option) => option.configuredIcon).filter(Boolean)
     .map(getActorTypeIconIdentity));
   const usedIcons = new Set();
 
   return options.map((option) => {
-    let icon = option.icon;
+    let icon = option.configuredIcon;
     let identity = icon ? getActorTypeIconIdentity(icon) : null;
 
-    if (!icon || usedIcons.has(identity)) {
+    if (icon && usedIcons.has(identity)) icon = null;
+
+    if (!icon && option.semanticIcon) {
+      const semanticIdentity = getActorTypeIconIdentity(option.semanticIcon);
+      if (!usedIcons.has(semanticIdentity) && !reservedIcons.has(semanticIdentity)) {
+        icon = option.semanticIcon;
+        identity = semanticIdentity;
+      }
+    }
+
+    if (!icon) {
       icon = FALLBACK_TYPE_ICONS.find((candidate) => {
         const candidateIdentity = getActorTypeIconIdentity(candidate);
         return !usedIcons.has(candidateIdentity) && !reservedIcons.has(candidateIdentity);
@@ -122,7 +259,7 @@ export function getActorTypeFilterOptions(
     }
 
     if (identity) usedIcons.add(identity);
-    return { ...option, icon: icon ?? "fa-solid fa-user" };
+    return { type: option.type, label: option.label, icon: icon ?? "fa-solid fa-user", count: option.count };
   });
 }
 
@@ -275,8 +412,7 @@ function createTypeFilterButton(document, {
   ].join(" ");
   button.dataset.tab = type;
   button.dataset.actorType = type;
-  button.setAttribute("data-tooltip", label);
-  button.setAttribute("title", label);
+  // Keep an accessible name for assistive technology without showing a tooltip.
   button.setAttribute("aria-label", label);
   button.setAttribute("aria-pressed", String(selected));
 
