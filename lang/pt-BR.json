@@ -37,7 +37,7 @@
       },
       "ConfigurationOrganizer": {
         "Name": "Organizador de Configurações",
-        "Hint": "Cria pastas personalizadas para agrupar visualmente as categorias de módulos na janela nativa de Configurações do Foundry."
+        "Hint": "Cria pastas personalizadas para agrupar visualmente as categorias de módulos nas janelas de Configurações e Configuração de Controles do Foundry."
       }
     },
     "ConfigurationOrganizer": {
