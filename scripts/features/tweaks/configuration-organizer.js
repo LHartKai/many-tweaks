@@ -431,8 +431,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   static PARTS = {
     main: {
       template: "modules/many-tweaks/templates/configuration-organizer.hbs",
-      root: true,
-      scrollable: [".many-tweaks-configuration-organizer-content"]
+      root: true
     }
   };
 
@@ -729,6 +728,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       beforeModuleId,
       this.#fixedCategoryIds
     );
+    this.#selectedFolderId = destinationFolderId ?? "__unorganized__";
     await this.#persist();
   };
 
