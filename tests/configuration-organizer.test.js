@@ -483,8 +483,17 @@ test("Configuration Organizer adds its manager through the public ApplicationV2 
     const hook = hookCallbacks.get("getHeaderControlsApplicationV2");
     assert.equal(typeof hook, "function");
 
+    let removedHeaderButton = false;
+    const headerButton = { remove() { removedHeaderButton = true; } };
+    const settingsApplication = new SettingsConfig();
+    settingsApplication.element = {
+      nodeType: 1,
+      querySelectorAll(selector) {
+        return selector.includes("many-tweaks-configuration-organizer") ? [headerButton] : [];
+      }
+    };
     const settingsControls = [];
-    hook(new SettingsConfig(), settingsControls);
+    hook(settingsApplication, settingsControls);
     assert.equal(settingsControls.length, 1);
     assert.equal(settingsControls[0].action, "many-tweaks-configuration-organizer");
     assert.equal(typeof settingsControls[0].onClick, "function");
@@ -508,4 +517,5 @@ test("Configuration Organizer adds its manager through the public ApplicationV2 
     globalThis.game = previousGame;
   }
   assert.equal(hookCallbacks.has("getHeaderControlsApplicationV2"), false);
+  assert.equal(removedHeaderButton, true);
 });
