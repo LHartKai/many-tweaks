@@ -281,7 +281,7 @@
               >
                 {{#each selectedModules as |module|}}
                   <div
-                    class="many-tweaks-organizer-module"
+                    class="many-tweaks-organizer-module{{#if module.isBatchSelected}} many-tweaks-batch-selected{{/if}}"
                     data-module-id="{{module.id}}"
                     data-module-drop-before="{{module.id}}"
                     data-folder-id="{{module.folderId}}"
@@ -326,7 +326,7 @@
                 >
                   {{#each comparisonModules as |module|}}
                     <div
-                      class="many-tweaks-organizer-module"
+                      class="many-tweaks-organizer-module{{#if module.isBatchSelected}} many-tweaks-batch-selected{{/if}}"
                       data-module-id="{{module.id}}"
                       data-module-drop-before="{{module.id}}"
                       data-folder-id="{{module.folderId}}"
