@@ -754,6 +754,11 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleKeyDown = (event) => {
+    if (event.key === "Enter" && event.target?.matches?.("[data-comparison-folder-position]")) {
+      event.preventDefault();
+      event.target.blur();
+      return;
+    }
     if (event.key === "Enter" && event.target?.matches?.("[data-folder-name-input]")) {
       event.preventDefault();
       this.#root?.querySelector?.("[data-action='create-folder']")?.click();
@@ -1107,6 +1112,13 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleDragStart = (event) => {
+    const interactiveTarget = event.target?.closest?.("input, select, textarea, button");
+    const interactiveFolderEntry = interactiveTarget?.matches?.("[data-folder-order-id]");
+    if (interactiveTarget && !interactiveFolderEntry) {
+      event.preventDefault();
+      return;
+    }
+
     const folderEntry = event.target?.closest?.("[data-folder-order-id]");
     if (folderEntry && event.dataTransfer) {
       const folderId = folderEntry.dataset.folderOrderId;
@@ -1215,26 +1227,12 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
       event.preventDefault();
 
-      if (secondaryDropTarget) {
+      if (secondaryDropTarget || paneTarget) {
         this.#clearDragState();
         if (draggedFolderId !== this.#selectedFolderId) {
           this.#comparisonFolderId = draggedFolderId;
-        }
-        await this.render({ force: true });
-        return;
-      }
-
-      if (paneTarget) {
-        this.#clearDragState();
-        const pane = paneTarget.dataset.folderPaneDrop;
-        if (pane === "primary") {
-          const previousPrimary = this.#selectedFolderId;
-          this.#selectedFolderId = draggedFolderId;
-          if (this.#comparisonFolderId === draggedFolderId) {
-            this.#comparisonFolderId = previousPrimary === draggedFolderId ? null : previousPrimary;
-          }
-        } else if (pane === "comparison") {
-          this.#comparisonFolderId = draggedFolderId === this.#selectedFolderId ? null : draggedFolderId;
+        } else if (this.#comparisonFolderId === draggedFolderId) {
+          this.#comparisonFolderId = null;
         }
         await this.render({ force: true });
         return;
