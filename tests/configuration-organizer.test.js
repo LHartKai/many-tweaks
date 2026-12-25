@@ -394,6 +394,26 @@ test("folder list defaults to alphabetical order and assigns sequential position
   assert.deepEqual(folders.map((folder) => folder.position), [1, 2, 3, 4]);
 });
 
+test("switching to alphabetical and back restores saved manual folder positions", () => {
+  const initial = {
+    version: 2,
+    folderOrderMode: "manual",
+    folders: [
+      { id: "third", name: "Charlie", modules: [] },
+      { id: "first", name: "Alpha", modules: [] },
+      { id: "second", name: "Bravo", modules: [] }
+    ],
+    unorganized: []
+  };
+  const alphabetical = setConfigurationFolderOrderMode(initial, "alphabetical", "en");
+  assert.deepEqual(getOrderedConfigurationFolders(alphabetical, "en").map((folder) => folder.id),
+    ["first", "second", "third"]);
+  const manual = setConfigurationFolderOrderMode(alphabetical, "manual", "en");
+  assert.deepEqual(manual.folders.map((folder) => folder.id), ["third", "first", "second"]);
+  assert.deepEqual(getOrderedConfigurationFolders(manual, "en").map((folder) => folder.id),
+    ["third", "first", "second"]);
+});
+
 test("switching folder list to manual preserves its current alphabetical order", () => {
   const initial = {
     version: 2,
