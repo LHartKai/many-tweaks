@@ -35,6 +35,10 @@
           "Hint": "Personal zoom and focal-position settings for Actor images displayed in open Actor sheets."
         }
       },
+      "EasyPrototypeToken": {
+        "Name": "Easy Prototype Token",
+        "Hint": "Moves the native Prototype Token action out of the Actor sheet's three-dot menu and places it directly in the header beside the menu."
+      },
       "BetterThumbnailsDisplay": {
         "Name": "Actor Portrait Framing",
         "Hint": "Adjust each Actor portrait's zoom and framing in the Sidebar and other interface areas that reuse actor.img. Actor sheets and token images remain untouched.",
