@@ -1329,12 +1329,8 @@
 .many-tweaks-organizer-search-empty[hidden] {
   display: none !important;
 }
-.many-tweaks-organizer-module-panel-header[data-folder-pane-drop="comparison"] {
-  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-secondary) 38%, transparent);
-}
 .many-tweaks-organizer-module-panels.is-split-view > .many-tweaks-organizer-module-panel + .many-tweaks-organizer-module-panel {
-  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-secondary) 32%, transparent);
-  box-shadow: -1px 0 0 color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-secondary) 36%, transparent);
 }
 .many-tweaks-organizer-panel-sort {
   flex: 0 0 auto;
