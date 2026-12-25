@@ -2075,15 +2075,183 @@ img.many-tweaks-actor-sheet-image-adjustable {
 
 
 
-/* Actor Type Filtering and Search — Monk's compact Compendium-style toolbar. */
-.actor-type-filter-links {
+/* Actor Type Filtering and Search — labeled, color-accented filter chips. */
+.many-tweaks-actor-type-filter-bar {
+  --actor-type-accent: var(--color-level-info, #4c91d2);
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.45rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.55rem 0.55rem 0.6rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-border-light-primary) 75%, transparent);
+  border-bottom: 1px solid var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 2.2%, var(--background));
+}
+
+.many-tweaks-actor-type-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
+  min-width: 0;
+  padding-inline: 0.1rem;
 }
 
-.filter-actor {
+.many-tweaks-actor-type-filter-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  font-weight: 750;
+  letter-spacing: 0.075em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.many-tweaks-actor-type-filter-title > i {
+  color: var(--color-level-info, #4c91d2);
+  font-size: 0.72rem;
+}
+
+.many-tweaks-actor-type-filter-summary {
+  flex: 0 0 auto;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.many-tweaks-actor-type-filter-links {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.05rem 0 0.15rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text-secondary) 45%, transparent) transparent;
+}
+
+.many-tweaks-actor-type-filter-links::-webkit-scrollbar {
+  height: 4px;
+}
+
+.many-tweaks-actor-type-filter-links::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.many-tweaks-actor-type-filter-links::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text-secondary) 45%, transparent);
+}
+
+.many-tweaks-actor-type-filter-button {
+  --actor-type-accent: var(--color-level-info, #4c91d2);
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.42rem !important;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.15rem;
+  height: 2.15rem;
+  margin: 0 !important;
+  padding: 0.22rem 0.5rem 0.22rem 0.28rem !important;
+  border: 1px solid color-mix(in srgb, var(--actor-type-accent) 26%, var(--color-border-light-primary)) !important;
+  border-radius: 7px !important;
+  background: color-mix(in srgb, var(--actor-type-accent) 5%, var(--background)) !important;
+  color: var(--color-text-secondary) !important;
+  font-family: var(--font-primary, "Signika", sans-serif);
+  font-size: var(--font-size-11);
+  font-weight: 600;
+  line-height: 1;
+  text-align: left !important;
+  white-space: nowrap;
+  box-shadow: none !important;
   cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
 }
 
-.filter-actor.active {
-  background: var(--button-hover-background-color, var(--button-hover-background));
+.many-tweaks-actor-type-filter-button:hover {
+  border-color: color-mix(in srgb, var(--actor-type-accent) 62%, var(--color-border-light-primary)) !important;
+  background: color-mix(in srgb, var(--actor-type-accent) 11%, var(--background)) !important;
+  color: var(--color-text-primary) !important;
+  transform: translateY(-1px);
+}
+
+.many-tweaks-actor-type-filter-button.active,
+.many-tweaks-actor-type-filter-button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--actor-type-accent) 72%, var(--color-border-light-primary)) !important;
+  background: color-mix(in srgb, var(--actor-type-accent) 17%, var(--background)) !important;
+  color: var(--color-text-primary) !important;
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--actor-type-accent) 75%, transparent) !important;
+}
+
+.many-tweaks-actor-type-filter-icon {
+  display: inline-grid;
+  flex: 0 0 1.55rem;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border: 1px solid color-mix(in srgb, var(--actor-type-accent) 24%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--actor-type-accent) 14%, var(--background));
+  color: var(--actor-type-accent);
+  font-size: 0.82rem;
+}
+
+.many-tweaks-actor-type-filter-name {
+  display: inline-block;
+  min-width: 0;
+  max-width: 9.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.many-tweaks-actor-type-filter-count {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--actor-type-accent) 24%, var(--color-border-light-primary));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--actor-type-accent) 9%, var(--background));
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.many-tweaks-actor-type-filter-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--actor-type-accent) 75%, var(--color-focus));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .many-tweaks-actor-type-filter-button {
+    transition: none;
+  }
+  .many-tweaks-actor-type-filter-button:hover {
+    transform: none;
+  }
 }
