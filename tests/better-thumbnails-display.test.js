@@ -93,7 +93,7 @@ describe("Actor Sidebar Portrait Adjustment — settings", () => {
     assert.match(html, /name="x"[^>]*value="25"/);
     assert.match(html, /name="y"[^>]*value="70"/);
     assert.match(html, /many-tweaks-portrait-reset/);
-    assert.match(html, /ResetPortrait/);
+    assert.match(html, /Restore original framing/);
     assert.doesNotMatch(html, /filter\s*:/i);
   });
 });
