@@ -425,6 +425,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #comparisonFolderId = null;
   #isSidebarCollapsed = false;
   #moduleSearchQuery = "";
+  #folderSearchQuery = "";
+  #expandedModuleIds = new Set();
   #root = null;
   #contextMenu = null;
   #folderDialog = null;
@@ -480,9 +482,15 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     }
     this.#selectedFolderId = isUnorganizedSelected ? "__unorganized__" : selectedFolder.id;
 
-    const selectedModules = isUnorganizedSelected
-      ? groups.unorganized.map((module) => ({ ...module, folderId: "" }))
-      : selectedFolder.modules;
+    const withDescriptionState = (modules) => modules.map((module) => ({
+      ...module,
+      isDescriptionExpanded: this.#expandedModuleIds.has(module.id)
+    }));
+    const selectedModules = withDescriptionState(
+      isUnorganizedSelected
+        ? groups.unorganized.map((module) => ({ ...module, folderId: "" }))
+        : selectedFolder.modules
+    );
     const selectedFolderView = selectedFolder ? {
       ...selectedFolder,
       isManual: selectedFolder.sortMode === "manual",
@@ -496,11 +504,13 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       && this.#comparisonFolderId !== this.#selectedFolderId;
     const isSplitView = Boolean(isComparisonUnorganized || comparisonFolder);
     if (!isSplitView) this.#comparisonFolderId = null;
-    const comparisonModules = !isSplitView
-      ? []
-      : isComparisonUnorganized
-        ? groups.unorganized.map((module) => ({ ...module, folderId: "" }))
-        : comparisonFolder.modules;
+    const comparisonModules = withDescriptionState(
+      !isSplitView
+        ? []
+        : isComparisonUnorganized
+          ? groups.unorganized.map((module) => ({ ...module, folderId: "" }))
+          : comparisonFolder.modules
+    );
     const comparisonFolderView = comparisonFolder ? {
       ...comparisonFolder,
       isManual: comparisonFolder.sortMode === "manual",
@@ -533,7 +543,24 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       comparisonPaneLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ComparisonPane", "Transfer modules"),
       moduleSearchPlaceholder: localize("MANY_TWEAKS.ConfigurationOrganizer.SearchModules", "Search modules..."),
       noModuleSearchResultsLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoSearchResults", "No modules match your search."),
+      folderSearchPlaceholder: localize("MANY_TWEAKS.ConfigurationOrganizer.SearchFolders", "Search folders or modules..."),
+      noFolderSearchResultsLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoFolderSearchResults", "No folders contain matching modules."),
+      folderNameEditLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.EditFolderName", "Edit folder name"),
+      moduleDescriptionShowLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ModuleDescriptionShow", "Show module description"),
+      moduleDescriptionHideLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ModuleDescriptionHide", "Hide module description"),
+      moduleDescriptionEmptyLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ModuleDescriptionEmpty", "No description was provided for this module."),
+      folderSearchQuery: this.#folderSearchQuery,
       moduleSearchQuery: this.#moduleSearchQuery,
+      folderViewMode: this.#layout.folderViewMode,
+      moduleViewMode: this.#layout.moduleViewMode,
+      isFolderGridView: this.#layout.folderViewMode === "grid",
+      isFolderListView: this.#layout.folderViewMode !== "grid",
+      isModuleGridView: this.#layout.moduleViewMode === "grid",
+      isModuleListView: this.#layout.moduleViewMode !== "grid",
+      folderViewLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderView", "Folder view"),
+      moduleViewLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ModuleView", "Module view"),
+      listViewLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ListView", "List view"),
+      gridViewLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.GridView", "Grid view"),
       folderSwitchOptions,
       comparisonFolderSwitchOptions,
       unorganizedSortMode: groups.unorganizedSortMode ?? "alphabetical",
@@ -593,6 +620,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     this.#root.addEventListener("drop", this.#handleDrop);
     this.#root.addEventListener("dragend", this.#handleDragEnd);
     this.#applyModuleSearch();
+    this.#applyFolderSearch();
   }
 
   _onClose(options) {
@@ -610,6 +638,40 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     }
     if (this.#folderDialog && event.target === this.#folderDialog) {
       this.#closeFolderDialog();
+      return;
+    }
+
+    const descriptionToggle = event.target?.closest?.("[data-module-description-toggle]");
+    if (descriptionToggle) {
+      event.preventDefault();
+      event.stopPropagation();
+      const moduleId = descriptionToggle.dataset.moduleDescriptionToggle;
+      if (!moduleId) return;
+      const expanded = !this.#expandedModuleIds.has(moduleId);
+      if (expanded) this.#expandedModuleIds.add(moduleId);
+      else this.#expandedModuleIds.delete(moduleId);
+      for (const row of this.#root.querySelectorAll(".many-tweaks-organizer-module[data-module-id]")) {
+        if (row.dataset.moduleId !== moduleId) continue;
+        row.classList.toggle("is-description-expanded", expanded);
+        const panel = row.querySelector("[data-module-description]");
+        if (panel) panel.hidden = !expanded;
+        const button = row.querySelector("[data-module-description-toggle]");
+        if (button) {
+          button.setAttribute("aria-expanded", String(expanded));
+          button.title = expanded
+            ? localize("MANY_TWEAKS.ConfigurationOrganizer.ModuleDescriptionHide", "Hide module description")
+            : localize("MANY_TWEAKS.ConfigurationOrganizer.ModuleDescriptionShow", "Show module description");
+        }
+      }
+      return;
+    }
+
+    const viewToggle = event.target?.closest?.("[data-view-mode][data-view-value]");
+    if (viewToggle) {
+      event.preventDefault();
+      const key = viewToggle.dataset.viewMode === "folders" ? "folderViewMode" : "moduleViewMode";
+      this.#layout[key] = viewToggle.dataset.viewValue === "grid" ? "grid" : "list";
+      await this.#persist();
       return;
     }
 
@@ -755,6 +817,11 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
   #handleKeyDown = (event) => {
     if (event.key === "Enter" && event.target?.matches?.("[data-comparison-folder-position]")) {
+      event.preventDefault();
+      event.target.blur();
+      return;
+    }
+    if (event.key === "Enter" && event.target?.matches?.("[data-folder-name]")) {
       event.preventDefault();
       event.target.blur();
       return;
@@ -993,11 +1060,53 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   #handleInput = (event) => {
+    const folderSearch = event.target?.closest?.("[data-folder-search]");
+    if (folderSearch) {
+      this.#folderSearchQuery = String(folderSearch.value ?? "");
+      this.#applyFolderSearch();
+      return;
+    }
     const searchInput = event.target?.closest?.("[data-module-search]");
     if (!searchInput) return;
     this.#moduleSearchQuery = String(searchInput.value ?? "");
     this.#applyModuleSearch();
   };
+
+  #applyFolderSearch() {
+    if (!this.#root) return;
+    const query = String(this.#folderSearchQuery ?? "").trim()
+      .normalize("NFD").replace(/\p{M}/gu, "")
+      .toLocaleLowerCase(game.i18n?.lang || undefined);
+    const moduleNames = new Map(this.#modules.map((module) => [
+      module.id,
+      String(module.name ?? module.title ?? module.id)
+        .normalize("NFD").replace(/\p{M}/gu, "")
+        .toLocaleLowerCase(game.i18n?.lang || undefined)
+    ]));
+    const nav = this.#root.querySelector("[data-folder-order-list]");
+    if (!nav) return;
+    let visibleCount = 0;
+    for (const entry of nav.querySelectorAll("[data-folder-search-id]")) {
+      const id = entry.dataset.folderSearchId;
+      const folder = id === "__unorganized__"
+        ? null
+        : this.#layout.folders.find((candidate) => candidate.id === id);
+      const ids = id === "__unorganized__" ? this.#layout.unorganized : (folder?.modules ?? []);
+      const ownName = String(folder?.name ?? (id === "__unorganized__"
+        ? localize("MANY_TWEAKS.ConfigurationOrganizer.Unorganized", "Unorganized modules")
+        : ""))
+        .normalize("NFD").replace(/\p{M}/gu, "")
+        .toLocaleLowerCase(game.i18n?.lang || undefined);
+      const moduleMatch = ids.some((moduleId) => (moduleNames.get(moduleId) ?? "").includes(query));
+      const matches = !query || ownName.includes(query) || moduleMatch;
+      entry.hidden = !matches;
+      if (matches) visibleCount += 1;
+    }
+    const divider = nav.querySelector(".many-tweaks-organizer-sidebar-divider");
+    if (divider) divider.hidden = Boolean(query);
+    const empty = nav.querySelector("[data-folder-search-empty]");
+    if (empty) empty.hidden = !query || visibleCount > 0;
+  }
 
   #applyModuleSearch() {
     if (!this.#root) return;
@@ -1025,11 +1134,30 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   #handleChange = async (event) => {
+    const folderNameInput = event.target?.closest?.("[data-folder-name]");
+    if (folderNameInput) {
+      const folderId = folderNameInput.dataset.folderName;
+      const name = String(folderNameInput.value ?? "").trim().slice(0, 48);
+      if (!name) {
+        await this.render({ force: true });
+        return;
+      }
+      this.#layout = renameConfigurationFolder(this.#layout, folderId, name);
+      await this.#persist();
+      return;
+    }
+
     const paneSelect = event.target?.closest?.("[data-pane-folder-select]");
     if (paneSelect) {
       const folderId = paneSelect.value;
       if (paneSelect.dataset.paneFolderSelect === "comparison") {
-        this.#comparisonFolderId = folderId === this.#selectedFolderId ? null : folderId;
+        if (folderId === this.#selectedFolderId) {
+          const previousPrimary = this.#selectedFolderId;
+          this.#selectedFolderId = this.#comparisonFolderId;
+          this.#comparisonFolderId = previousPrimary;
+        } else {
+          this.#comparisonFolderId = folderId;
+        }
       } else {
         const previousPrimary = this.#selectedFolderId;
         this.#selectedFolderId = folderId;
@@ -1121,7 +1249,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
     const folderEntry = event.target?.closest?.("[data-folder-order-id], [data-folder-drag-id]");
     if (folderEntry && event.dataTransfer) {
-      const folderId = folderEntry.dataset.folderOrderId;
+      const folderId = folderEntry.dataset.folderOrderId ?? folderEntry.dataset.folderDragId;
       if (!folderId) {
         event.preventDefault();
         return;
