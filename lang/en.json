@@ -38,13 +38,6 @@
       "ConfigurationOrganizer": {
         "Name": "Configuration Organizer",
         "Hint": "Creates custom folders to visually group module categories in Foundry's Game Settings and Controls Configuration windows."
-      },
-      "CustomFonts": {
-        "Name": "Custom Fonts",
-        "Hint": "Lets the GM add local font files through Foundry's native font manager and expose fonts marked for the Text Editor to everyone in the world.",
-        "ManageFonts": "Manage fonts…",
-        "FontManagerUnavailable": "The Foundry font manager is not available in this version.",
-        "SettingsMenuHint": "Opens Foundry's native font manager. New or changed fonts are loaded into the current session without restarting Foundry."
       }
     },
     "ConfigurationOrganizer": {
