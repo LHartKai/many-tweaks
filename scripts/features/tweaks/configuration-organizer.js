@@ -410,6 +410,7 @@ export function registerConfigurationOrganizerSettings() {
     default: {
       version: 2,
       folderOrderMode: "alphabetical",
+      unorganizedSortMode: "alphabetical",
       folders: [],
       unorganized: []
     }
