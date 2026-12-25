@@ -2051,3 +2051,18 @@
 .many-tweaks-organizer-module-list .many-tweaks-organizer-module.many-tweaks-batch-selected:hover {
   background-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 20%, var(--background));
 }
+
+
+/* Both folder headers share one grid row and must always have equal height. */
+.many-tweaks-organizer-detail-header.is-split-view {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(4.8rem, auto);
+  align-items: stretch;
+}
+.many-tweaks-organizer-detail-header.is-split-view > .many-tweaks-organizer-detail-pane {
+  align-self: stretch;
+  height: 100%;
+  min-height: 4.8rem;
+  box-sizing: border-box;
+}
