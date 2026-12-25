@@ -54,7 +54,7 @@
       "EmptyFolder": "Drop modules here",
       "NoModules": "No installed modules were found.",
       "DeleteFolder": "Delete folder",
-      "DragHint": "Left-click to switch the current folder. Ctrl+left-click another folder or Unorganized modules to open a second list. Drag a folder onto a pane header to place it there. Use search to filter modules; right-click a folder in the sidebar for its options.",
+      "DragHint": "Left-click to switch the current folder. Ctrl+left-click another folder or Unorganized modules to open a second list. Drag a folder onto a pane header to place it there; drag the second pane title back to the sidebar to reposition it. Use search to filter modules; right-click a folder in the sidebar for its options.",
       "SaveFailed": "Could not save the folder organization.",
       "SortMode": "Order",
       "SortManual": "Manual",
