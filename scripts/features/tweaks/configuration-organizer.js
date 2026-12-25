@@ -618,6 +618,11 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleKeyDown = (event) => {
+    if (event.key === "Enter" && event.target?.matches?.("[data-folder-name-input]")) {
+      event.preventDefault();
+      this.#root?.querySelector?.("[data-action='create-folder']")?.click();
+      return;
+    }
     if (event.key === "Enter" && event.target?.matches?.("[data-folder-name]")) {
       event.preventDefault();
       event.target.blur();
