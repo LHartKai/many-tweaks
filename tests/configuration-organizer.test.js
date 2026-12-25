@@ -6,6 +6,10 @@ import {
   getOrderedConfigurationFolders,
   getActiveConfigurationModules,
   moveConfigurationModule,
+  moveConfigurationFolder,
+  deleteConfigurationFolder,
+  clearConfigurationFolder,
+  renameConfigurationFolder,
   normalizeConfigurationOrganizerLayout,
   reorderConfigurationFolder,
   setConfigurationFolderCollapsed,
@@ -468,6 +472,71 @@ test("the most recently numbered folder claims an occupied position", () => {
       { id: "c", position: 4 }
     ]
   );
+});
+
+test("folders can be reordered by drag placement and switch to manual order", () => {
+  const initial = {
+    version: 2,
+    folderOrderMode: "alphabetical",
+    folders: [
+      { id: "a", name: "Alpha", modules: ["module-a"] },
+      { id: "b", name: "Bravo", modules: ["module-b"] },
+      { id: "c", name: "Charlie", modules: ["module-c"] }
+    ],
+    unorganized: []
+  };
+
+  const before = moveConfigurationFolder(initial, "c", "a", "before", "en");
+  assert.deepEqual(before.folders.map((folder) => folder.id), ["c", "a", "b"]);
+  assert.equal(before.folderOrderMode, "manual");
+
+  const after = moveConfigurationFolder(before, "c", "a", "after", "en");
+  assert.deepEqual(after.folders.map((folder) => folder.id), ["a", "c", "b"]);
+
+  const end = moveConfigurationFolder(after, "a", null, "end", "en");
+  assert.deepEqual(end.folders.map((folder) => folder.id), ["c", "b", "a"]);
+  assert.deepEqual(
+    getOrderedConfigurationFolders(end, "en").map((folder) => folder.position),
+    [1, 2, 3]
+  );
+});
+
+test("deleting a folder moves its modules to Unorganized", () => {
+  const initial = {
+    folders: [
+      { id: "one", name: "One", modules: ["module-a", "module-b"] },
+      { id: "two", name: "Two", modules: ["module-c"] }
+    ],
+    unorganized: ["module-d"]
+  };
+
+  const deleted = deleteConfigurationFolder(initial, "one");
+  assert.deepEqual(deleted.folders.map((folder) => folder.id), ["two"]);
+  assert.deepEqual(deleted.unorganized, ["module-d", "module-a", "module-b"]);
+});
+
+test("clearing a folder moves its modules to Unorganized but keeps the folder", () => {
+  const initial = {
+    folders: [{ id: "one", name: "One", modules: ["module-a", "module-b"] }],
+    unorganized: ["module-c"]
+  };
+
+  const cleared = clearConfigurationFolder(initial, "one");
+  assert.deepEqual(cleared.folders.map((folder) => folder.id), ["one"]);
+  assert.deepEqual(cleared.folders[0].modules, []);
+  assert.deepEqual(cleared.unorganized, ["module-c", "module-a", "module-b"]);
+});
+
+test("renaming a folder preserves its ID and module assignments", () => {
+  const initial = {
+    folders: [{ id: "one", name: "One", modules: ["module-a"] }],
+    unorganized: []
+  };
+
+  const renamed = renameConfigurationFolder(initial, "one", "  Renamed Folder  ");
+  assert.equal(renamed.folders[0].id, "one");
+  assert.equal(renamed.folders[0].name, "Renamed Folder");
+  assert.deepEqual(renamed.folders[0].modules, ["module-a"]);
 });
 
 test("folder numbering clamps values to the first and last available positions", () => {
