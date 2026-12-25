@@ -36,7 +36,7 @@
             <div class="many-tweaks-organizer-sidebar-heading">
               <i class="fa-solid fa-folder-tree" aria-hidden="true"></i>
               <strong>{{foldersLabel}}</strong>
-              <span>{{folderCount}}</span>
+              <span class="many-tweaks-organizer-folder-total">{{folderCount}}</span>
               <select class="many-tweaks-organizer-folder-order-select" data-folder-order-mode aria-label="{{folderOrderModeLabel}}" title="{{folderOrderModeLabel}}">
                 <option value="alphabetical" {{#if isFolderOrderAlphabetical}}selected{{/if}}>{{foldersOrderAlphabeticalLabel}}</option>
                 <option value="manual" {{#if isFolderOrderManual}}selected{{/if}}>{{foldersOrderManualLabel}}</option>
@@ -62,7 +62,7 @@
             >
               <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
               <span class="many-tweaks-organizer-folder-entry-name">{{unorganizedLabel}}</span>
-              <span class="many-tweaks-organizer-count">{{unorganized.length}}</span>
+              <span class="many-tweaks-organizer-count"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>{{unorganized.length}}</span>
             </button>
             <div class="many-tweaks-organizer-sidebar-divider"></div>
             {{#each folders as |folder|}}
@@ -175,11 +175,11 @@
                     </select>
                   </label>
                 {{/if}}
-                <span class="many-tweaks-organizer-count">{{selectedModuleCount}}</span>
                 <div class="many-tweaks-organizer-view-buttons" aria-label="{{moduleViewLabel}}">
                   <button type="button" data-view-mode="modules" data-view-value="list" aria-label="{{listViewLabel}}" title="{{listViewLabel}}" aria-pressed="{{isModuleListView}}"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
                   <button type="button" data-view-mode="modules" data-view-value="grid" aria-label="{{gridViewLabel}}" title="{{gridViewLabel}}" aria-pressed="{{isModuleGridView}}"><i class="fa-solid fa-grip" aria-hidden="true"></i></button>
                 </div>
+                <span class="many-tweaks-organizer-count"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>{{selectedModuleCount}}</span>
               </div>
             </div>
 
@@ -246,11 +246,11 @@
                       </select>
                     </label>
                   {{/if}}
-                  <span class="many-tweaks-organizer-count">{{comparisonModuleCount}}</span>
                   <div class="many-tweaks-organizer-view-buttons" aria-label="{{moduleViewLabel}}">
                     <button type="button" data-view-mode="modules" data-view-value="list" aria-label="{{listViewLabel}}" title="{{listViewLabel}}" aria-pressed="{{isModuleListView}}"><i class="fa-solid fa-list" aria-hidden="true"></i></button>
                     <button type="button" data-view-mode="modules" data-view-value="grid" aria-label="{{gridViewLabel}}" title="{{gridViewLabel}}" aria-pressed="{{isModuleGridView}}"><i class="fa-solid fa-grip" aria-hidden="true"></i></button>
                   </div>
+                  <span class="many-tweaks-organizer-count"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>{{comparisonModuleCount}}</span>
                 </div>
               </div>
             {{/if}}
