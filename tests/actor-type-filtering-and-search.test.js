@@ -84,8 +84,8 @@ describe("Actor Type Filtering and Search — type choices", () => {
     });
 
     assert.deepEqual(entries, [
-      { type: "character", label: "Player Character", count: 1 },
       { type: "npc", label: "Non-Player Character", count: 2 },
+      { type: "character", label: "Player Character", count: 1 },
       { type: "vehicle", label: "Vehicle", count: 1 }
     ]);
   });
