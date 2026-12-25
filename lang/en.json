@@ -1,69 +1,6 @@
 {
   "MANY_TWEAKS": {
-    "Settings": {
-      "MenuName": "Many Tweaks Settings",
-      "MenuLabel": "Configure Features",
-      "MenuHint": "Individually enable or disable Many Tweaks improvements.",
-      "Title": "Many Tweaks",
-      "Description": "Manage Foundry improvements in one place. Enable only what fits your game.",
-      "Enabled": "Enabled",
-      "Disabled": "Disabled",
-      "EnableFeature": "Enable",
-      "DisableFeature": "Disable",
-      "ReloadRequired": "Requires reload",
-      "RuntimeActive": "Running",
-      "RuntimeInactive": "Not running",
-      "RuntimeNotInitialized": "Not initialized",
-      "RuntimeActivationFailed": "Activation failed",
-      "RuntimeCleanupFailed": "Cleanup failed — still running",
-      "RuntimePendingEnable": "Enable after reload",
-      "RuntimePendingDisable": "Disable after reload",
-      "ReloadNotice": "Reload Foundry VTT to apply this change.",
-      "GMOnly": "Only the GM can change this setting.",
-      "GMOnlyTag": "GM only",
-      "SaveFailed": "The setting could not be saved.",
-      "Empty": "No features have been registered yet.",
-      "SearchPlaceholder": "Search features...",
-      "SearchHint": "Filter by name or description",
-      "SearchEmpty": "No features match your search.",
-      "EnabledSummary": "features enabled",
-      "Footer": "Changes are saved automatically. Features that require a reload are marked."
-    },
-    "Categories": {
-      "Tweaks": "Tweaks",
-      "TweaksHint": "Small interaction and productivity improvements.",
-      "CoreCSS": "Core CSS",
-      "CoreCSSHint": "Visual refinements to the Foundry interface.",
-      "TextEditor": "Text Editor",
-      "TextEditorHint": "Customizations and improvements for the text editor.",
-      "SceneControls": "Scene Controls",
-      "SceneControlsHint": "Additional tools for scene navigation and control.",
-      "Tokens": "Tokens",
-      "TokensHint": "Improvements to token selection, movement, and interaction.",
-      "ActorSidebar": "Actor Sidebar Tab",
-      "ActorSidebarHint": "Actor filters, search, and directory presentation.",
-      "CombatSidebar": "Combat Sidebar Tab",
-      "CombatSidebarHint": "Combat Tracker organization improvements.",
-      "ActorSheet": "Actor Sheet",
-      "ActorSheetHint": "Interface improvements and quick access on actor sheets.",
-      "CompendiumSidebar": "Compendium Sidebar Tab",
-      "CompendiumSidebarHint": "Compendium filtering and search.",
-      "JournalSidebar": "Journal Sidebar Tab",
-      "JournalSidebarHint": "Journal thumbnails and navigation improvements."
-    },
     "Features": {
-      "ChatTimeTooltip": {
-        "Name": "Chat Message Date and Time Tooltip",
-        "Hint": "Shows the full date and time when hovering over a chat message timestamp."
-      },
-      "ClickAnywhereCloseMainMenu": {
-        "Name": "Click Anywhere to Close Main Menu",
-        "Hint": "Closes the Main Menu when you click the screen, as long as it was already open before the click. The hotbar's menu button can still open it normally."
-      },
-      "DisguiseUnreachableLinks": {
-        "Name": "Disguise Unreachable Links",
-        "Hint": "For players, replaces Actor and Journal links without LIMITED permission with plain text, removing the icon and link."
-      },
       "BatchSelect": {
         "Name": "Batch Select",
         "Hint": "Hold Ctrl + Shift and click documents, folders, or compendiums in the Sidebar. Drag selected documents onto folders or the tab root to move them together. Drag selected Items onto a character sheet to add them all at once. Drag selected Actors onto the canvas to create their tokens. A normal click anywhere else clears the selection.",
@@ -80,26 +17,6 @@
         "DeleteBatchUnavailable": "Could not resolve every selected document. Nothing was deleted.",
         "DeleteBatchPartial": "Deleted {{deleted}} item(s); {{failed}} could not be deleted.",
         "DeleteBatchError": "The batch delete operation could not be completed."
-      },
-      "OneJournalHandout": {
-        "Name": "One Journal Handout",
-        "Hint": "Adds a button to Journal headers to share the current page to a dedicated players Journal, preserving handout order."
-      },
-      "DualMonitorSupport": {
-        "Name": "Dual Monitor Support",
-        "Hint": "Centers new dialogs and popups in the left or right half of the Foundry window. Works in both the browser and the desktop application. To use both displays, stretch the Foundry window across the monitors."
-      },
-      "FolderClearing": {
-        "Name": "Folder Clearing",
-        "Hint": "Adds a folder context-menu option to delete, after confirmation, documents directly inside it. The folder and its subfolders are preserved.",
-        "ContextMenuLabel": "Clear Folder Contents",
-        "ConfirmTitle": "Clear folder: {{folder}}",
-        "ConfirmMessage": "This will permanently delete {{count}} document(s) directly inside “{{folder}}”.",
-        "ConfirmDetail": "The folder and all subfolders will be kept. Documents inside subfolders will not be deleted.",
-        "Empty": "This folder has no documents directly inside it.",
-        "Success": "Deleted {{count}} document(s) from “{{folder}}”.",
-        "Failed": "The folder contents could not be deleted.",
-        "FolderNotFound": "Could not identify the selected folder."
       },
       "BetterThumbnailsDisplay": {
         "Name": "Actor Portrait Framing",
@@ -118,93 +35,60 @@
           "PortraitAdjustmentsHint": "Personal settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Actor sheets and token images are excluded."
         }
       },
-      "AddedModuleInformation": {
-        "Name": "Added Module Information",
-        "Hint": "Adds dependency status tags to Manage Modules: active (green), installed but inactive (blue), or missing (red). Each required module also lists which other modules depend on it, with clickable links between entries.",
-        "Requires": "Requires",
-        "Supports": "Supports",
-        "DependencyActive": "Required module is installed and active",
-        "DependencyInactive": "Required module is installed but inactive",
-        "DependencyMissing": "Required module is not installed",
-        "JumpToDependent": "Jump to a module that requires this package"
-      },
-      "CustomFonts": {
-        "Name": "Custom Fonts",
-        "Hint": "Lets the GM add local font files through Foundry's native font manager and expose fonts marked for the Text Editor to everyone in the world.",
-        "ManageFonts": "Manage fonts…",
-        "FontManagerUnavailable": "The Foundry font manager is not available in this version.",
-        "SettingsMenuHint": "Opens Foundry's native font manager. New or changed fonts are loaded into the current session without restarting Foundry."
-      },
-      "TextEditorLayout": {
-        "Name": "Text Editor Layout",
-        "Hint": "Separates heading styles into their own dropdown, keeps structural and insertion controls on the first row, and groups common formatting controls on a second row.",
-        "Headings": "Headings",
-        "Format": "Format",
-        "Font": "Font",
-        "FontSize": "Font Size"
+      "ConfigurationOrganizer": {
+        "Name": "Configuration Organizer",
+        "Hint": "Creates custom folders to visually group module categories in Foundry's Game Settings and Controls Configuration windows."
       }
     },
-    "OneJournalHandout": {
-      "ShareCurrentPage": "Share page with players",
-      "Settings": {
-        "SourceJournal": "Source Journal",
-        "SourceJournalHint": "Journal used to organize original pages. 'All Journals' allows sharing from any Journal except the configured destinations.",
-        "PlayersJournal": "Players Journal",
-        "PlayersJournalHint": "Journal that receives copies of shared pages. Share this Journal with players using Foundry's normal ownership permissions.",
-        "SharingMode": "What to do with the original page",
-        "SharingModeHint": "Keep leaves the page in its source Journal. Archive creates a copy in the archive Journal and removes the original. Delete removes the original after the players' copy has been created and shared.",
-        "KeepOriginal": "Keep in source Journal",
-        "ArchiveOriginal": "Move to archive Journal",
-        "DeleteOriginal": "Delete from source Journal",
-        "ArchiveJournal": "Archive Journal",
-        "ArchiveJournalHint": "Destination for archived copies. Required when the sharing mode is Archive.",
-        "OpenForGM": "Open the shared page for the GM",
-        "OpenForGMHint": "After sharing, also opens the newly created page in the players Journal for the GM.",
-        "ExcludedUsers": "Players excluded from automatic opening",
-        "ConfigureExcludedUsers": "Configure excluded players",
-        "ExcludedUsersHint": "Choose players who should not have shared handouts opened automatically.",
-        "ExcludedUsersDescription": "Excluded players will still have normal access to the Journal if they have permission, but the shared page will not be opened automatically for them.",
-        "NoPlayers": "There are no players in this world.",
-        "Players": "Players",
-        "SaveBlacklist": "Save exclusions",
-        "AllJournals": "All Journals",
-        "SelectJournal": "Select a Journal",
-        "MenuName": "One Journal Handout Settings",
-        "MenuLabel": "Configure page sharing",
-        "MenuHint": "Configure source and destination Journals, original-page handling, GM opening, and excluded players in one window.",
-        "SaveSettings": "Save settings",
-        "Saved": "One Journal Handout settings saved.",
-        "SaveFailed": "Could not save One Journal Handout settings.",
-        "Errors": {
-          "SourcePlayersMustDiffer": "The source and players Journals must be different.",
-          "ArchiveRequired": "Select an archive Journal when using archive mode.",
-          "ArchiveMustDiffer": "The archive Journal must be different from the source and players Journals.",
-          "InvalidSharingMode": "Select a valid action for the original page."
-        }
-      },
-      "Messages": {
-        "Shared": "Page shared with players.",
-        "AlreadyShared": "This page has already been shared. The existing copy was opened again."
-      },
-      "Errors": {
-        "MissingPlayersJournal": "Choose a players Journal in the module settings first.",
-        "MissingArchiveJournal": "Choose an archive Journal before using the Archive sharing mode.",
-        "MissingSourcePage": "The current Journal page could not be identified.",
-        "ShareFailed": "The page could not be shared. Check permissions and settings.",
-        "NoEligiblePlayers": "No selected players have permission to view the players Journal.",
-        "ShareInProgress": "A share operation for this Journal page is already in progress.",
-        "SourceCleanupFailed": "The handout was shared, but the original page could not be archived or deleted.",
-        "GMOpenFailed": "The handout was shared, but could not be opened in the GM's Journal window."
-      }
-    },
-    "DualMonitorSupport": {
-      "Settings": {
-        "Side": "Side for new dialogs and popups",
-        "SideHint": "Choose which half of the Foundry window should center new dialogs and popups. Select None to keep the default positioning.",
-        "None": "None — default positioning",
-        "Left": "Left",
-        "Right": "Right"
-      }
+    "ConfigurationOrganizer": {
+      "SettingName": "Configuration Organizer layout",
+      "SettingHint": "Stores the personal organization of module categories.",
+      "Title": "Configuration Organizer",
+      "Description": "Create shared folders to organize modules in Foundry's Game Settings and Controls Configuration.",
+      "OpenManager": "Organize module folders",
+      "FolderNamePlaceholder": "Folder name",
+      "SearchModules": "Search modules...",
+      "NoSearchResults": "No modules match your search.",
+      "CreateFolder": "Create folder",
+      "Unorganized": "Unorganized modules",
+      "EmptyFolder": "Drop modules here",
+      "NoModules": "No installed modules were found.",
+      "DeleteFolder": "Delete folder",
+      "DragHint": "Left-click to switch the current folder. Ctrl+left-click another folder or Unorganized modules to open a second list. Drag a folder onto a pane header to place it there; drag the second pane title back to the sidebar to reposition it. Use search to filter modules; right-click a folder in the sidebar for its options.",
+      "SaveFailed": "Could not save the folder organization.",
+      "SortMode": "Order",
+      "SortManual": "Manual",
+      "SortAlphabetical": "Alphabetical",
+      "OpenFailed": "Could not open the Configuration Organizer. Check the console for details.",
+      "FolderOrderMode": "Folder order",
+      "FolderOrderAlphabetical": "Alphabetical",
+      "FolderOrderManual": "Manual",
+      "FolderPosition": "Position",
+      "Folders": "Folders",
+      "FolderModuleCount": "Modules in folder",
+      "FolderContextMenu": "Folder options",
+      "FolderContextRename": "Edit name",
+      "FolderContextPosition": "Change position",
+      "FolderContextClear": "Clear folder",
+      "FolderContextDelete": "Delete folder",
+      "FolderDialogRenameTitle": "Rename folder",
+      "FolderDialogPositionTitle": "Change folder position",
+      "FolderDialogNameLabel": "Folder name",
+      "FolderDialogCancel": "Cancel",
+      "FolderDialogSave": "Save",
+      "CollapseFolders": "Collapse folder area",
+      "ExpandFolders": "Expand folder area",
+      "ComparisonPane": "Module transfer",
+      "SearchFolders": "Search folders or modules...",
+      "NoFolderSearchResults": "No folders contain matching modules.",
+      "EditFolderName": "Edit folder name",
+      "ModuleDescriptionShow": "Show module description",
+      "ModuleDescriptionHide": "Hide module description",
+      "ModuleDescriptionEmpty": "No description was provided for this module.",
+      "FolderView": "Folder view",
+      "ModuleView": "Module view",
+      "ListView": "List view",
+      "GridView": "Grid view"
     }
   }
 }

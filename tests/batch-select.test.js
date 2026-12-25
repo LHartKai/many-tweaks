@@ -717,8 +717,55 @@ describe("Batch Select — document moves", () => {
       user: { id: "user-1" }
     });
 
-    assert.deepEqual(result, { moved: 0, failed: 1, skipped: 0 });
+    assert.deepEqual(result, { moved: 0, failed: 2, skipped: 0 });
     assert.equal(updateCount, 0);
+  });
+
+  it("counts every selected document as failed when a missing document aborts the move", async () => {
+    let updateCount = 0;
+    const document = {
+      id: "a1", folder: null, canUserModify: () => true,
+      async update() { updateCount += 1; }
+    };
+    const result = await moveBatchDocuments({
+      ids: ["a1", "missing"],
+      collection: { get: (id) => id === "a1" ? document : null },
+      folder: { id: "folder-1" },
+      user: { id: "user-1" }
+    });
+
+    assert.deepEqual(result, { moved: 0, failed: 2, skipped: 0 });
+    assert.equal(updateCount, 0);
+  });
+
+  it("skips already-destined documents before checking edit permissions", async () => {
+    let updateCount = 0;
+    const documents = [
+      {
+        id: "already-there",
+        folder: { id: "folder-1" },
+        canUserModify: () => false,
+        async update() { assert.fail("No update is needed for this document."); }
+      },
+      {
+        id: "needs-moving",
+        folder: null,
+        canUserModify: () => true,
+        async update(data) {
+          updateCount += 1;
+          assert.deepEqual(data, { folder: "folder-1" });
+        }
+      }
+    ];
+    const result = await moveBatchDocuments({
+      ids: ["already-there", "needs-moving"],
+      collection: { get: (id) => documents.find((document) => document.id === id) },
+      folder: { id: "folder-1" },
+      user: { id: "user-1" }
+    });
+
+    assert.deepEqual(result, { moved: 1, failed: 0, skipped: 1 });
+    assert.equal(updateCount, 1);
   });
 
   it("reports individual update failures", async () => {
@@ -1320,7 +1367,7 @@ describe("Batch Select — folder root and canvas drops", () => {
       clientY: 0
     });
 
-    assert.deepEqual(missing, { created: 0, failed: 1 });
+    assert.deepEqual(missing, { created: 0, failed: 2 });
     assert.deepEqual(denied, { created: 0, failed: 1 });
     assert.equal(createCalls, 0);
   });
@@ -1513,6 +1560,30 @@ describe("Batch Select — Actor sheet transfers", () => {
     assert.ok(calls[0].data.every((item) => !("_id" in item) && !("folder" in item) && !("sort" in item)));
   });
 
+  it("counts every selected Item as failed when a missing source Item aborts creation", async () => {
+    const { createBatchOwnedItems } = await import("../scripts/features/tweaks/batch-select.js");
+    let createCalls = 0;
+    const sourceItem = {
+      id: "item-1",
+      toObject: () => ({ _id: "item-1", name: "Item 1", type: "loot" })
+    };
+    const actor = {
+      documentName: "Actor",
+      canUserModify: () => true,
+      async createEmbeddedDocuments() { createCalls += 1; return []; }
+    };
+    const result = await createBatchOwnedItems({
+      ids: ["item-1", "missing-item"],
+      collection: { get: (id) => id === "item-1" ? sourceItem : null },
+      actor,
+      application: {},
+      user: { id: "gm" }
+    });
+
+    assert.deepEqual(result, { created: 0, failed: 2 });
+    assert.equal(createCalls, 0);
+  });
+
   it("uses the ActorSheet V1 array-aware item creation helper when available", async () => {
     const { createBatchOwnedItems } = await import("../scripts/features/tweaks/batch-select.js");
     const sourceItems = ["item-1", "item-2"].map((id) => ({
@@ -1595,6 +1666,24 @@ describe("Batch Select — directory root destinations", () => {
     const target = getDirectoryDropTarget(headerArea, contexts, payload);
     assert.equal(target.folder, null);
     assert.equal(target.isRoot, true);
+  });
+
+  it("does not treat a drop outside the registered directory as a source-root drop", async () => {
+    const outsideElement = {
+      nodeType: 1,
+      closest: () => null
+    };
+    const root = {
+      contains: () => false,
+      querySelector: () => null
+    };
+    const application = { documentName: "Item", collection: {}, tabName: "items" };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    const payload = {
+      version: 1, tabId: "items", documentName: "Item", ids: ["item-1", "item-2"]
+    };
+
+    assert.equal(getDirectoryDropTarget(outsideElement, contexts, payload), null);
   });
 
   it("does not treat directory buttons or inputs as root drop targets", async () => {

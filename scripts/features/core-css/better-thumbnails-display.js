@@ -382,7 +382,14 @@ export async function editActorSidebarPortrait(actor) {
   const settings = { ...currentSettings };
   if (next.zoom === 1 && next.x === 50 && next.y === 50) delete settings[actor.id];
   else settings[actor.id] = next;
-  await game.settings.set(MODULE_ID, SETTING_KEY, settings);
+  try {
+    await game.settings.set(MODULE_ID, SETTING_KEY, settings);
+  } catch (error) {
+    // A live preview has already been applied. Restore the last saved values
+    // when persistence fails so an unsaved crop is not left on screen.
+    activeController?.refresh();
+    throw error;
+  }
   activeController?.refresh();
   return true;
 }

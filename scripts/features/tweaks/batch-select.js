@@ -285,21 +285,23 @@ export async function moveBatchDocuments({ ids, collection, folder = null, user 
   const documents = uniqueIds.map((id) => collection.get?.(id));
   const missing = documents.filter((document) => !document).length;
   const validDocuments = documents.filter(Boolean);
-  const denied = validDocuments.filter((document) =>
-    typeof document.canUserModify === "function"
-      && !document.canUserModify(user, "update")
-  ).length;
-
-  // Do not perform a partial move if any selected document is missing or
-  // cannot be updated by the current user.
-  if (missing > 0 || denied > 0) {
-    return { moved: 0, failed: missing + denied, skipped: 0 };
-  }
-
   const pending = validDocuments.filter((document) =>
     (document.folder?.id ?? null) !== destinationFolderId
   );
   const skipped = validDocuments.length - pending.length;
+  const denied = pending.filter((document) =>
+    typeof document.canUserModify === "function"
+      && !document.canUserModify(user, "update")
+  ).length;
+
+  // Documents already in the destination need no permission check. Keep the
+  // move atomic for documents that actually require an update.
+  if (missing > 0) {
+    return { moved: 0, failed: uniqueIds.length, skipped: 0 };
+  }
+  if (denied > 0) {
+    return { moved: 0, failed: pending.length, skipped };
+  }
   const results = await Promise.allSettled(
     pending.map((document) => document.update({ folder: destinationFolderId }))
   );
@@ -688,7 +690,9 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
   if (tabId && tabId !== payload.tabId) return null;
 
   const context = getDirectoryContext(contexts, element)
-    ?? getDirectoryContextByTab(contexts, payload.tabId, payload.documentName);
+    ?? (tabId === payload.tabId
+      ? getDirectoryContextByTab(contexts, payload.tabId, payload.documentName)
+      : null);
   if (
     !context
     || context.tabId !== payload.tabId
@@ -846,7 +850,7 @@ export async function createBatchOwnedItems({ ids, collection, actor, applicatio
   const missing = sourceItems.filter((item) => !item).length;
   const validItems = sourceItems.filter(Boolean);
 
-  if (missing > 0) return { created: 0, failed: missing };
+  if (missing > 0) return { created: 0, failed: uniqueIds.length };
 
   const itemData = validItems.map((item) => {
     const data = item.toObject();
@@ -988,7 +992,7 @@ export async function createBatchActorTokens({
 
   // Avoid placing only a subset of the selected actors.
   if (missing > 0 || denied > 0) {
-    return { created: 0, failed: missing + denied };
+    return { created: 0, failed: uniqueIds.length };
   }
 
   const origin = canvasInstance.canvasCoordinatesFromClient({ x: clientX, y: clientY });

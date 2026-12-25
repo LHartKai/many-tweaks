@@ -18,12 +18,11 @@ Many Tweaks is designed as one package with independently managed features. User
 
 - Foundry v14 module manifest and ES module entry point.
 - Feature registry and lifecycle manager with isolated activation and cleanup.
-- Custom ApplicationV2 settings window with category tabs, live search, enabled-feature counts, and independent toggles. The tabbed navigation follows the Paranormal Tweaks settings pattern while retaining Many Tweaks' existing colors.
-- Independent Boolean settings for each registered feature.
+- Native Foundry module settings for enabling or disabling each feature with independent Boolean options.
 - Portuguese (Brazilian) and English localizations, checked for missing keys.
 - GitHub Actions validation and automated lifecycle tests.
 
-All registered features are disabled by default. Open **Configure Features** in the Many Tweaks module settings to enable them.
+All registered features are disabled by default. Open Foundry's standard **Settings → Configure Settings → Module Settings → Many Tweaks** section and enable each feature with its native checkbox. Changes are saved through Foundry's normal settings flow.
 
 ## Feature lifecycle contract
 
@@ -66,69 +65,20 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 
 | Category | Feature | Default | Scope |
 | --- | --- | --- | --- |
-| Tweaks | Chat Message Date and Time Tooltip | Off | Client |
-| Tweaks | Click Anywhere to Close Main Menu | Off | Client |
-| Tweaks | Dual Monitor Support | Off | Client |
-| Tweaks | Folder Clearing | Off | World |
-| Tweaks | Disguise Unreachable Links | Off | World |
-| Tweaks | Added Module Information | Off | Client |
 | Tweaks | Batch Select | Off | Client |
-| Tweaks | One Journal Handout | Off | World |
+| Tweaks | Configuration Organizer | Off | Client |
 | Core CSS | Better Thumbnails Display | Off | Client |
-| Text Editor | Custom Fonts | Off | World |
-| Text Editor | Text Editor Layout | Off | Client |
-
-### One Journal Handout
-
-When enabled, a **Share page with players** control appears in eligible Journal Entry sheet headers for GMs, even before a Players Journal destination has been selected. Clicking the control reports when the destination still needs configuration. Once configured, it copies the currently viewed page into that Journal, appending it after existing pages and recording a source flag to prevent duplicate copies. The source Journal can be restricted to one Journal or left open to all Journals.
-
-All One Journal Handout options are collected in one **Configure page sharing** button in the Foundry module settings. Its window includes the source and players Journals, the action for the original page (keep, archive, or delete), whether the page also opens for the GM, and the excluded-player list. Excluding a player only prevents automatic opening; it does not change document permissions.
-
-Player delivery uses Foundry v14's `Journal.show` API with the selected recipients. The players Journal still needs normal Foundry ownership permissions; this feature does not bypass access controls.
-
-### Click Anywhere to Close Main Menu
-
-When enabled, a primary-button click anywhere in the game interface closes the Foundry Main Menu if it was already open when the click began. The feature records whether the menu was open during the capture phase and requests closure in a microtask after the click dispatch completes. This still works when an inner control stops event propagation, while allowing the hotbar's menu button to open the Main Menu from the same click without immediately closing it. Right-clicks are ignored.
-
-### Dual Monitor Support
-
-Choose **None**, **Left**, or **Right** in the Many Tweaks module settings. When a new framed ApplicationV2 dialog or popup is opened without an explicit position, it is centered in the selected half of the Foundry window. Existing and explicitly positioned windows are left alone.
-
-The feature measures the viewport belonging to the application's own document. This supports the Foundry desktop application (which embeds Chromium) as well as browser clients, and avoids using the main renderer's dimensions for a detached ApplicationV2 window. To use the feature across two physical monitors, stretch the main Foundry window across both displays. It does not move native operating-system windows between monitors or detect the physical monitor arrangement.
-
 ### Better Thumbnails Display
 
 Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
 
+### Configuration Organizer
 
-### Folder Clearing
+When enabled, the same client-side folder layout is applied in two native Foundry windows: **Game Settings** and **Controls Configuration**. A folder assignment belongs to the module ID, so placing Dice So Nice in a folder such as Tweaks in either view places that same module in Tweaks in the other view as well. Folder order, per-folder module order, and collapsed state are shared too.
 
-Right-click a folder in a Foundry sidebar directory and choose **Clear Folder Contents**. The action is available only to the GM and asks for confirmation before deleting any documents. It deletes only documents assigned directly to the selected folder; the folder itself and all nested folders are preserved, including their contents. Empty folders show an informational message, and compendium folders are ignored.
+The folder manager is available from the header of both windows. It lists all installed modules, including inactive ones, so their assignments can be prepared in advance. Core and the active game system remain fixed outside user folders. Folders are alphabetically ordered by default, with an optional manual order and numbered Position field. Modules inside each folder are also alphabetically sorted by default, with an optional manual drag-and-drop order per folder.
 
-The operation uses the folder's Foundry v14 `documentCollection` and `documentClass.deleteDocuments` APIs. It re-checks which selected documents still belong to the folder after confirmation so a document moved elsewhere while the dialog was open is not deleted.
-
-### Disguise Unreachable Links
-
-When enabled by the GM, players see links to Actors, Journal Entries, and Journal Entry Pages as ordinary text when they do not have at least `LIMITED` permission on the target. The original link and its icon are removed, but the visible link text is preserved.
-
-Both legacy ApplicationV1 and modern ApplicationV2 render hooks are supported. Compendium links are evaluated using the compendium pack's permissions. The GM is not affected. If a target cannot be resolved or its permission cannot be checked, the link is left unchanged rather than guessing.
-
-This is a presentation improvement, not an access-control mechanism: Foundry's document permissions remain responsible for preventing unauthorized access.
-
-### Custom Fonts
-
-A dedicated **Manage fonts…** button appears in the Foundry module settings alongside **Configure Features**. It opens Foundry v14's native Font Configuration window. Mark fonts as available to the Text Editor and store their files at URLs the Foundry server can serve to every player. When the core `fonts` setting is updated, Many Tweaks calls Foundry's `FontConfig.loadFont` for newly-added or changed font definitions on connected clients. A Foundry restart is not required; an editor that was already open may need to be reopened to rebuild its font dropdown.
-
-### Text Editor Layout
-
-The H1–H6 styles are moved out of the general **Format** dropdown into a dedicated **Headings** dropdown. Structural, font, and insertion controls stay on the first row; bold, italic, underline, strike-through, and code are grouped on a second row. A **Font Size** dropdown applies a size from 8 px to 72 px to the selected text, or to text typed next when the selection is empty. Existing inline styles on the selected text are preserved.
-
-### Added Module Information
-
-When enabled, the Foundry v14 **Manage Modules** window highlights required-module tags according to their status: green for installed and active, blue for installed but inactive, and red for missing. Modules that are required by other installed modules also receive a **Supports** line listing those dependents. Click a dependency or dependent tag to scroll to that module's entry. Existing Foundry dependency tags are reused and styled; a supplemental **Requires** line is added only when the manager does not already render a tag for a declared requirement.
-
-This is a client-side presentation improvement. It does not install, enable, disable, or change dependencies; Foundry's normal module-management workflow remains in control.
-
+The integration keeps each menu's native presentation: CategoryBrowser navigation in Game Settings and Controls Configuration is grouped by visual CSS ordering without replacing Foundry's tab buttons or tab handlers. Search continues to work, and collapsed folders temporarily expand while searching.
 ### Batch Select
 
 Hold **Ctrl + Shift** and click a document, folder, or compendium entry in a Sidebar directory to add it to the selection. Repeat the same gesture on a selected entry to remove it. On macOS, **Command + Shift** is also accepted.

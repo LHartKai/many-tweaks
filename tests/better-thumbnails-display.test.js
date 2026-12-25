@@ -7,6 +7,7 @@ import {
   applyPortraitAdjustmentsToChat,
   applyPortraitAdjustmentsToCombatTracker,
   betterThumbnailsDisplay,
+  editActorSidebarPortrait,
   buildPortraitEditorContent,
   getActorIdFromContextTarget,
   getPortraitAdjustment,
@@ -473,5 +474,39 @@ describe("Actor Sidebar Portrait Adjustment — v14 context menu and dialog", ()
     assert.equal(await promptPortraitAdjustment({ name: "Hero" }, {
       DialogV2: { prompt: async () => null }
     }), null);
+  });
+
+  it("restores the saved framing when saving a live preview fails", async () => {
+    const image = createImage(actors.get("actor-a").img);
+    const row = createRow("actor-a", image);
+    const previousDocument = globalThis.document;
+    const previousGet = game.settings.get;
+    const previousSet = game.settings.set;
+    const previousDialog = globalThis.foundry.applications.api.DialogV2;
+
+    globalThis.document = {
+      baseURI: "http://localhost/",
+      querySelectorAll(selector) {
+        return selector.startsWith(".directory-item") ? [row] : [];
+      }
+    };
+    game.settings.get = (_moduleId, key) => key === "actor-sidebar-portrait-adjustments" ? {} : {};
+    game.settings.set = async () => { throw new Error("settings write failed"); };
+    globalThis.foundry.applications.api.DialogV2 = {
+      prompt: async () => ({ zoom: 2, x: 25, y: 75 })
+    };
+
+    const cleanup = betterThumbnailsDisplay.enable();
+    try {
+      await assert.rejects(editActorSidebarPortrait(actors.get("actor-a")), /settings write failed/);
+      assert.equal(image.style.getPropertyValue("transform"), "");
+      assert.equal(image.style.getPropertyValue("object-position"), "");
+    } finally {
+      cleanup();
+      globalThis.document = previousDocument;
+      game.settings.get = previousGet;
+      game.settings.set = previousSet;
+      globalThis.foundry.applications.api.DialogV2 = previousDialog;
+    }
   });
 });

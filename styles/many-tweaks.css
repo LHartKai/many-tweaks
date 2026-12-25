@@ -1,806 +1,13 @@
-#many-tweaks-settings .window-content {
-  padding: 0;
-  overflow: hidden;
-}
-
-.many-tweaks-settings-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  max-height: 100%;
-  min-height: 0;
-  padding: 1rem;
-  overflow: auto;
-  color: var(--color-text-primary);
-}
-
-.many-tweaks-settings-hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.1rem 1.2rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 12px;
-  background: linear-gradient(120deg,
-    color-mix(in srgb, var(--color-level-info, #4c91d2) 12%, var(--background)),
-    var(--background) 72%);
-}
-
-.many-tweaks-settings-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  min-width: 0;
-}
-
-.many-tweaks-brand-mark {
-  display: grid;
-  width: 3rem;
-  height: 3rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 45%, var(--color-border-light-primary));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 14%, var(--background));
-  color: var(--color-level-info, #4c91d2);
-  font-size: 1.25rem;
-}
-
-.many-tweaks-brand-copy {
-  min-width: 0;
-}
-
-.many-tweaks-settings-eyebrow {
-  display: block;
-  margin-bottom: 0.2rem;
-  color: var(--color-text-secondary);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-}
-
-.many-tweaks-brand-copy h2 {
-  margin: 0;
-  border: 0;
-  font-size: 1.35rem;
-  line-height: 1.2;
-}
-
-.many-tweaks-brand-copy p {
-  margin: 0.35rem 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-  line-height: 1.45;
-}
-
-.many-tweaks-settings-summary {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.1rem;
-  padding-left: 0.8rem;
-  border-left: 1px solid var(--color-border-light-primary);
-}
-
-.many-tweaks-settings-summary strong {
-  font-size: 1.5rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.many-tweaks-settings-summary strong span {
-  color: var(--color-text-secondary);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.many-tweaks-settings-summary small {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-10);
-  white-space: nowrap;
-}
-
-.many-tweaks-settings-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.many-tweaks-settings-search {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
-  padding: 0.48rem 0.7rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 8px;
-  background: var(--background);
-  color: var(--color-text-secondary);
-}
-
-.many-tweaks-settings-search:focus-within {
-  border-color: var(--color-border-highlight);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-level-info, #4c91d2) 17%, transparent);
-}
-
-.many-tweaks-settings-search input {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--color-text-primary);
-  box-shadow: none;
-}
-
-.many-tweaks-settings-search input:focus {
-  box-shadow: none;
-}
-
-.many-tweaks-settings-search-hint {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-11);
-  white-space: nowrap;
-}
-
-.many-tweaks-settings-categories {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.many-tweaks-category {
-  overflow: hidden;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 10px;
-  background: var(--background);
-}
-
-.many-tweaks-category-header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid var(--color-border-light-primary);
-  background: color-mix(in srgb, var(--color-text-primary) 3%, var(--background));
-}
-
-.many-tweaks-category-icon {
-  display: grid;
-  width: 2.15rem;
-  height: 2.15rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 12%, var(--background));
-  color: var(--color-level-info, #4c91d2);
-  font-size: 0.95rem;
-}
-
-.many-tweaks-category-copy {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.many-tweaks-category-copy h3 {
-  margin: 0;
-  font-size: var(--font-size-14);
-  font-weight: 700;
-}
-
-.many-tweaks-category-copy p {
-  margin: 0.15rem 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-11);
-  line-height: 1.35;
-}
-
-.many-tweaks-category-count {
-  flex: 0 0 auto;
-  padding: 0.2rem 0.5rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 999px;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-10);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.many-tweaks-feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 0.55rem;
-  padding: 0.65rem;
-}
-
-.many-tweaks-feature-card {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--color-text-primary) 2%, var(--background));
-  transition: border-color 120ms ease, background-color 120ms ease;
-}
-
-.many-tweaks-feature-card:hover {
-  border-color: var(--color-border-highlight);
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 5%, var(--background));
-}
-
-.many-tweaks-feature-copy {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.many-tweaks-feature-heading {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.55rem;
-}
-
-.many-tweaks-feature-heading h4 {
-  margin: 0;
-  font-size: var(--font-size-13);
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.many-tweaks-feature-copy p {
-  margin: 0.3rem 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-11);
-  line-height: 1.45;
-}
-
-.many-tweaks-feature-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: var(--color-text-secondary);
-  font-size: 0.62rem;
-  white-space: nowrap;
-}
-
-.many-tweaks-feature-state > span {
-  width: 0.38rem;
-  height: 0.38rem;
-  border-radius: 50%;
-  background: var(--color-text-secondary);
-}
-
-.many-tweaks-feature-state.is-enabled {
-  color: var(--color-level-success);
-}
-
-.many-tweaks-feature-state.is-enabled > span {
-  background: var(--color-level-success);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-level-success) 16%, transparent);
-}
-
-.many-tweaks-feature-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.6rem;
-  margin-top: 0.45rem;
-}
-
-.many-tweaks-feature-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: var(--color-text-secondary);
-  font-size: 0.62rem;
-}
-
-.many-tweaks-runtime-status {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1rem;
-  color: var(--color-text-secondary);
-  font-size: 0.62rem;
-}
-
-.many-tweaks-runtime-status.is-active { color: var(--color-level-success); }
-.many-tweaks-runtime-status.is-pending { color: var(--color-level-warning); }
-.many-tweaks-runtime-status.is-error { color: var(--color-level-error); }
-
-.many-tweaks-feature-manage {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.45rem;
-  padding: 0.35rem 0.55rem;
-  border: 1px solid var(--color-border-light-2);
-  border-radius: 5px;
-  background: transparent;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-12);
-  cursor: pointer;
-}
-.many-tweaks-feature-manage:hover {
-  border-color: var(--color-border-highlight);
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 10%, transparent);
-}
-
-.many-tweaks-feature-toggle {
-  display: grid;
-  flex: 0 0 auto;
-  width: 2.65rem;
-  height: 1.5rem;
-  margin: 0.05rem 0 0;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: none;
-  cursor: pointer;
-}
-
-.many-tweaks-feature-toggle-track {
-  display: flex;
-  align-items: center;
-  width: 2.45rem;
-  height: 1.35rem;
-  padding: 0.14rem;
-  border: 1px solid var(--color-border-light-2);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-text-primary) 12%, var(--background));
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.many-tweaks-feature-toggle-track > span {
-  width: 0.93rem;
-  height: 0.93rem;
-  border-radius: 50%;
-  background: var(--color-text-secondary);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 22%);
-  transition: transform 140ms ease, background-color 140ms ease;
-}
-
-.many-tweaks-feature-toggle.is-enabled .many-tweaks-feature-toggle-track {
-  justify-content: flex-end;
-  border-color: var(--color-level-success);
-  background: color-mix(in srgb, var(--color-level-success) 74%, var(--background));
-}
-
-.many-tweaks-feature-toggle.is-enabled .many-tweaks-feature-toggle-track > span {
-  background: white;
-}
-
-.many-tweaks-feature-toggle:hover:not(:disabled) .many-tweaks-feature-toggle-track {
-  border-color: var(--color-border-highlight);
-}
-
-.many-tweaks-feature-toggle:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-.many-tweaks-feature-toggle:disabled {
-  cursor: not-allowed;
-  opacity: 0.42;
-}
-
-.many-tweaks-settings-no-results,
-.many-tweaks-empty {
-  margin: 0;
-  padding: 1rem;
-  border: 1px dashed var(--color-border-light-primary);
-  border-radius: 8px;
-  color: var(--color-text-secondary);
-  text-align: center;
-}
-
-.many-tweaks-settings-footer {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.75rem 0.2rem 0.1rem;
-  border-top: 1px solid var(--color-border-light-primary);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-11);
-  line-height: 1.4;
-}
-
-.many-tweaks-settings-footer > i {
-  margin-top: 0.1rem;
-}
-
-.many-tweaks-settings-panel [hidden] {
-  display: none !important;
-}
-
 #sidebar .directory-item.many-tweaks-batch-selected {
   background-color: var(--color-level-info-bg, rgba(76, 145, 210, 0.16));
   box-shadow: inset 3px 0 0 var(--color-level-info, #4c91d2);
 }
-
-@media (max-width: 620px) {
-  .many-tweaks-settings-panel {
-    padding: 0.7rem;
-  }
-
-  .many-tweaks-settings-hero {
-    align-items: flex-start;
-    padding: 0.85rem;
-  }
-
-  .many-tweaks-settings-summary {
-    padding-left: 0.55rem;
-  }
-
-  .many-tweaks-settings-search-hint {
-    display: none;
-  }
-
-  .many-tweaks-feature-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 
 /* Batch Select: active drop target feedback. */
 #sidebar .directory-item.many-tweaks-batch-drop-target {
   outline: 2px solid var(--color-level-success, #4b9b68);
   outline-offset: -2px;
   background-color: var(--color-level-success-bg, rgba(75, 155, 104, 0.16));
-}
-
-/* Settings typography: stronger contrast, larger sizing, and familiar glyphs. */
-#many-tweaks-settings .many-tweaks-settings-panel {
-  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-#many-tweaks-settings .many-tweaks-brand-copy h2 {
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-#many-tweaks-settings .many-tweaks-brand-copy p {
-  color: var(--color-text-primary);
-  font-size: 13px;
-  line-height: 1.5;
-  opacity: 0.9;
-}
-
-#many-tweaks-settings .many-tweaks-settings-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-
-#many-tweaks-settings .many-tweaks-settings-summary small {
-  font-size: 11px;
-  font-weight: 600;
-  opacity: 0.92;
-}
-
-#many-tweaks-settings .many-tweaks-settings-search {
-  font-size: 14px;
-}
-
-#many-tweaks-settings .many-tweaks-settings-search input {
-  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-#many-tweaks-settings .many-tweaks-settings-search-hint {
-  font-size: 12px;
-  opacity: 0.92;
-}
-
-#many-tweaks-settings .many-tweaks-category-copy h3 {
-  color: var(--color-text-primary);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-#many-tweaks-settings .many-tweaks-category-copy p {
-  color: var(--color-text-primary);
-  font-size: 12.5px;
-  line-height: 1.45;
-  opacity: 0.88;
-}
-
-#many-tweaks-settings .many-tweaks-category-count {
-  color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0.9;
-}
-
-#many-tweaks-settings .many-tweaks-feature-heading h4 {
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-#many-tweaks-settings .many-tweaks-feature-copy p {
-  color: var(--color-text-primary);
-  font-size: 13px;
-  line-height: 1.5;
-  opacity: 0.9;
-}
-
-#many-tweaks-settings .many-tweaks-feature-state {
-  color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0.92;
-}
-
-#many-tweaks-settings .many-tweaks-feature-note {
-  color: var(--color-text-primary);
-  font-size: 11.5px;
-  opacity: 0.88;
-}
-
-#many-tweaks-settings .many-tweaks-settings-footer {
-  color: var(--color-text-primary);
-  font-size: 12px;
-  line-height: 1.5;
-  opacity: 0.92;
-}
-
-#many-tweaks-settings .many-tweaks-settings-no-results,
-#many-tweaks-settings .many-tweaks-empty {
-  color: var(--color-text-primary);
-  font-size: 13px;
-}
-
-@media (max-width: 620px) {
-  #many-tweaks-settings .many-tweaks-brand-copy p,
-  #many-tweaks-settings .many-tweaks-feature-copy p {
-    font-size: 12.5px;
-  }
-}
-
-
-/* Tabbed settings layout, following the Paranormal Tweaks navigation pattern. */
-.many-tweaks-settings-tabs {
-  display: flex;
-  align-items: stretch;
-  gap: 0.15rem;
-  min-width: 0;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--color-border-light-primary);
-  scrollbar-width: thin;
-}
-
-.many-tweaks-settings-tab {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.7rem;
-  margin: 0;
-  padding: 0.58rem 0.8rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 5px 5px 0 0;
-  background: transparent;
-  color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: none;
-}
-
-.many-tweaks-settings-tab:hover {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 8%, transparent);
-  box-shadow: none;
-}
-
-.many-tweaks-settings-tab.is-active {
-  border-bottom-color: var(--color-level-info, #4c91d2);
-  border-radius: 5px 5px 0 0;
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 9%, transparent);
-  color: var(--color-level-info, #4c91d2);
-}
-
-.many-tweaks-settings-tab:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
-}
-
-.many-tweaks-tab-count {
-  padding: 0.08rem 0.35rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 999px;
-  color: var(--color-text-secondary);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.many-tweaks-settings-panels {
-  min-height: 0;
-}
-
-.many-tweaks-category-panel[hidden],
-.many-tweaks-settings-tab[hidden] {
-  display: none !important;
-}
-
-.many-tweaks-category-intro {
-  margin: 0 0 0.7rem;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.many-tweaks-feature-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.many-tweaks-feature-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-width: 0;
-  padding: 0.75rem 0.85rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--color-text-primary) 2%, var(--background));
-  cursor: default;
-  transition: border-color 120ms ease, background-color 120ms ease;
-}
-
-.many-tweaks-feature-row:hover {
-  border-color: var(--color-border-highlight);
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 5%, var(--background));
-}
-
-.many-tweaks-feature-copy {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-}
-
-.many-tweaks-feature-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.6rem;
-}
-
-.many-tweaks-feature-heading h3 {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.many-tweaks-feature-row .many-tweaks-feature-copy > p {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.many-tweaks-feature-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.65rem;
-  margin-top: 0.25rem;
-}
-
-.many-tweaks-feature-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  opacity: 0.92;
-}
-
-.many-tweaks-feature-toggle {
-  display: grid;
-  flex: 0 0 auto;
-  width: 2.75rem;
-  height: 1.55rem;
-  margin: 0;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: none;
-}
-
-.many-tweaks-feature-toggle-track {
-  display: flex;
-  align-items: center;
-  width: 2.55rem;
-  height: 1.4rem;
-  padding: 0.14rem;
-  border: 1px solid var(--color-border-light-2);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-text-primary) 12%, var(--background));
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.many-tweaks-feature-toggle-track > span {
-  width: 0.96rem;
-  height: 0.96rem;
-  border-radius: 50%;
-  background: var(--color-text-secondary);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 22%);
-  transition: transform 140ms ease, background-color 140ms ease;
-}
-
-.many-tweaks-feature-toggle.is-enabled .many-tweaks-feature-toggle-track {
-  justify-content: flex-end;
-  border-color: var(--color-level-success);
-  background: color-mix(in srgb, var(--color-level-success) 74%, var(--background));
-}
-
-.many-tweaks-feature-toggle.is-enabled .many-tweaks-feature-toggle-track > span {
-  background: white;
-}
-
-.many-tweaks-feature-toggle:hover:not(:disabled) {
-  border: 0;
-  box-shadow: none;
-}
-
-.many-tweaks-feature-toggle:hover:not(:disabled) .many-tweaks-feature-toggle-track {
-  border-color: var(--color-border-highlight);
-}
-
-.many-tweaks-feature-toggle:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-.many-tweaks-feature-toggle:disabled {
-  cursor: not-allowed;
-  opacity: 0.42;
-}
-
-@media (max-width: 620px) {
-  .many-tweaks-settings-tabs {
-    margin-right: -0.2rem;
-    padding-bottom: 0.1rem;
-  }
-
-  .many-tweaks-settings-tab {
-    padding-inline: 0.6rem;
-    font-size: 12px;
-  }
-
-  .many-tweaks-feature-row {
-    align-items: flex-start;
-    padding: 0.7rem;
-  }
-
-  .many-tweaks-feature-heading {
-    align-items: flex-start;
-  }
 }
 
 /* Multi-document folder and canvas destinations. */
@@ -814,7 +21,6 @@
   outline: 3px solid var(--color-level-info, #4c91d2);
   outline-offset: -3px;
 }
-
 
 /* Batch Select: highlight an Actor sheet while selected Items are dragged over it. */
 .many-tweaks-batch-sheet-drop-target {
@@ -830,147 +36,6 @@
   background-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 7%, transparent);
 }
 
-
-/* Keep the window chrome, search, category tabs and footer fixed.
-   ApplicationV2 manages scrolling on the category content container only. */
-#many-tweaks-settings .window-content {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  max-height: 100%;
-  padding: 0;
-  overflow: hidden;
-}
-
-#many-tweaks-settings .many-tweaks-settings-panel {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0.85rem;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  max-height: 100%;
-  padding: 1rem;
-  overflow: hidden;
-}
-
-#many-tweaks-settings .many-tweaks-settings-hero,
-#many-tweaks-settings .many-tweaks-settings-toolbar,
-#many-tweaks-settings .many-tweaks-settings-tabs,
-#many-tweaks-settings .many-tweaks-settings-footer {
-  flex: 0 0 auto;
-}
-
-#many-tweaks-settings .many-tweaks-settings-panels {
-  display: block;
-  flex: 1 1 0;
-  width: 100%;
-  height: 0;
-  min-width: 0;
-  min-height: 0;
-  max-height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto !important;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-text-secondary) transparent;
-  -webkit-overflow-scrolling: touch;
-}
-
-#many-tweaks-settings .many-tweaks-category-panel {
-  min-height: 100%;
-  padding: 0.1rem 0.2rem 0.65rem 0;
-}
-
-#many-tweaks-settings .many-tweaks-category-panel[hidden] {
-  display: none !important;
-}
-
-/* Return to cards: the category tabs remain, while each feature is a separate card. */
-#many-tweaks-settings .many-tweaks-feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  align-items: stretch;
-  gap: 0.65rem;
-  padding: 0 0.05rem 0.25rem;
-}
-
-#many-tweaks-settings .many-tweaks-feature-card {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-width: 0;
-  min-height: 100%;
-  padding: 0.85rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--color-text-primary) 2%, var(--background));
-  transition: border-color 120ms ease, background-color 120ms ease;
-}
-
-#many-tweaks-settings .many-tweaks-feature-card:hover {
-  border-color: var(--color-border-highlight);
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 5%, var(--background));
-}
-
-#many-tweaks-settings .many-tweaks-feature-heading h3 {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-#many-tweaks-settings .many-tweaks-feature-card .many-tweaks-feature-copy > p {
-  margin: 0.3rem 0 0;
-  color: var(--color-text-primary);
-  font-size: 13px;
-  line-height: 1.5;
-  opacity: 0.9;
-}
-
-#many-tweaks-settings .many-tweaks-category-intro {
-  margin: 0 0 0.7rem;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-#many-tweaks-settings .many-tweaks-feature-state {
-  color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0.92;
-}
-
-#many-tweaks-settings .many-tweaks-feature-note {
-  color: var(--color-text-primary);
-  font-size: 11.5px;
-  opacity: 0.88;
-}
-
-#many-tweaks-settings .many-tweaks-settings-no-results {
-  flex: 0 0 auto;
-}
-
-@media (max-width: 620px) {
-  #many-tweaks-settings .many-tweaks-settings-panel {
-    padding: 0.7rem;
-  }
-
-  #many-tweaks-settings .many-tweaks-feature-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* Batch Select feedback for Actor sheets and the complete directory root. */
 .many-tweaks-batch-sheet-drop-target {
   outline: 2px dashed var(--color-level-info, #4c91d2);
@@ -984,286 +49,2020 @@
   background-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 7%, transparent);
 }
 
-.many-tweaks-one-journal-blacklist-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.many-tweaks-one-journal-blacklist-form fieldset {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  max-height: 340px;
-  overflow: auto;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 8px;
-}
-
-.many-tweaks-one-journal-blacklist-form label.checkbox {
-  display: flex;
+/* Configuration Organizer — native Game Settings navigation. */
+.many-tweaks-configuration-folder-header {
+  display: flex !important;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.25rem 0;
+  justify-content: flex-start !important;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+  gap: 0.48rem;
+  margin: 0.3rem 0;
+  padding: 0.42rem 0.58rem;
+  border: 1px solid color-mix(in srgb, var(--color-level-warning, #c99b45) 28%, var(--color-border-light-primary));
+  border-left: 2px solid var(--color-level-warning, #c99b45);
+  border-radius: 6px;
+  background: transparent !important;
   color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left !important;
+  white-space: normal;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.many-tweaks-one-journal-blacklist-form .form-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.25rem;
+.many-tweaks-configuration-nav--vertical .many-tweaks-configuration-folder-header {
+  align-self: stretch;
+  width: 100%;
 }
 
-
-/* Added Module Information — dependency badges in the v14 Module Management app. */
-.many-tweaks-module-info-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.35rem;
-  margin-block: 0.3rem 0.1rem;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-11, 0.75rem);
-  line-height: 1.4;
+.many-tweaks-configuration-nav--horizontal .many-tweaks-configuration-folder-header {
+  align-self: center;
+  width: auto;
+  max-width: 12rem;
+  min-height: 2rem;
 }
 
-.many-tweaks-module-info-label {
-  margin-inline-end: 0.1rem;
-  color: var(--color-text-primary);
-  font-weight: 700;
+.many-tweaks-configuration-folder-header:hover {
+  border-color: color-mix(in srgb, var(--color-level-warning, #c99b45) 55%, var(--color-border-light-primary));
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
-.many-tweaks-module-information-tag {
+.many-tweaks-configuration-folder-header:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.many-tweaks-configuration-folder-header > i:first-child {
   display: inline-flex;
+  flex: 0 0 0.65rem;
   align-items: center;
   justify-content: center;
-  min-height: 1.25rem;
-  margin: 0;
-  padding: 0.08rem 0.4rem;
-  border: 1px solid var(--color-border-light-2);
-  border-radius: 3px;
-  box-shadow: none;
-  font: inherit;
-  font-size: 0.68rem;
-  line-height: 1.25;
-  text-decoration: none;
-  cursor: default;
+  width: 0.65rem;
+  color: var(--color-text-secondary);
+  font-size: 0.62rem;
 }
 
-button.many-tweaks-module-information-tag {
-  cursor: pointer;
-}
-
-.many-tweaks-module-information-tag.many-tweaks-module-status-active {
-  border-color: color-mix(in srgb, var(--color-level-success, #3ba55c) 55%, var(--color-border-light-2));
-  color: var(--color-level-success, #3ba55c);
-  background: color-mix(in srgb, var(--color-level-success, #3ba55c) 14%, transparent);
-}
-
-.many-tweaks-module-information-tag.many-tweaks-module-status-inactive {
-  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 55%, var(--color-border-light-2));
-  color: var(--color-level-info, #4c91d2);
-  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 14%, transparent);
-}
-
-.many-tweaks-module-information-tag.many-tweaks-module-status-missing {
-  border-color: color-mix(in srgb, var(--color-level-error, #d64f4f) 62%, var(--color-border-light-2));
-  color: var(--color-level-error, #d64f4f);
-  background: color-mix(in srgb, var(--color-level-error, #d64f4f) 14%, transparent);
-}
-
-.many-tweaks-module-information-tag.many-tweaks-module-status-dependent {
-  border-color: color-mix(in srgb, var(--color-level-warning, #d68c32) 55%, var(--color-border-light-2));
-  color: var(--color-level-warning, #d68c32);
-  background: color-mix(in srgb, var(--color-level-warning, #d68c32) 12%, transparent);
-}
-
-button.many-tweaks-module-information-tag:hover {
-  filter: brightness(1.12);
-}
-
-.many-tweaks-module-information-tag:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-
-/* Text Editor Layout — a real second ProseMirror toolbar row. */
-menu.many-tweaks-pm-toolbar-layout {
-  display: flex !important;
-  flex-flow: row wrap !important;
-  align-items: center;
-  align-content: flex-start;
-  gap: 0.12rem 0.22rem;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
-
-menu.many-tweaks-pm-toolbar-layout > .many-tweaks-pm-toolbar-secondary {
-  display: flex !important;
-  flex: 0 0 100% !important;
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.12rem 0.28rem;
-  width: 100%;
-  min-width: 0;
-  margin: 0 !important;
-  padding: 0.08rem 0 0 !important;
-  border: 0 !important;
-  list-style: none;
-  order: 99;
-}
-
-menu.many-tweaks-pm-toolbar-layout > .many-tweaks-pm-toolbar-secondary > button {
+.many-tweaks-configuration-folder-header > i:nth-child(2) {
+  display: inline-flex;
   flex: 0 0 auto;
-  margin: 0 !important;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-level-warning, #c99b45);
+  font-size: 0.84rem;
 }
 
-menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format {
-  min-width: 2rem;
-  border-radius: 4px;
-}
-
-menu.many-tweaks-pm-toolbar-layout .many-tweaks-pm-quick-format:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.many-tweaks-pm-headings,
-.many-tweaks-pm-font-size {
+.many-tweaks-configuration-folder-header > span {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.many-tweaks-pm-font-size-entry {
-  min-width: 4.5rem;
-  text-align: center;
+.many-tweaks-configuration-module-in-folder {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(100% - 0.55rem);
+  max-width: calc(100% - 0.55rem);
+  margin-inline-start: 0.55rem !important;
+  padding-inline-start: 1.55rem !important;
+  border-inline-start: 2px solid color-mix(
+    in srgb,
+    var(--color-level-warning, #c99b45) 48%,
+    var(--color-border-light-primary)
+  ) !important;
+  border-radius: 0 5px 5px 0;
+  background: transparent !important;
 }
 
-
-/* One Journal Handout — single grouped settings window. */
-.many-tweaks-one-journal-settings .window-content {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  max-height: 100%;
-  padding: 0;
-  overflow: hidden;
+.many-tweaks-configuration-module-in-folder::before {
+  position: absolute;
+  inset-inline-start: 0.45rem;
+  top: 50%;
+  width: 0.62rem;
+  border-top: 1px solid color-mix(
+    in srgb,
+    var(--color-level-warning, #c99b45) 58%,
+    var(--color-border-light-primary)
+  );
+  content: "";
+  pointer-events: none;
 }
 
-.many-tweaks-one-journal-settings-form {
+.many-tweaks-configuration-module-in-folder:is(.active, .is-active, [aria-selected="true"]) {
+  border-inline-start-color: var(--color-level-warning, #c99b45) !important;
+  background: transparent !important;
+}
+
+.many-tweaks-configuration-module-collapsed {
+  display: none !important;
+}
+
+/* Configuration Organizer — independent folder-management window. */
+#many-tweaks-configuration-organizer .window-content {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 0.85rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.many-tweaks-configuration-organizer {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.75rem;
+  overflow: hidden;
+  color: var(--color-text-primary);
+}
+.many-tweaks-configuration-organizer-intro {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-text-primary) 2.5%, var(--background));
+}
+.many-tweaks-configuration-organizer-mark {
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 24%, var(--color-border-light-primary));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 8%, var(--background));
+  color: var(--color-level-info, #4c91d2);
+  font-size: 0.95rem;
+}
+.many-tweaks-configuration-organizer-intro h2 {
+  margin: 0;
+  border: 0;
+  font-size: 0.98rem;
+  line-height: 1.2;
+}
+.many-tweaks-configuration-organizer-intro p {
+  margin: 0.18rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  line-height: 1.3;
+}
+.many-tweaks-configuration-organizer-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
   width: 100%;
   height: 0;
   min-width: 0;
   min-height: 0;
-  max-height: 100%;
-  padding: 0.75rem;
   overflow-x: hidden;
   overflow-y: auto !important;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-text-secondary) transparent;
-  -webkit-overflow-scrolling: touch;
-  color: var(--color-text-primary);
+  scrollbar-color: color-mix(in srgb, var(--color-text-secondary) 65%, transparent) transparent;
+  padding: 0.05rem 0.2rem 0.35rem 0.05rem;
 }
-.many-tweaks-one-journal-settings-form .form-group {
+.many-tweaks-configuration-organizer-content::-webkit-scrollbar {
+  width: 7px;
+}
+.many-tweaks-configuration-organizer-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+.many-tweaks-configuration-organizer-content::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-text-secondary) 65%, transparent);
+  background-clip: padding-box;
+}
+.many-tweaks-configuration-organizer-create {
   display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.many-tweaks-configuration-organizer-create input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.95rem;
+  padding: 0.25rem 0.5rem;
+  font-size: var(--font-size-12);
+}
+.many-tweaks-configuration-organizer-create button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.95rem;
+  height: 1.95rem;
   margin: 0;
+  padding: 0.2rem 0.65rem;
+  font-size: var(--font-size-12);
+  white-space: nowrap;
 }
-.many-tweaks-one-journal-settings-form .form-group > label,
-.many-tweaks-one-journal-settings-form fieldset > legend {
-  color: var(--color-text-primary);
-  font-weight: 650;
+.many-tweaks-configuration-organizer-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-width: 0;
 }
-.many-tweaks-one-journal-settings-form .hint,
-.many-tweaks-one-journal-settings-form .notes {
+.many-tweaks-configuration-organizer-hint {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
-  line-height: 1.4;
+  font-size: var(--font-size-10);
+  line-height: 1.3;
 }
-.many-tweaks-one-journal-settings-form fieldset {
+.many-tweaks-configuration-organizer-hint i {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+}
+.many-tweaks-organizer-folder,
+.many-tweaks-organizer-unorganized {
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 9px;
+  background: var(--background);
+}
+.many-tweaks-organizer-folder-header,
+.many-tweaks-organizer-unorganized > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.55rem;
+  border-bottom: 1px solid var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 2.5%, var(--background));
+}
+.many-tweaks-organizer-folder-title,
+.many-tweaks-organizer-unorganized > header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.many-tweaks-organizer-folder-title > i,
+.many-tweaks-organizer-unorganized > header > i {
+  color: var(--color-level-warning, #d6a348);
+}
+.many-tweaks-organizer-folder-title input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 4rem;
+  max-width: 18rem;
+  height: 1.65rem;
+  margin: 0;
+  padding: 0.12rem 0.35rem;
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--font-size-12);
+  font-weight: 650;
+}
+.many-tweaks-organizer-folder-title input:focus {
+  border-color: var(--color-border-highlight);
+  background: var(--background);
+}
+.many-tweaks-organizer-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  font-variant-numeric: tabular-nums;
+}
+.many-tweaks-organizer-folder-items,
+.many-tweaks-organizer-unorganized-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 2rem;
+  padding: 0.3rem;
+}
+.many-tweaks-organizer-module {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 1.85rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text-primary) 1.8%, var(--background));
+  font-size: var(--font-size-12);
+  line-height: 1.25;
+  cursor: default;
+  user-select: none;
+}
+.many-tweaks-organizer-module:hover {
+  border-color: color-mix(in srgb, var(--color-border-highlight) 55%, transparent);
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 5%, var(--background));
+}
+.many-tweaks-organizer-module > i:first-child {
+  color: var(--color-text-secondary);
+}
+.many-tweaks-organizer-module > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.many-tweaks-organizer-module.is-dragging {
+  opacity: 0.4;
+}
+.many-tweaks-organizer-folder.is-drop-target,
+.many-tweaks-organizer-unorganized.is-drop-target {
+  outline: 2px dashed color-mix(in srgb, var(--color-level-success, #4b9b68) 72%, var(--color-border-light-primary));
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 4%, var(--background));
+}
+.many-tweaks-organizer-module.is-insertion-target {
+  position: relative;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 3%, var(--background));
+}
+.many-tweaks-organizer-module.is-insertion-target::before {
+  position: absolute;
+  top: -0.22rem;
+  right: 0.35rem;
+  left: 0.35rem;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--color-level-success, #4b9b68);
+  content: "";
+  pointer-events: none;
+}
+.many-tweaks-organizer-drop-empty,
+.many-tweaks-configuration-organizer-empty {
+  margin: 0;
+  padding: 0.8rem;
+  border: 1px dashed var(--color-border-light-primary);
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  text-align: center;
+}
+.many-tweaks-configuration-organizer-empty {
+  padding: 1.2rem;
+}
+@media (max-width: 560px) {
+  .many-tweaks-configuration-organizer {
+    padding: 0.6rem;
+  }
+  .many-tweaks-configuration-organizer-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .many-tweaks-configuration-organizer-folder-order {
+    align-self: flex-end;
+  }
+  .many-tweaks-organizer-folder-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .many-tweaks-organizer-folder-title {
+    width: 100%;
+  }
+  .many-tweaks-organizer-folder-controls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* Configuration Organizer — per-folder sorting and clearer drag targets. */
+
+.many-tweaks-configuration-organizer-folder-order {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+}
+.many-tweaks-configuration-organizer-folder-order label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  white-space: nowrap;
+}
+.many-tweaks-configuration-organizer-folder-order select {
+  width: 7.2rem;
+  min-width: 7.2rem;
+  height: 1.7rem;
+  margin: 0;
+  padding: 0.08rem 1.35rem 0.08rem 0.4rem;
+  font-size: var(--font-size-11);
+}
+.many-tweaks-organizer-folder-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+/* Keep the folder title and management controls inside one expanding header.
+   The controls occupy their own row instead of overflowing the folder card. */
+.many-tweaks-organizer-folder-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-folder-title {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-folder-title input {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 18rem;
+  min-width: 4rem;
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-folder-controls {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-folder-controls > label,
+.many-tweaks-organizer-folder-controls > button {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.many-tweaks-organizer-folder-controls > button {
+  width: 1.75rem;
+  min-width: 1.75rem;
+  height: 1.65rem;
+  min-height: 1.65rem;
+  padding: 0;
+  margin: 0;
+}
+
+.many-tweaks-organizer-sort select {
+  max-width: min(9.5rem, 100%);
+  min-width: min(7.2rem, 100%);
+  box-sizing: border-box;
+}
+
+.many-tweaks-organizer-position {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  white-space: nowrap;
+}
+.many-tweaks-organizer-position input {
+  width: 2.7rem;
+  min-width: 0;
+  height: 1.65rem;
+  margin: 0;
+  padding: 0.05rem 0.2rem;
+  text-align: center;
+  font-size: var(--font-size-11);
+  font-variant-numeric: tabular-nums;
+}
+.many-tweaks-organizer-position input::-webkit-inner-spin-button,
+.many-tweaks-organizer-position input::-webkit-outer-spin-button {
+  opacity: 1;
+}
+.many-tweaks-organizer-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  white-space: nowrap;
+}
+.many-tweaks-organizer-sort select {
+  width: 6.6rem;
+  min-width: 5.8rem;
+  max-width: 6.6rem;
+  height: 1.65rem;
+  margin: 0;
+  padding: 0.08rem 1.35rem 0.08rem 0.35rem;
+  font-size: var(--font-size-11);
+}
+.many-tweaks-organizer-module {
+  position: relative;
+}
+@media (max-width: 560px) {
+  .many-tweaks-organizer-folder-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .many-tweaks-organizer-folder-controls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+
+/* Controls Configuration — keep folder headers close to the native category tabs. */
+.many-tweaks-configuration-nav--controls .many-tweaks-configuration-folder-header--controls {
+  margin: 0.2rem 0.25rem;
+  padding: 0.38rem 0.45rem;
+  border: 0;
+  border-inline-start: 2px solid var(--color-border-light-primary);
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  font-weight: 600;
+}
+
+.many-tweaks-configuration-nav--controls .many-tweaks-configuration-folder-header--controls:hover {
+  border-color: var(--color-border-highlight);
+  background: transparent !important;
+  color: var(--color-text-primary);
+}
+
+
+/* Configuration Organizer — split-pane folder browser and generous drag targets. */
+#many-tweaks-configuration-organizer .window-content {
+  min-height: 0;
+  overflow: hidden;
+}
+.many-tweaks-configuration-organizer-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+  height: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden !important;
+}
+.many-tweaks-organizer-browser {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(13rem, 0.42fr) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  height: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-text-primary) 1.5%, var(--background));
+}
+.many-tweaks-organizer-sidebar {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-inline-end: 1px solid var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 2%, var(--background));
+}
+.many-tweaks-organizer-sidebar-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.35rem;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--color-border-light-primary);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.many-tweaks-organizer-sidebar-header > i {
+  color: var(--color-level-warning, #d6a348);
+}
+.many-tweaks-organizer-sidebar-header > span {
+  display: inline-flex;
+  min-width: 1.25rem;
+  justify-content: center;
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.many-tweaks-organizer-folder-list {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.4rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text-secondary) 60%, transparent) transparent;
+}
+.many-tweaks-organizer-folder-entry {
+  appearance: none;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.55rem;
+  margin: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+.many-tweaks-organizer-folder-entry:hover {
+  border-color: var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--background));
+}
+.many-tweaks-organizer-folder-entry.is-selected {
+  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 35%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 10%, var(--background));
+  box-shadow: inset 2px 0 0 var(--color-level-info, #4c91d2);
+}
+.many-tweaks-organizer-folder-entry > i {
+  flex: 0 0 auto;
+  color: var(--color-level-warning, #d6a348);
+  font-size: 0.9rem;
+}
+.many-tweaks-organizer-folder-entry-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-12);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.many-tweaks-organizer-folder-entry-meta {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.3rem;
+}
+.many-tweaks-organizer-folder-entry-position {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1rem;
+  height: 1.25rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  font-variant-numeric: tabular-nums;
+}
+.many-tweaks-organizer-count {
+  min-width: 1.35rem;
+  padding: 0.08rem 0.35rem;
+  font-size: var(--font-size-10);
+  font-variant-numeric: tabular-nums;
+}
+.many-tweaks-organizer-sidebar-divider {
+  flex: 0 0 auto;
+  height: 1px;
+  margin: 0.35rem 0.15rem;
+  background: var(--color-border-light-primary);
+}
+.many-tweaks-organizer-unorganized-entry > i {
+  color: var(--color-text-secondary);
+}
+.many-tweaks-organizer-folder-entry.is-drop-target,
+.many-tweaks-organizer-module-list.is-drop-target {
+  outline: 2px dashed var(--color-level-success, #4b9b68);
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 10%, var(--background));
+}
+.many-tweaks-organizer-detail {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+}
+.many-tweaks-organizer-detail-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  border-bottom: 1px solid var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 2.5%, var(--background));
+}
+.many-tweaks-organizer-detail-title {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.many-tweaks-organizer-detail-title > i {
+  flex: 0 0 auto;
+  color: var(--color-level-warning, #d6a348);
+}
+.many-tweaks-organizer-detail-title > strong {
+  overflow: hidden;
+  font-size: var(--font-size-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.many-tweaks-organizer-detail-title > input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 18rem;
+  height: 1.8rem;
+  margin: 0;
+  padding: 0.15rem 0.35rem;
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--font-size-12);
+  font-weight: 650;
+}
+.many-tweaks-organizer-detail-title > input:focus {
+  border-color: var(--color-border-highlight);
+  background: var(--background);
+}
+.many-tweaks-organizer-detail-controls {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.many-tweaks-organizer-detail-controls > button {
+  width: 1.8rem;
+  min-width: 1.8rem;
+  height: 1.8rem;
+  min-height: 1.8rem;
+  margin: 0;
+  padding: 0;
+}
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-position input {
+  width: 2.6rem;
+  height: 1.75rem;
+}
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-sort select {
+  width: 6rem;
+  min-width: 5.5rem;
+  max-width: 6rem;
+  height: 1.75rem;
+}
+.many-tweaks-organizer-module-list {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+  min-height: 0;
+  height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.55rem;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text-secondary) 60%, transparent) transparent;
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text-primary) 2%, var(--background));
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module:active {
+  cursor: grabbing;
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module > i:first-child {
+  flex: 0 0 auto;
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module.is-dragging {
+  opacity: 0.38;
+  border-style: dashed;
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module.is-insertion-target {
+  border-color: var(--color-level-success, #4b9b68);
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 7%, var(--background));
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-drop-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 8rem;
+  border: 1px dashed var(--color-border-light-primary);
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+}
+.many-tweaks-organizer-drop-empty > i {
+  font-size: 1.1rem;
+  opacity: 0.65;
+}
+@media (max-width: 640px) {
+  .many-tweaks-organizer-browser {
+    grid-template-columns: minmax(10.5rem, 0.42fr) minmax(0, 1fr);
+  }
+  .many-tweaks-organizer-detail-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .many-tweaks-organizer-detail-controls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .many-tweaks-organizer-folder-entry {
+    gap: 0.35rem;
+    padding-inline: 0.4rem;
+  }
+}
+
+
+/* Configuration Organizer — folder drag ordering, metadata and context menu. */
+.many-tweaks-organizer-folder-entry[draggable="true"] {
+  cursor: grab;
+}
+.many-tweaks-organizer-folder-entry.is-folder-dragging {
+  opacity: 0.42;
+  cursor: grabbing;
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target {
+  position: relative;
+  border-color: var(--color-level-success, #4b9b68);
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 9%, var(--background));
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target[data-folder-drop-placement="before"]::before,
+.many-tweaks-organizer-folder-entry.is-folder-drop-target[data-folder-drop-placement="after"]::after {
+  position: absolute;
+  right: 0.25rem;
+  left: 0.25rem;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--color-level-success, #4b9b68);
+  content: "";
+  pointer-events: none;
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target[data-folder-drop-placement="before"]::before {
+  top: -2px;
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target[data-folder-drop-placement="after"]::after {
+  bottom: -2px;
+}
+.many-tweaks-organizer-folder-list.is-folder-order-drop-target {
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 5%, transparent);
+}
+.many-tweaks-organizer-folder-entry-position {
+  min-width: 1.8rem;
+  padding: 0 0.22rem;
+  font-weight: 700;
+}
+.many-tweaks-organizer-folder-entry-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14rem;
+  min-width: 1.35rem;
+  height: 1.3rem;
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-primary) 3%, var(--background));
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  font-variant-numeric: tabular-nums;
+}
+.many-tweaks-organizer-folder-entry-count i {
+  font-size: 0.62rem;
+  opacity: 0.75;
+}
+.many-tweaks-configuration-organizer {
+  position: relative;
+}
+.many-tweaks-organizer-context-menu {
+  position: absolute;
+  z-index: 100;
+  display: flex;
+  width: 196px;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 6px;
+  background: var(--background);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+.many-tweaks-organizer-context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.15rem;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  text-align: left;
+  cursor: pointer;
+}
+.many-tweaks-organizer-context-menu-item:hover,
+.many-tweaks-organizer-context-menu-item:focus-visible {
+  border-color: var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, var(--background));
+}
+.many-tweaks-organizer-context-menu-item > i {
+  width: 1rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.many-tweaks-organizer-context-menu-item.is-destructive {
+  color: var(--color-level-error, #d45b5b);
+}
+.many-tweaks-organizer-context-menu-item.is-destructive > i {
+  color: inherit;
+}
+.many-tweaks-organizer-context-menu-divider {
+  height: 1px;
+  margin: 0.2rem 0.15rem;
+  background: var(--color-border-light-primary);
+}
+
+.many-tweaks-organizer-detail-title > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 650;
+}
+.many-tweaks-organizer-folder-entry {
+  -webkit-user-drag: element;
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target {
+  z-index: 1;
+}
+
+
+
+/* Configuration Organizer — focused folder edit dialogs. */
+.many-tweaks-organizer-dialog-backdrop {
+  position: absolute;
+  z-index: 250;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 1rem;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 48%);
+  backdrop-filter: blur(2px);
+}
+.many-tweaks-organizer-dialog {
+  box-sizing: border-box;
+  width: min(100%, 22rem);
+  padding: 1rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--color-text-primary);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 38%);
+}
+.many-tweaks-organizer-dialog > h3 {
+  margin: 0 0 0.85rem;
+  padding: 0;
+  border: 0;
+  font-size: var(--font-size-16);
+  line-height: 1.3;
+}
+.many-tweaks-organizer-dialog-form {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+}
+.many-tweaks-organizer-dialog-form > label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  font-weight: 650;
+}
+.many-tweaks-organizer-dialog-form > input {
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
+  height: 2.25rem;
   margin: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border-light-primary);
-  border-radius: 6px;
+  padding: 0.35rem 0.55rem;
+  font-size: var(--font-size-13);
 }
-.many-tweaks-one-journal-users {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 0.25rem 0.75rem;
-  min-width: 0;
-  padding: 0.25rem;
-}
-.many-tweaks-one-journal-users .checkbox,
-.many-tweaks-one-journal-settings-form .checkbox {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  margin: 0;
-}
-.many-tweaks-one-journal-users .checkbox span { overflow-wrap: anywhere; }
-.many-tweaks-one-journal-settings-form .form-footer {
+.many-tweaks-organizer-dialog-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 0.25rem;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+.many-tweaks-organizer-dialog-button {
+  min-width: 5.25rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--background));
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  cursor: pointer;
+}
+.many-tweaks-organizer-dialog-button:hover,
+.many-tweaks-organizer-dialog-button:focus-visible {
+  border-color: var(--color-border-highlight);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, var(--background));
+}
+.many-tweaks-organizer-dialog-button.is-primary {
+  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 55%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 16%, var(--background));
+  font-weight: 650;
 }
 
 
-/* Compact native settings: subtle Many Tweaks blue-gradient heading for Dual Monitor Support. */
-#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"]) {
+/* Configuration Organizer — paired module panes and collapsible folder navigator. */
+.many-tweaks-organizer-browser.is-sidebar-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.many-tweaks-organizer-browser.is-sidebar-collapsed > .many-tweaks-organizer-sidebar {
+  display: none;
+}
+.many-tweaks-organizer-sidebar-toggle {
+  display: inline-flex;
+  flex: 0 0 1.8rem;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  min-width: 1.8rem;
+  height: 1.8rem;
+  min-height: 1.8rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text-primary) 3%, var(--background));
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.many-tweaks-organizer-sidebar-toggle:hover,
+.many-tweaks-organizer-sidebar-toggle:focus-visible {
+  border-color: var(--color-border-highlight);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, var(--background));
+  color: var(--color-text-primary);
+}
+.many-tweaks-organizer-folder-entry.is-comparison-target {
+  border-color: color-mix(in srgb, var(--color-level-success, #4b9b68) 55%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 7%, var(--background));
+  box-shadow: inset 2px 0 0 var(--color-level-success, #4b9b68);
+}
+.many-tweaks-organizer-module-panels {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  height: 0;
+  overflow: hidden;
+}
+.many-tweaks-organizer-module-panels.is-split-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.many-tweaks-organizer-module-panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.many-tweaks-organizer-module-panels.is-split-view > .many-tweaks-organizer-module-panel + .many-tweaks-organizer-module-panel {
+  border-inline-start: 1px solid var(--color-border-light-primary);
+}
+.many-tweaks-organizer-module-panel-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 2.5%, var(--background));
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+}
+.many-tweaks-organizer-module-panel-header > i {
+  flex: 0 0 auto;
+  color: var(--color-level-warning, #d6a348);
+}
+.many-tweaks-organizer-module-panel-header > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.many-tweaks-organizer-module-panel-header > span {
+  flex: 0 0 auto;
+  min-width: 1.25rem;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+
+/* Configuration Organizer — pane navigation, module search and folder drop slots. */
+.many-tweaks-organizer-detail-header[data-folder-pane-drop="primary"].is-folder-pane-drop-target,
+.many-tweaks-organizer-module-panel-header[data-folder-pane-drop="comparison"].is-folder-pane-drop-target {
+  outline: 2px dashed var(--color-level-success, #4b9b68);
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 11%, var(--background));
+}
+.many-tweaks-organizer-pane-folder-select {
+  flex: 1 1 auto;
+  min-width: 4rem;
+  max-width: 22rem;
+  height: 1.85rem;
+  margin: 0;
+  padding: 0.15rem 1.7rem 0.15rem 0.45rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--background));
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  font-weight: 650;
+}
+.many-tweaks-organizer-pane-folder-select:focus-visible {
+  border-color: var(--color-border-highlight);
+  outline: 1px solid var(--color-border-highlight);
+}
+.many-tweaks-organizer-module-search {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 2.35rem;
+  margin: 0.5rem 0.65rem 0;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 48%, var(--color-border-light-primary));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-text-primary) 9%, var(--background));
+  color: var(--color-text-primary);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%);
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+.many-tweaks-organizer-module-search:hover {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 72%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 11%, var(--background));
+}
+.many-tweaks-organizer-module-search:focus-within {
+  border-color: var(--color-border-highlight);
+  background: color-mix(in srgb, var(--color-text-primary) 12%, var(--background));
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 16%),
+    0 0 0 2px color-mix(in srgb, var(--color-border-highlight) 24%, transparent);
+}
+.many-tweaks-organizer-module-search > i {
+  flex: 0 0 auto;
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+.many-tweaks-organizer-module-search > input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 1.8rem;
+  margin: 0;
+  padding: 0.15rem 0.25rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+}
+.many-tweaks-organizer-module-search > input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 0.95;
+}
+.many-tweaks-organizer-module-search > input:focus {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module[hidden] {
+  display: none !important;
+}
+.many-tweaks-organizer-search-empty {
+  margin: 0.35rem;
+  padding: 1rem 0.6rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  text-align: center;
+}
+.many-tweaks-organizer-search-empty[hidden] {
+  display: none !important;
+}
+.many-tweaks-organizer-module-panels.is-split-view > .many-tweaks-organizer-module-panel + .many-tweaks-organizer-module-panel {
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-secondary) 36%, transparent);
+}
+.many-tweaks-organizer-panel-sort {
+  flex: 0 0 auto;
+  width: 6.25rem;
+  min-width: 5.5rem;
+  height: 1.7rem;
+  margin: 0;
+  padding: 0.1rem 1.35rem 0.1rem 0.35rem;
+  font-size: var(--font-size-10);
+}
+.many-tweaks-organizer-module-panel-header .many-tweaks-organizer-pane-folder-select {
+  max-width: none;
+  height: 1.7rem;
+  font-size: var(--font-size-11);
+}
+@media (max-width: 720px) {
+  .many-tweaks-organizer-browser {
+    grid-template-columns: minmax(9rem, 0.36fr) minmax(0, 1fr);
+  }
+  .many-tweaks-organizer-module-panels.is-split-view {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.many-tweaks-organizer-module-panel-header[draggable="true"] {
+  cursor: grab;
+}
+.many-tweaks-organizer-module-panel-header[draggable="true"]:active,
+.many-tweaks-organizer-module-panel-header.is-folder-dragging {
+  cursor: grabbing;
+  opacity: 0.48;
+}
+
+
+/* Secondary folder position — keep the number control visible and interactive
+   on the same horizontal header line as the secondary folder name. */
+.many-tweaks-organizer-module-panel-header .many-tweaks-organizer-comparison-position {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0 0 auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  white-space: nowrap;
+  cursor: default;
+  -webkit-user-drag: none;
+}
+.many-tweaks-organizer-module-panel-header .many-tweaks-organizer-comparison-position > span {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+}
+.many-tweaks-organizer-module-panel-header .many-tweaks-organizer-comparison-position > input {
+  box-sizing: border-box;
+  flex: 0 0 2.85rem;
+  width: 2.85rem;
+  min-width: 2.85rem;
+  height: 1.7rem;
+  margin: 0;
+  padding: 0.08rem 0.2rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+  color: var(--color-text-primary);
+  font-size: var(--font-size-11);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: text;
+  -webkit-user-drag: none;
+}
+.many-tweaks-organizer-module-panel-header .many-tweaks-organizer-comparison-position > input:focus {
+  border-color: var(--color-border-highlight);
+  outline: 1px solid color-mix(in srgb, var(--color-border-highlight) 36%, transparent);
+  background: var(--background);
+}
+.many-tweaks-organizer-module-list.is-folder-pane-drop-target {
+  outline: 2px dashed var(--color-level-success, #4b9b68);
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 7%, transparent);
+}
+
+
+/* Configuration Organizer — consolidated pane header and clearer surfaces. */
+.many-tweaks-configuration-organizer-content {
+  gap: 0.65rem;
+}
+.many-tweaks-configuration-organizer-hint {
+  flex: 0 0 auto;
+  padding: 0.12rem 0.1rem;
+  color: color-mix(in srgb, var(--color-text-primary) 74%, var(--color-text-secondary));
+  font-size: var(--font-size-11);
+}
+.many-tweaks-configuration-organizer-hint > i {
+  color: var(--color-level-info, #5b9bd5);
+}
+.many-tweaks-configuration-organizer-create {
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-text-secondary) 28%, var(--color-border-light-primary));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-text-primary) 4.5%, var(--background));
+}
+.many-tweaks-configuration-organizer-create input {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 42%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+}
+.many-tweaks-organizer-browser {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 38%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 4.5%, var(--background));
+}
+.many-tweaks-organizer-sidebar {
+  background: color-mix(in srgb, var(--color-text-primary) 6%, var(--background));
+}
+.many-tweaks-organizer-sidebar-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
-  gap: 0.42rem;
-  padding-block: 0.7rem;
+  gap: 0.35rem;
+  min-height: 0;
+  padding: 0.55rem 0.6rem;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
 }
-
-#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
+.many-tweaks-organizer-sidebar-heading {
   display: flex;
-  min-height: 2.15rem;
-  box-sizing: border-box;
-  grid-column: 1 / -1;
   align-items: center;
-  margin: 0 0 0.15rem;
-  padding: 0.42rem 0.72rem;
-  border: 1px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 24%, var(--color-border-light-primary));
-  border-inline-start: 3px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 82%, var(--color-text-primary));
-  border-radius: 6px;
-  background: linear-gradient(
-    108deg,
-    color-mix(in srgb, var(--color-level-info, #4c91d2) 17%, var(--background)) 0%,
-    color-mix(in srgb, var(--color-level-info, #4c91d2) 8%, var(--background)) 58%,
-    color-mix(in srgb, var(--color-level-info, #4c91d2) 3%, var(--background)) 100%
-  );
+  gap: 0.45rem;
+  min-width: 0;
+}
+.many-tweaks-organizer-sidebar-heading > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.many-tweaks-organizer-sidebar-heading > span {
+  flex: 0 0 auto;
+  min-width: 1.25rem;
+  margin: 0 0 0 auto;
+  text-align: center;
+}
+.many-tweaks-organizer-sidebar-header .many-tweaks-configuration-organizer-folder-order {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-content: stretch;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+.many-tweaks-organizer-sidebar-header .many-tweaks-configuration-organizer-folder-order > span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.many-tweaks-organizer-sidebar-header .many-tweaks-configuration-organizer-folder-order > select {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0.08rem 1.35rem 0.08rem 0.4rem;
+  border-color: color-mix(in srgb, var(--color-text-secondary) 36%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+  font-size: var(--font-size-11);
+}
+.many-tweaks-organizer-folder-list {
+  background: color-mix(in srgb, var(--color-text-primary) 1.5%, transparent);
+}
+.many-tweaks-organizer-folder-entry {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 17%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 3.5%, transparent);
+}
+.many-tweaks-organizer-folder-entry:hover {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 46%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 9%, var(--background));
+}
+.many-tweaks-organizer-folder-entry.is-selected {
+  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 58%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 17%, var(--background));
+  box-shadow: inset 3px 0 0 var(--color-level-info, #4c91d2);
+}
+.many-tweaks-organizer-detail {
+  background: color-mix(in srgb, var(--color-text-primary) 2%, var(--background));
+}
+.many-tweaks-organizer-detail-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0;
+  min-height: 3.15rem;
+  padding: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-secondary) 40%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+}
+.many-tweaks-organizer-detail-header.is-split-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 4.8rem;
+}
+.many-tweaks-organizer-detail-pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.5rem 0.65rem;
+  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+}
+.many-tweaks-organizer-detail-pane-comparison {
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-text-secondary) 52%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+.many-tweaks-organizer-detail-header.is-split-view .many-tweaks-organizer-detail-pane {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.38rem;
+}
+.many-tweaks-organizer-detail-pane.is-folder-pane-drop-target {
+  outline: 2px dashed var(--color-level-success, #4b9b68);
+  outline-offset: -3px;
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 12%, var(--background));
+}
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-detail-title {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-detail-title > strong {
+  flex: 1 1 auto;
+  min-width: 0;
   color: var(--color-text-primary);
-  font-size: 0.8rem;
-  font-weight: 750;
-  letter-spacing: 0.035em;
-  line-height: 1.3;
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--background) 65%, transparent);
+  font-size: var(--font-size-12);
+  font-weight: 700;
+}
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-detail-controls {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 0.45rem;
+}
+.many-tweaks-organizer-detail-header.is-split-view .many-tweaks-organizer-detail-controls {
+  width: 100%;
+}
+.many-tweaks-organizer-detail-pane-comparison[draggable="true"] {
+  cursor: grab;
+}
+.many-tweaks-organizer-detail-pane-comparison[draggable="true"]:active,
+.many-tweaks-organizer-detail-pane-comparison.is-folder-dragging {
+  cursor: grabbing;
+  opacity: 0.55;
+}
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-position,
+.many-tweaks-organizer-detail-pane .many-tweaks-organizer-sort {
+  gap: 0.25rem;
+}
+.many-tweaks-organizer-module-panels {
+  background: color-mix(in srgb, var(--color-text-primary) 2.5%, var(--background));
+}
+.many-tweaks-organizer-module-panel {
+  background: color-mix(in srgb, var(--color-text-primary) 1.5%, var(--background));
+}
+.many-tweaks-organizer-module-list {
+  background: color-mix(in srgb, var(--color-text-primary) 2%, transparent);
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 32%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 7%, var(--background));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module:nth-child(even) {
+  background: color-mix(in srgb, var(--color-text-primary) 10%, var(--background));
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module:hover {
+  border-color: color-mix(in srgb, var(--color-text-secondary) 58%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-text-primary) 14%, var(--background));
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module.is-insertion-target,
+.many-tweaks-organizer-module-list.is-drop-target {
+  border-color: var(--color-level-success, #4b9b68);
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 14%, var(--background));
+}
+@media (max-width: 720px) {
+  .many-tweaks-organizer-sidebar-header .many-tweaks-configuration-organizer-folder-order {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+  .many-tweaks-organizer-detail-header.is-split-view {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .many-tweaks-organizer-detail-pane {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
-#settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
-  content: "Dual Monitor Support";
+
+/* Configuration Organizer — folder search, File Picker views and Foundry-native palette. */
+.many-tweaks-configuration-organizer,
+.many-tweaks-configuration-organizer :is(input, select, button) {
+  font-family: var(--font-primary, "Signika", sans-serif);
+}
+.many-tweaks-organizer-sidebar,
+.many-tweaks-organizer-detail,
+.many-tweaks-organizer-module-panels,
+.many-tweaks-organizer-module-panel,
+.many-tweaks-organizer-module-list {
+  background: var(--background);
+}
+.many-tweaks-organizer-sidebar-header,
+.many-tweaks-organizer-detail-header,
+.many-tweaks-organizer-detail-pane,
+.many-tweaks-organizer-detail-pane-comparison,
+.many-tweaks-organizer-folder-view-toolbar {
+  background: color-mix(in srgb, var(--color-text-primary) 3%, var(--background));
+}
+.many-tweaks-organizer-sidebar-heading > i,
+.many-tweaks-organizer-detail-title > i,
+.many-tweaks-organizer-module-main > i:first-child {
+  color: var(--color-level-info, #4c91d2);
+}
+.many-tweaks-organizer-folder-search {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.45rem 0.45rem 0;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 5px;
+  background: var(--background);
+  color: var(--color-text-secondary);
+}
+.many-tweaks-organizer-folder-search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0.1rem 0.2rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-primary);
+  font-family: inherit;
+}
+.many-tweaks-organizer-folder-search input:focus {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+.many-tweaks-organizer-folder-search-empty {
+  padding: 0.75rem 0.45rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  text-align: center;
+}
+.many-tweaks-organizer-folder-search-empty[hidden],
+.many-tweaks-organizer-folder-entry[hidden],
+.many-tweaks-organizer-sidebar-divider[hidden] {
+  display: none !important;
+}
+.many-tweaks-organizer-folder-view-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.65rem;
+  padding: 0.35rem 0.55rem;
+  border-top: 1px solid var(--color-border-light-primary);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+}
+.many-tweaks-organizer-view-buttons {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.2rem;
+}
+.many-tweaks-organizer-view-buttons > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  min-width: 1.85rem;
+  height: 1.8rem;
+  min-height: 1.8rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--color-text-secondary);
+}
+.many-tweaks-organizer-view-buttons > button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 65%, var(--color-border-light-primary));
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 18%, var(--background));
+  color: var(--color-level-info, #4c91d2);
+}
+.many-tweaks-organizer-folder-list.is-grid-view {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  align-items: stretch;
+  gap: 0.3rem;
+}
+.many-tweaks-organizer-folder-list.is-grid-view .many-tweaks-organizer-folder-entry {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 4.6rem;
+  padding: 0.4rem 0.2rem;
+  text-align: center;
+}
+.many-tweaks-organizer-folder-list.is-grid-view .many-tweaks-organizer-folder-entry-name {
+  width: 100%;
+  font-size: var(--font-size-10);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.many-tweaks-organizer-folder-list.is-grid-view .many-tweaks-organizer-folder-entry-meta {
+  gap: 0.15rem;
+}
+.many-tweaks-organizer-folder-list.is-grid-view .many-tweaks-organizer-folder-entry-position,
+.many-tweaks-organizer-folder-list.is-grid-view .many-tweaks-organizer-sidebar-divider {
+  display: none;
+}
+.many-tweaks-organizer-folder-name-editor {
+  flex: 1 1 auto;
+  width: min(16rem, 100%);
+  min-width: 4rem;
+  height: 1.8rem;
+  margin: 0;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-12);
+  font-weight: 700;
+}
+.many-tweaks-organizer-folder-name-editor:hover,
+.many-tweaks-organizer-folder-name-editor:focus {
+  border-color: var(--color-border-highlight);
+  background: var(--background);
+  box-shadow: none;
+}
+.many-tweaks-organizer-detail-controls > .many-tweaks-organizer-count {
+  order: 5;
+}
+.many-tweaks-organizer-detail-controls > .many-tweaks-organizer-view-buttons {
+  order: 6;
+  margin-inline-start: 0.2rem;
+}
+.many-tweaks-organizer-module-list.is-grid-view {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  align-content: start;
+  align-items: start;
+  grid-auto-rows: max-content;
+  gap: 0.45rem;
+}
+.many-tweaks-organizer-module-list.is-grid-view .many-tweaks-organizer-module {
+  width: 100%;
+  min-width: 0;
 }
 
-html:lang(pt-BR) #settings-config .form-group:has([name="many-tweaks.dual-monitor-side"])::before {
-  content: "Suporte a Dois Monitores";
+/* In split view each pane is narrower: reduce the tile minimum so both
+   columns can still form a useful grid instead of collapsing to one column. */
+.many-tweaks-organizer-module-panels.is-split-view .many-tweaks-organizer-module-list.is-grid-view {
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+}
+.many-tweaks-organizer-module-panels.is-split-view .many-tweaks-organizer-module-list.is-grid-view .many-tweaks-organizer-module.is-description-expanded {
+  grid-column: 1 / -1;
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+}
+.many-tweaks-organizer-module-main {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 2.35rem;
+  padding: 0.2rem 0.55rem;
+}
+.many-tweaks-organizer-module-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.many-tweaks-organizer-module-details {
+  display: inline-flex;
+  flex: 0 0 1.7rem;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.many-tweaks-organizer-module-details:hover,
+.many-tweaks-organizer-module-details[aria-expanded="true"] {
+  border-color: var(--color-level-info, #4c91d2);
+  background: color-mix(in srgb, var(--color-level-info, #4c91d2) 16%, var(--background));
+  color: var(--color-level-info, #4c91d2);
+}
+.many-tweaks-organizer-module-description {
+  margin: 0 0.5rem 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border-top: 1px solid var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 3%, var(--background));
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.many-tweaks-organizer-module-description[hidden] { display: none !important; }
+.many-tweaks-organizer-module.is-description-expanded {
+  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 48%, var(--color-border-light-primary));
+}
+
+
+/* Compact order selector in the folder sidebar header (label intentionally icon/title-only). */
+.many-tweaks-organizer-sidebar-heading .many-tweaks-organizer-folder-order-select {
+  flex: 0 0 6.4rem;
+  width: 6.4rem;
+  min-width: 5.8rem;
+  height: 1.75rem;
+  margin: 0 0 0 auto;
+  padding: 0.08rem 1.25rem 0.08rem 0.35rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--color-text-primary);
+  font-family: var(--font-primary, "Signika", sans-serif);
+  font-size: var(--font-size-10);
+}
+.many-tweaks-organizer-folder-name-editor {
+  min-width: 5rem;
+}
+.many-tweaks-organizer-pane-folder-select.is-compact {
+  flex: 0 0 8rem;
+  width: 8rem;
+  min-width: 6rem;
+  max-width: 8rem;
+}
+@media (max-width: 560px) {
+  .many-tweaks-organizer-sidebar-heading .many-tweaks-organizer-folder-order-select {
+    flex-basis: 5.8rem;
+    width: 5.8rem;
+    min-width: 5.4rem;
+  }
+  .many-tweaks-organizer-pane-folder-select.is-compact {
+    flex-basis: 6.5rem;
+    width: 6.5rem;
+    min-width: 5rem;
+  }
+}
+
+
+/* Keep the organizer's main heading in uppercase without changing the window title. */
+.many-tweaks-configuration-organizer-intro h2 {
+  text-transform: uppercase;
+}
+
+
+/* The folder icon itself is the folder-switch dropdown trigger. */
+.many-tweaks-organizer-folder-picker-trigger {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 1.55rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08rem;
+  width: 1.55rem;
+  min-width: 1.55rem;
+  height: 1.8rem;
+  margin: 0;
+  padding: 0;
+  color: var(--color-level-info, #4c91d2);
+  cursor: pointer;
+}
+.many-tweaks-organizer-folder-picker-trigger > i:first-child {
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+.many-tweaks-organizer-folder-picker-chevron {
+  position: absolute;
+  right: -0.14rem;
+  bottom: 0.04rem;
+  padding: 0.04rem;
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--color-text-secondary);
+  font-size: 0.48rem;
+  pointer-events: none;
+}
+.many-tweaks-organizer-folder-picker-trigger select {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  min-width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0.01;
+  cursor: pointer;
+}
+.many-tweaks-organizer-folder-picker-trigger:hover {
+  color: var(--color-level-info, #4c91d2);
+  filter: brightness(1.2);
+}
+.many-tweaks-organizer-folder-picker-trigger:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--color-level-info, #4c91d2) 60%, transparent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+
+/* Match folder viewer sorting and position fields to the sidebar order selector. */
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-sort select,
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-position input {
+  background: var(--background);
+  background-color: var(--background);
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  color: var(--color-text-primary);
+}
+
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-sort select:focus,
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-position input:focus {
+  background: var(--background);
+  background-color: var(--background);
+  border-color: var(--color-border-highlight);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-level-info, #4c91d2) 28%, transparent);
+}
+
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-sort select option {
+  background: var(--background);
+  color: var(--color-text-primary);
+}
+
+
+/* Folder total belongs beside the FOLDERS label; reserve the far edge for sort mode. */
+.many-tweaks-organizer-sidebar-heading > strong {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.many-tweaks-organizer-sidebar-heading > .many-tweaks-organizer-folder-total {
+  flex: 0 0 auto;
+  min-width: 1.25rem;
+  margin: 0;
+  text-align: left;
+}
+.many-tweaks-organizer-sidebar-heading > .many-tweaks-organizer-folder-order-select {
+  margin-inline-start: auto;
+}
+
+/* Module counters follow the list/grid toggles in the folder viewers. */
+.many-tweaks-organizer-detail-controls > .many-tweaks-organizer-view-buttons {
+  order: 6;
+}
+.many-tweaks-organizer-detail-controls > .many-tweaks-organizer-count {
+  order: 7;
+}
+.many-tweaks-organizer-count > .fa-puzzle-piece {
+  margin-inline-end: 0.25rem;
+  color: var(--color-text-secondary);
+  font-size: 0.85em;
+}
+
+
+/* Ctrl + Shift multi-selection in the Configuration Organizer. */
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module.many-tweaks-batch-selected {
+  border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 72%, var(--color-border-light-primary));
+  background-color: var(--color-level-info-bg, rgba(76, 145, 210, 0.16));
+  box-shadow: inset 3px 0 0 var(--color-level-info, #4c91d2);
+}
+.many-tweaks-organizer-module-list .many-tweaks-organizer-module.many-tweaks-batch-selected:hover {
+  background-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 20%, var(--background));
+}
+
+
+/* Both folder headers share one grid row and must always have equal height. */
+.many-tweaks-organizer-detail-header.is-split-view {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(4.8rem, auto);
+  align-items: stretch;
+}
+.many-tweaks-organizer-detail-header.is-split-view > .many-tweaks-organizer-detail-pane {
+  align-self: stretch;
+  height: 100%;
+  min-height: 4.8rem;
+  box-sizing: border-box;
 }

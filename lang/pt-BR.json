@@ -1,69 +1,6 @@
 {
   "MANY_TWEAKS": {
-    "Settings": {
-      "MenuName": "Configurações do Many Tweaks",
-      "MenuLabel": "Configurar funcionalidades",
-      "MenuHint": "Ative ou desative individualmente as melhorias do Many Tweaks.",
-      "Title": "Many Tweaks",
-      "Description": "Gerencie as melhorias do Foundry em um só lugar. Ative apenas o que fizer sentido para sua mesa.",
-      "Enabled": "Ativada",
-      "Disabled": "Desativada",
-      "EnableFeature": "Ativar",
-      "DisableFeature": "Desativar",
-      "ReloadRequired": "Requer reinicialização",
-      "RuntimeActive": "Em execução",
-      "RuntimeInactive": "Não está em execução",
-      "RuntimeNotInitialized": "Ainda não inicializada",
-      "RuntimeActivationFailed": "Falha ao ativar",
-      "RuntimeCleanupFailed": "Falha ao desativar — ainda em execução",
-      "RuntimePendingEnable": "Ativar após reiniciar",
-      "RuntimePendingDisable": "Desativar após reiniciar",
-      "ReloadNotice": "Reinicie o Foundry VTT para aplicar esta alteração.",
-      "GMOnly": "Somente o Mestre pode alterar esta configuração.",
-      "GMOnlyTag": "Somente Mestre",
-      "SaveFailed": "Não foi possível salvar esta configuração.",
-      "Empty": "Nenhuma funcionalidade foi registrada ainda.",
-      "SearchPlaceholder": "Buscar funcionalidades...",
-      "SearchHint": "Filtre por nome ou descrição",
-      "SearchEmpty": "Nenhuma funcionalidade encontrada.",
-      "EnabledSummary": "funcionalidades ativadas",
-      "Footer": "As alterações são salvas automaticamente. Funcionalidades que exigem reinicialização estão identificadas."
-    },
-    "Categories": {
-      "Tweaks": "Tweaks",
-      "TweaksHint": "Pequenas melhorias de interação e produtividade.",
-      "CoreCSS": "Core CSS",
-      "CoreCSSHint": "Ajustes visuais na interface do Foundry.",
-      "TextEditor": "Editor de Texto",
-      "TextEditorHint": "Personalizações e melhorias do editor de texto.",
-      "SceneControls": "Controles de Cena",
-      "SceneControlsHint": "Ferramentas adicionais para navegação e controle da cena.",
-      "Tokens": "Tokens",
-      "TokensHint": "Melhorias de seleção, movimentação e interação com tokens.",
-      "ActorSidebar": "Aba de Actors",
-      "ActorSidebarHint": "Filtros, pesquisa e visualização de Actors na Sidebar.",
-      "CombatSidebar": "Aba de Combate",
-      "CombatSidebarHint": "Melhorias de organização do Combat Tracker.",
-      "ActorSheet": "Ficha de Actor",
-      "ActorSheetHint": "Melhorias de interface e acesso rápido nas fichas.",
-      "CompendiumSidebar": "Aba de Compêndios",
-      "CompendiumSidebarHint": "Filtros e pesquisa para os compêndios.",
-      "JournalSidebar": "Aba de Journals",
-      "JournalSidebarHint": "Miniaturas e melhorias de navegação dos Journals."
-    },
     "Features": {
-      "ChatTimeTooltip": {
-        "Name": "Tooltip de data e horário no Chat",
-        "Hint": "Mostra a data e o horário completos da mensagem ao passar o mouse sobre seu horário."
-      },
-      "ClickAnywhereCloseMainMenu": {
-        "Name": "Fechar Menu Principal ao Clicar na Tela",
-        "Hint": "Fecha o Menu Principal ao clicar na tela, desde que ele já estivesse aberto antes do clique. O botão de abrir menu na barra de macros continua funcionando normalmente."
-      },
-      "DisguiseUnreachableLinks": {
-        "Name": "Disfarçar Links Inacessíveis",
-        "Hint": "Para os jogadores, transforma links de Actors e Journals sem permissão LIMITED em texto simples, ocultando o ícone e o link."
-      },
       "BatchSelect": {
         "Name": "Seleção em Lote",
         "Hint": "Segure Ctrl + Shift e clique em documentos, pastas ou compêndios na Sidebar. Arraste documentos selecionados para pastas ou para a raiz da aba para movê-los em conjunto. Arraste Items selecionados para a ficha de um personagem para adicioná-los todos de uma vez. Arraste Actors selecionados para o canvas para criar os tokens. Um clique normal em qualquer outro lugar limpa a seleção.",
@@ -80,26 +17,6 @@
         "DeleteBatchUnavailable": "Não foi possível identificar todos os documentos selecionados. Nenhum item foi excluído.",
         "DeleteBatchPartial": "{{deleted}} item(ns) excluído(s); {{failed}} não puderam ser excluídos.",
         "DeleteBatchError": "Não foi possível concluir a exclusão em lote."
-      },
-      "OneJournalHandout": {
-        "Name": "One Journal Handout",
-        "Hint": "Adiciona um botão ao cabeçalho do Journal para compartilhar a página atual em um Journal dedicado aos jogadores, preservando a ordem dos handouts."
-      },
-      "DualMonitorSupport": {
-        "Name": "Suporte a Dois Monitores",
-        "Hint": "Centraliza novos diálogos e popups na metade esquerda ou direita da janela do Foundry. Funciona no navegador e no aplicativo desktop. Para usar as duas telas, deixe a janela do Foundry estendida entre os monitores."
-      },
-      "FolderClearing": {
-        "Name": "Limpar Conteúdo de Pasta",
-        "Hint": "Adiciona uma opção ao menu de contexto das pastas para excluir, após confirmação, os documentos diretamente dentro dela. A pasta e suas subpastas são preservadas.",
-        "ContextMenuLabel": "Limpar conteúdo da pasta",
-        "ConfirmTitle": "Limpar pasta: {{folder}}",
-        "ConfirmMessage": "Esta ação excluirá permanentemente {{count}} documento(s) diretamente dentro de “{{folder}}”.",
-        "ConfirmDetail": "A pasta e todas as subpastas serão mantidas. Os documentos dentro das subpastas não serão excluídos.",
-        "Empty": "Esta pasta não contém documentos diretamente nela.",
-        "Success": "{{count}} documento(s) excluído(s) da pasta “{{folder}}”.",
-        "Failed": "Não foi possível excluir o conteúdo da pasta.",
-        "FolderNotFound": "Não foi possível identificar a pasta selecionada."
       },
       "BetterThumbnailsDisplay": {
         "Name": "Enquadramento de Retratos de Atores",
@@ -118,93 +35,60 @@
           "PortraitAdjustmentsHint": "Preferências pessoais aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Não afetam a ficha nem imagens de tokens."
         }
       },
-      "AddedModuleInformation": {
-        "Name": "Informações Adicionais de Módulos",
-        "Hint": "Adiciona etiquetas de status das dependências em Gerenciar Módulos: ativa (verde), instalada mas inativa (azul) ou ausente (vermelho). Cada módulo requerido também lista quais outros módulos dependem dele, com links clicáveis entre as entradas.",
-        "Requires": "Requer",
-        "Supports": "Necessário para",
-        "DependencyActive": "Módulo requerido instalado e ativo",
-        "DependencyInactive": "Módulo requerido instalado, mas inativo",
-        "DependencyMissing": "Módulo requerido não está instalado",
-        "JumpToDependent": "Ir para um módulo que requer este pacote"
-      },
-      "CustomFonts": {
-        "Name": "Fontes Personalizadas",
-        "Hint": "Permite ao Mestre adicionar arquivos de fontes pelo gerenciador nativo do Foundry e disponibilizar para todos no mundo as fontes marcadas para uso no Editor de Texto.",
-        "ManageFonts": "Gerenciar fontes…",
-        "FontManagerUnavailable": "O gerenciador de fontes do Foundry não está disponível nesta versão.",
-        "SettingsMenuHint": "Abre o gerenciador nativo de fontes do Foundry. Fontes novas ou alteradas são carregadas na sessão sem reiniciar o servidor ou o Foundry."
-      },
-      "TextEditorLayout": {
-        "Name": "Melhorias de Layout do Editor",
-        "Hint": "Separa os estilos de cabeçalho em um menu próprio, mantém os controles estruturais e de inserção na primeira linha e agrupa os comandos de formatação mais usados em uma segunda linha.",
-        "Headings": "Cabeçalhos",
-        "Format": "Formato",
-        "Font": "Fonte",
-        "FontSize": "Tamanho da Fonte"
+      "ConfigurationOrganizer": {
+        "Name": "Organizador de Configurações",
+        "Hint": "Cria pastas personalizadas para agrupar visualmente as categorias de módulos nas janelas de Configurações e Configuração de Controles do Foundry."
       }
     },
-    "OneJournalHandout": {
-      "ShareCurrentPage": "Compartilhar página com os jogadores",
-      "Settings": {
-        "SourceJournal": "Journal de origem",
-        "SourceJournalHint": "Journal usado para organizar as páginas originais. 'Todos os Journals' permite compartilhar páginas de qualquer Journal, exceto os destinos configurados.",
-        "PlayersJournal": "Journal dos jogadores",
-        "PlayersJournalHint": "Journal que receberá as cópias das páginas compartilhadas. Compartilhe este Journal com os jogadores usando as permissões normais do Foundry.",
-        "SharingMode": "O que fazer com a página original",
-        "SharingModeHint": "Manter preserva a página no Journal de origem. Arquivar cria uma cópia no Journal de arquivo e remove a original. Excluir remove a original depois que a cópia dos jogadores foi criada e compartilhada.",
-        "KeepOriginal": "Manter no Journal de origem",
-        "ArchiveOriginal": "Mover para o Journal de arquivo",
-        "DeleteOriginal": "Excluir do Journal de origem",
-        "ArchiveJournal": "Journal de arquivo",
-        "ArchiveJournalHint": "Destino das cópias arquivadas. Obrigatório quando o modo de compartilhamento estiver definido como Arquivar.",
-        "OpenForGM": "Abrir a página compartilhada para o Mestre",
-        "OpenForGMHint": "Após compartilhar, abre a página recém-criada no Journal dos jogadores também para o Mestre.",
-        "ExcludedUsers": "Jogadores excluídos da abertura automática",
-        "ConfigureExcludedUsers": "Configurar jogadores excluídos",
-        "ExcludedUsersHint": "Selecione os jogadores que não devem ter o handout aberto automaticamente.",
-        "ExcludedUsersDescription": "Jogadores marcados continuarão tendo acesso normal ao Journal se possuírem permissão, mas não receberão a abertura automática da página compartilhada.",
-        "NoPlayers": "Não há jogadores neste mundo.",
-        "Players": "Jogadores",
-        "SaveBlacklist": "Salvar exclusões",
-        "AllJournals": "Todos os Journals",
-        "SelectJournal": "Selecione um Journal",
-        "MenuName": "Configurações do One Journal Handout",
-        "MenuLabel": "Configurar compartilhamento de páginas",
-        "MenuHint": "Reúna em uma janela as opções de Journal de origem e destino, o tratamento da página original, a abertura para o Mestre e os jogadores excluídos.",
-        "SaveSettings": "Salvar configurações",
-        "Saved": "Configurações do One Journal Handout salvas.",
-        "SaveFailed": "Não foi possível salvar as configurações do One Journal Handout.",
-        "Errors": {
-          "SourcePlayersMustDiffer": "Os Journals de origem e dos jogadores precisam ser diferentes.",
-          "ArchiveRequired": "Selecione um Journal de arquivo ao usar o modo de arquivamento.",
-          "ArchiveMustDiffer": "O Journal de arquivo precisa ser diferente dos Journals de origem e dos jogadores.",
-          "InvalidSharingMode": "Selecione uma ação válida para a página original."
-        }
-      },
-      "Messages": {
-        "Shared": "Página compartilhada com os jogadores.",
-        "AlreadyShared": "Esta página já foi compartilhada. A cópia existente foi aberta novamente."
-      },
-      "Errors": {
-        "MissingPlayersJournal": "Configure um Journal dos jogadores nas configurações do módulo.",
-        "MissingArchiveJournal": "Selecione um Journal de arquivo antes de usar o modo Arquivar.",
-        "MissingSourcePage": "Não foi possível identificar a página atual do Journal.",
-        "ShareFailed": "Não foi possível compartilhar a página. Verifique as permissões e as configurações.",
-        "NoEligiblePlayers": "Nenhum dos jogadores selecionados tem permissão para visualizar o Diário dos Jogadores.",
-        "ShareInProgress": "Já existe um compartilhamento desta página do Diário em andamento.",
-        "SourceCleanupFailed": "A página foi compartilhada, mas não foi possível arquivar ou excluir a original.",
-        "GMOpenFailed": "A página foi compartilhada, mas não foi possível abri-la na janela de Diário do Mestre."
-      }
-    },
-    "DualMonitorSupport": {
-      "Settings": {
-        "Side": "Lado para abrir novos diálogos e popups",
-        "SideHint": "Escolha em qual metade da janela do Foundry os novos diálogos e popups devem ser centralizados. Use Nenhum para manter o posicionamento padrão.",
-        "None": "Nenhum — posicionamento padrão",
-        "Left": "Esquerda",
-        "Right": "Direita"
-      }
+    "ConfigurationOrganizer": {
+      "SettingName": "Layout do Organizador de Configurações",
+      "SettingHint": "Armazena a organização pessoal das categorias de módulos.",
+      "Title": "Organizador de Configurações",
+      "Description": "Crie pastas compartilhadas para organizar os módulos nas Configurações e em Configuração de Controles do Foundry.",
+      "OpenManager": "Organizar pastas de módulos",
+      "FolderNamePlaceholder": "Nome da pasta",
+      "SearchModules": "Buscar módulos...",
+      "NoSearchResults": "Nenhum módulo corresponde à busca.",
+      "CreateFolder": "Criar pasta",
+      "Unorganized": "Módulos sem pasta",
+      "EmptyFolder": "Arraste módulos para cá",
+      "NoModules": "Nenhum módulo instalado foi encontrado.",
+      "DeleteFolder": "Excluir pasta",
+      "DragHint": "Clique esquerdo troca a pasta atual. Ctrl + clique esquerdo em outra pasta ou em Módulos sem pasta abre uma segunda lista. Arraste uma pasta para o cabeçalho de um painel para colocá-la nele; arraste o título da segunda lista para a barra lateral para reposicioná-la. Use a busca para filtrar módulos; clique direito em uma pasta na barra lateral abre suas opções.",
+      "SaveFailed": "Não foi possível salvar a organização das pastas.",
+      "SortMode": "Ordem",
+      "SortManual": "Manual",
+      "SortAlphabetical": "Alfabética",
+      "OpenFailed": "Não foi possível abrir o Organizador de Configurações. Consulte o console para mais detalhes.",
+      "FolderOrderMode": "Ordem das pastas",
+      "FolderOrderAlphabetical": "Alfabética",
+      "FolderOrderManual": "Manual",
+      "FolderPosition": "Posição",
+      "Folders": "Pastas",
+      "FolderModuleCount": "Módulos na pasta",
+      "FolderContextMenu": "Opções da pasta",
+      "FolderContextRename": "Editar nome",
+      "FolderContextPosition": "Alterar posição",
+      "FolderContextClear": "Esvaziar pasta",
+      "FolderContextDelete": "Excluir pasta",
+      "FolderDialogRenameTitle": "Renomear pasta",
+      "FolderDialogPositionTitle": "Alterar posição da pasta",
+      "FolderDialogNameLabel": "Nome da pasta",
+      "FolderDialogCancel": "Cancelar",
+      "FolderDialogSave": "Salvar",
+      "CollapseFolders": "Recolher área de pastas",
+      "ExpandFolders": "Expandir área de pastas",
+      "ComparisonPane": "Transferência de módulos",
+      "SearchFolders": "Buscar pastas ou módulos...",
+      "NoFolderSearchResults": "Nenhuma pasta contém módulos correspondentes.",
+      "EditFolderName": "Editar nome da pasta",
+      "ModuleDescriptionShow": "Exibir descrição do módulo",
+      "ModuleDescriptionHide": "Ocultar descrição do módulo",
+      "ModuleDescriptionEmpty": "Este módulo não possui uma descrição.",
+      "FolderView": "Visualização das pastas",
+      "ModuleView": "Visualização dos módulos",
+      "ListView": "Lista",
+      "GridView": "Grade"
     }
   }
 }
