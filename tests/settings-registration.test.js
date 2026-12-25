@@ -49,7 +49,7 @@ describe("Many Tweaks native module settings", () => {
     const features = featureManager.getFeatures();
     assert.deepEqual(
       features.map((feature) => feature.id).sort(),
-      ["actor-sheet-image-adjustment", "batch-select", "better-thumbnails-display", "configuration-organizer", "easy-prototype-token"]
+      ["actor-sheet-image-adjustment", "actor-type-filtering-and-search", "batch-select", "better-thumbnails-display", "configuration-organizer", "easy-prototype-token"]
     );
 
     for (const feature of features) {
