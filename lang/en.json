@@ -52,7 +52,7 @@
       "EmptyFolder": "Drop modules here",
       "NoModules": "No installed modules were found.",
       "DeleteFolder": "Delete folder",
-      "DragHint": "Drag modules between folders or back to the unorganized list. Assignments are shared across Game Settings and Controls Configuration.",
+      "DragHint": "Drag any part of a module row onto a folder on the left. In manual order, drop onto another module to insert it there.",
       "SaveFailed": "Could not save the folder organization.",
       "SortMode": "Order",
       "SortManual": "Manual",
@@ -61,7 +61,8 @@
       "FolderOrderMode": "Folder order",
       "FolderOrderAlphabetical": "Alphabetical",
       "FolderOrderManual": "Manual",
-      "FolderPosition": "Position"
+      "FolderPosition": "Position",
+      "Folders": "Folders"
     }
   }
 }
