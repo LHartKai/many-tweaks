@@ -51,22 +51,33 @@
             <span>{{folderCount}}</span>
           </header>
 
-          <nav class="many-tweaks-organizer-folder-list" aria-label="{{foldersLabel}}">
+          <nav class="many-tweaks-organizer-folder-list" data-folder-order-list aria-label="{{foldersLabel}}">
             {{#each folders as |folder|}}
               <button
                 type="button"
                 class="many-tweaks-organizer-folder-entry{{#if folder.isSelected}} is-selected{{/if}}"
                 data-select-folder="{{folder.id}}"
+                data-folder-order-id="{{folder.id}}"
+                data-folder-context-id="{{folder.id}}"
                 data-drop-folder-id="{{folder.id}}"
                 data-folder-sort="{{folder.sortMode}}"
+                draggable="true"
                 aria-current="{{#if folder.isSelected}}page{{/if}}"
                 title="{{folder.name}}"
               >
                 <i class="fa-solid fa-folder" aria-hidden="true"></i>
                 <span class="many-tweaks-organizer-folder-entry-name">{{folder.name}}</span>
                 <span class="many-tweaks-organizer-folder-entry-meta">
-                  <span class="many-tweaks-organizer-folder-entry-position">{{folder.position}}</span>
-                  <span class="many-tweaks-organizer-count">{{folder.modules.length}}</span>
+                  <span
+                    class="many-tweaks-organizer-folder-entry-position"
+                    title="{{../folderPositionLabel}}"
+                    aria-label="{{../folderPositionLabel}} {{folder.position}}"
+                  >#{{folder.position}}</span>
+                  <span
+                    class="many-tweaks-organizer-folder-entry-count"
+                    title="{{../folderModuleCountLabel}}"
+                    aria-label="{{../folderModuleCountLabel}}: {{folder.modules.length}}"
+                  ><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>{{folder.modules.length}}</span>
                 </span>
               </button>
             {{/each}}
