@@ -227,7 +227,7 @@ export function registerActorSheetImageAdjustmentSettings() {
   game.settings.register(MODULE_ID, SETTING_KEY, {
     name: "MANY_TWEAKS.Features.ActorSheetImageAdjustment.Settings.Name",
     hint: "MANY_TWEAKS.Features.ActorSheetImageAdjustment.Settings.Hint",
-    scope: "client",
+    scope: "user",
     config: false,
     type: Object,
     default: {}
