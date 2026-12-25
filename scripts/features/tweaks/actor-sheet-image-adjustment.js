@@ -315,7 +315,7 @@ export const actorSheetImageAdjustment = Object.freeze({
       if (Object.hasOwn(actions, HEADER_ACTION)) return false;
       const handler = (event) => {
         event?.preventDefault?.();
-        void openEditorForApplication(application);
+        return openEditorForApplication(application);
       };
       actions[HEADER_ACTION] = handler;
       v2ActionApplications.set(application, { actions, handler });
@@ -351,7 +351,7 @@ export const actorSheetImageAdjustment = Object.freeze({
         ),
         onclick: (event) => {
           event?.preventDefault?.();
-          void openEditorForApplication(application);
+          return openEditorForApplication(application);
         }
       });
       trackedApplications.add(application);
