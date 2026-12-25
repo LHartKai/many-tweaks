@@ -2,7 +2,7 @@
   "id": "many-tweaks",
   "title": "Many Tweaks",
   "description": "A modular collection of independent quality-of-life improvements and interface tweaks for Foundry Virtual Tabletop.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "authors": [
     {
       "name": "LHartKai",
@@ -35,5 +35,6 @@
       "name": "English",
       "path": "lang/en.json"
     }
-  ]
+  ],
+  "download": "https://github.com/LHartKai/many-tweaks/releases/download/v1.0.0/many-tweaks.zip"
 }
