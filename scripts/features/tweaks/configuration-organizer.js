@@ -22,6 +22,7 @@ let activeFeature = false;
 let organizerWindow = null;
 const navigationStates = new WeakMap();
 const trackedNavigationStates = new Set();
+const organizerHeaderApplications = new Set();
 function localize(key, fallback) {
   const value = game.i18n?.localize?.(key);
   return typeof value === "string" && value !== key ? value : fallback;
@@ -724,8 +725,9 @@ function addOrganizerHeaderControl(application, controls) {
       "MANY_TWEAKS.ConfigurationOrganizer.OpenManager",
       "Organize module folders"
     ),
-    onClick: () => openOrganizer(application)
+    onClick: () => activeFeature ? openOrganizer(application) : undefined
   });
+  organizerHeaderApplications.add(application);
 }
 
 export const configurationOrganizer = Object.freeze({
@@ -759,6 +761,13 @@ export const configurationOrganizer = Object.freeze({
       Hooks.off("renderApplicationV2", renderHookId);
       organizerWindow?.close?.();
       organizerWindow = null;
+
+      for (const application of organizerHeaderApplications) {
+        getApplicationElement(application)
+          ?.querySelectorAll?.('[data-action="' + HEADER_ACTION + '"]')
+          .forEach((button) => button.remove());
+      }
+      organizerHeaderApplications.clear();
 
       for (const record of trackedNavigationStates) {
         const { nav, state } = record;
