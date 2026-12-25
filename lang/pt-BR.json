@@ -55,6 +55,7 @@
         "HorizontalPosition": "Posição horizontal",
         "VerticalPosition": "Posição vertical",
         "SavePortrait": "Salvar enquadramento",
+        "ResetPortrait": "Restaurar posicionamento original",
         "ActorNotFound": "Não foi possível identificar o Ator selecionado.",
         "SaveFailed": "Não foi possível salvar o ajuste do retrato.",
         "Settings": {
