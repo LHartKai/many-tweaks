@@ -1052,6 +1052,25 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       return;
     }
 
+    const comparisonPositionInput = event.target?.closest?.("[data-comparison-folder-position]");
+    if (comparisonPositionInput) {
+      const rawPosition = String(comparisonPositionInput.value ?? "").trim();
+      const position = Number(rawPosition);
+      if (!rawPosition || !Number.isInteger(position) || position < 1 || position > this.#layout.folders.length) {
+        comparisonPositionInput.focus();
+        comparisonPositionInput.reportValidity?.();
+        return;
+      }
+      this.#layout = reorderConfigurationFolder(
+        this.#layout,
+        comparisonPositionInput.dataset.comparisonFolderPosition,
+        position,
+        game.i18n?.lang
+      );
+      await this.#persist();
+      return;
+    }
+
     const folderPositionInput = event.target?.closest?.("[data-folder-position]");
     if (folderPositionInput) {
       const rawPosition = String(folderPositionInput.value ?? "").trim();
@@ -1127,14 +1146,17 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (draggingFolderId) {
       const folderTarget = event.target?.closest?.("[data-folder-order-id]");
       const folderList = event.target?.closest?.("[data-folder-order-list]");
+      const secondaryDropTarget = event.target?.closest?.("[data-folder-pane-open-secondary]");
       const paneTarget = event.target?.closest?.("[data-folder-pane-drop]");
       this.#root.querySelectorAll(".is-folder-drop-target, .is-folder-order-drop-target, .is-folder-pane-drop-target")
         .forEach((element) => element.classList.remove("is-folder-drop-target", "is-folder-order-drop-target", "is-folder-pane-drop-target"));
-      if (!folderTarget && !folderList && !paneTarget) return;
+      if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
 
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
-      if (paneTarget) {
+      if (secondaryDropTarget) {
+        secondaryDropTarget.classList.add("is-folder-pane-drop-target");
+      } else if (paneTarget) {
         paneTarget.classList.add("is-folder-pane-drop-target");
       } else if (folderTarget && folderTarget.dataset.folderOrderId !== draggingFolderId) {
         const bounds = folderTarget.getBoundingClientRect();
@@ -1188,9 +1210,19 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (draggedFolderId) {
       const folderTarget = event.target?.closest?.("[data-folder-order-id]");
       const folderList = event.target?.closest?.("[data-folder-order-list]");
+      const secondaryDropTarget = event.target?.closest?.("[data-folder-pane-open-secondary]");
       const paneTarget = event.target?.closest?.("[data-folder-pane-drop]");
-      if (!folderTarget && !folderList && !paneTarget) return;
+      if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
       event.preventDefault();
+
+      if (secondaryDropTarget) {
+        this.#clearDragState();
+        if (draggedFolderId !== this.#selectedFolderId) {
+          this.#comparisonFolderId = draggedFolderId;
+        }
+        await this.render({ force: true });
+        return;
+      }
 
       if (paneTarget) {
         this.#clearDragState();
