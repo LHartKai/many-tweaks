@@ -489,17 +489,22 @@ test("Configuration Organizer adds a direct frame button to both native settings
   };
 
   let cleanup;
+  let settingsOriginal;
+  let settingsActionOriginal;
+  let controlsOriginal;
+  let settingsApplication;
+  let controlsApplication;
   try {
     const { configurationOrganizer } = await import("../scripts/features/tweaks/configuration-organizer.js");
-    const settingsOriginal = SettingsConfig.prototype._getFrameButtons;
-    const settingsActionOriginal = SettingsConfig.prototype._onClickAction;
-    const controlsOriginal = ControlsConfig.prototype._getFrameButtons;
+    settingsOriginal = SettingsConfig.prototype._getFrameButtons;
+    settingsActionOriginal = SettingsConfig.prototype._onClickAction;
+    controlsOriginal = ControlsConfig.prototype._getFrameButtons;
 
     cleanup = configurationOrganizer.enable({ logger: { warn() {}, error() {} } });
     const renderHook = hookCallbacks.get("renderApplicationV2");
     assert.equal(typeof renderHook, "function");
 
-    const settingsApplication = new SettingsConfig();
+    settingsApplication = new SettingsConfig();
     settingsApplication.options = { actions: {} };
     settingsApplication.element = { querySelectorAll: () => [] };
     renderHook(settingsApplication, null);
@@ -508,7 +513,7 @@ test("Configuration Organizer adds a direct frame button to both native settings
     assert.equal(settingsButtons.some((button) => button.action === "close"), true);
     assert.equal(settingsApplication.options.actions["many-tweaks-configuration-organizer"] instanceof Function, true);
 
-    const controlsApplication = new ControlsConfig();
+    controlsApplication = new ControlsConfig();
     controlsApplication.options = { actions: {} };
     controlsApplication.element = { querySelectorAll: () => [] };
     renderHook(controlsApplication, null);
@@ -530,5 +535,9 @@ test("Configuration Organizer adds a direct frame button to both native settings
   }
 
   assert.equal(hookCallbacks.has("renderApplicationV2"), false);
-  assert.equal(SettingsConfig.prototype._getFrameButtons.name, "_getFrameButtons");
+  assert.equal(SettingsConfig.prototype._getFrameButtons, settingsOriginal);
+  assert.equal(SettingsConfig.prototype._onClickAction, settingsActionOriginal);
+  assert.equal(ControlsConfig.prototype._getFrameButtons, controlsOriginal);
+  assert.equal("many-tweaks-configuration-organizer" in settingsApplication.options.actions, false);
+  assert.equal("many-tweaks-configuration-organizer" in controlsApplication.options.actions, false);
 });
