@@ -154,6 +154,62 @@ describe("Actor Sheet Image Adjustment — editor", () => {
     assert.match(html, /name="x"[^>]*value="25"/);
     assert.match(html, /name="y"[^>]*value="70"/);
     assert.match(html, /Actor sheets/);
+    assert.match(html, /many-tweaks-actor-sheet-image-reset/);
+    assert.match(html, /ResetCrop/);
+  });
+
+  it("resets the crop controls to the original framing in the live editor", async () => {
+    let options;
+    const values = { zoom: "2.25", x: "15", y: "85" };
+    const outputs = { zoom: {}, x: {}, y: {} };
+    let resetHandler;
+    let inputHandler;
+    const preview = { style: {} };
+    const form = {
+      elements: {
+        zoom: { get value() { return values.zoom; } },
+        x: { get value() { return values.x; } },
+        y: { get value() { return values.y; } }
+      }
+    };
+    const root = {
+      querySelector(selector) {
+        if (selector === ".many-tweaks-portrait-preview img") return preview;
+        if (selector === ".many-tweaks-actor-sheet-image-reset") {
+          return { addEventListener(_name, callback) { resetHandler = callback; } };
+        }
+        const inputMatch = selector.match(/^\\[name="(zoom|x|y)"\\]$/);
+        if (inputMatch) return { value: values[inputMatch[1]] };
+        const outputMatch = selector.match(/^\\[data-value-for="(zoom|x|y)"\\]$/);
+        if (outputMatch) return outputs[outputMatch[1]];
+        return null;
+      },
+      addEventListener(_name, callback) { inputHandler = callback; },
+      querySelectorAll() { return []; }
+    };
+
+    await promptActorSheetImageAdjustment(actor, {
+      current: { zoom: 2.25, x: 15, y: 85 },
+      DialogV2: {
+        async prompt(value) {
+          options = value;
+          value.render({}, { element: root });
+          resetHandler({ preventDefault() {} });
+          const resetValues = {
+            zoom: Number(values.zoom),
+            x: Number(values.x),
+            y: Number(values.y)
+          };
+          assert.deepEqual(resetValues, { zoom: 1, x: 50, y: 50 });
+          assert.equal(outputs.zoom.value, "100%");
+          assert.equal(outputs.x.value, "50%");
+          assert.equal(outputs.y.value, "50%");
+          assert.equal(typeof inputHandler, "function");
+          return null;
+        }
+      }
+    });
+    assert.match(options.content, /Restore original framing|ResetCrop/);
   });
 
   it("uses DialogV2 and returns normalized framing values", async () => {
