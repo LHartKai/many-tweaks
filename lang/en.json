@@ -41,8 +41,12 @@
       },
       "ActorTypeFilteringAndSearch": {
         "Name": "Actor Type Filtering and Search",
-        "Hint": "Adds compact icon buttons to filter the Actors directory by Actor type. The native Foundry search field continues to work alongside the type filter.",
+        "Hint": "Adds clearly labeled, color-accented filter chips with icons and Actor counts. The native Foundry search field continues to work alongside the type filters.",
         "TypeFilterLabel": "Filter Actors by type",
+        "FilterByType": "FILTER BY TYPE",
+        "AllActors": "All Actors",
+        "AllTypesSelected": "All types",
+        "Selected": "selected",
         "AllTypes": "All"
       },
       "BetterThumbnailsDisplay": {
