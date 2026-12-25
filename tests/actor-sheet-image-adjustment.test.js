@@ -155,23 +155,20 @@ describe("Actor Sheet Image Adjustment — editor", () => {
     assert.match(html, /name="y"[^>]*value="70"/);
     assert.match(html, /Actor sheets/);
     assert.match(html, /many-tweaks-actor-sheet-image-reset/);
-    assert.match(html, /ResetCrop/);
+    assert.match(html, /MANY_TWEAKS\\.Features\\.ActorSheetImageAdjustment\\.ResetCrop/);
   });
 
   it("resets the crop controls to the original framing in the live editor", async () => {
     let options;
-    const values = { zoom: "2.25", x: "15", y: "85" };
+    const inputs = {
+      zoom: { value: "2.25" },
+      x: { value: "15" },
+      y: { value: "85" }
+    };
     const outputs = { zoom: {}, x: {}, y: {} };
     let resetHandler;
     let inputHandler;
     const preview = { style: {} };
-    const form = {
-      elements: {
-        zoom: { get value() { return values.zoom; } },
-        x: { get value() { return values.x; } },
-        y: { get value() { return values.y; } }
-      }
-    };
     const root = {
       querySelector(selector) {
         if (selector === ".many-tweaks-portrait-preview img") return preview;
@@ -179,7 +176,7 @@ describe("Actor Sheet Image Adjustment — editor", () => {
           return { addEventListener(_name, callback) { resetHandler = callback; } };
         }
         const inputMatch = selector.match(/^\\[name="(zoom|x|y)"\\]$/);
-        if (inputMatch) return { value: values[inputMatch[1]] };
+        if (inputMatch) return inputs[inputMatch[1]];
         const outputMatch = selector.match(/^\\[data-value-for="(zoom|x|y)"\\]$/);
         if (outputMatch) return outputs[outputMatch[1]];
         return null;
@@ -196,9 +193,9 @@ describe("Actor Sheet Image Adjustment — editor", () => {
           value.render({}, { element: root });
           resetHandler({ preventDefault() {} });
           const resetValues = {
-            zoom: Number(values.zoom),
-            x: Number(values.x),
-            y: Number(values.y)
+            zoom: Number(inputs.zoom.value),
+            x: Number(inputs.x.value),
+            y: Number(inputs.y.value)
           };
           assert.deepEqual(resetValues, { zoom: 1, x: 50, y: 50 });
           assert.equal(outputs.zoom.value, "100%");
