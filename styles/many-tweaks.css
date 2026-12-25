@@ -2072,3 +2072,45 @@
 img.many-tweaks-actor-sheet-image-adjustable {
   cursor: context-menu;
 }
+
+/* Actor type filters: fill the directory row without shrinking icon glyphs. */
+.many-tweaks-actor-type-filter-bar {
+  display: flex !important;
+  flex: 0 0 100%;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.many-tweaks-actor-type-filter-button {
+  display: inline-flex !important;
+  flex: 1 0 2.25rem !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box;
+  min-width: 2.25rem;
+  white-space: nowrap;
+}
+
+.many-tweaks-actor-type-filter-bar::-webkit-scrollbar {
+  height: 4px;
+}
+
+.many-tweaks-actor-type-filter-bar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.many-tweaks-actor-type-filter-bar::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--color-text-secondary);
+}
