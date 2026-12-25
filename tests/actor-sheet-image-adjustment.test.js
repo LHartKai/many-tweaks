@@ -10,6 +10,42 @@ import {
   promptActorSheetImageAdjustment
 } from "../scripts/features/tweaks/actor-sheet-image-adjustment.js";
 
+class TestContextMenu {
+  static instances = [];
+
+  constructor(container, selector, menuItems, options) {
+    this.container = container;
+    this.selector = selector;
+    this.menuItems = menuItems;
+    this.options = options;
+    this.closed = false;
+    this.opened = false;
+    TestContextMenu.instances.push(this);
+  }
+
+  trigger(target, event = {}) {
+    const className = this.selector.startsWith(".") ? this.selector.slice(1) : "";
+    if (!className || !target?.classList?.contains(className)) return false;
+    event.preventDefault?.();
+    this.opened = true;
+    this.target = target;
+    return true;
+  }
+
+  isVisible(index, target = this.target) {
+    const item = this.menuItems[index];
+    return typeof item.visible === "function" ? item.visible(target) : item.visible !== false;
+  }
+
+  async select(index, target = this.target) {
+    return this.menuItems[index]?.onClick?.({}, target);
+  }
+
+  async close() {
+    this.closed = true;
+  }
+}
+
 function createStyle() {
   const values = new Map();
   return {
@@ -90,7 +126,13 @@ beforeEach(() => {
     on(name, callback) { hooks.set(name, callback); return name; },
     off(name) { hooks.delete(name); }
   };
-  globalThis.foundry = { applications: { api: { DialogV2: { prompt: async () => null } } } };
+  TestContextMenu.instances = [];
+  globalThis.foundry = {
+    applications: {
+      api: { DialogV2: { prompt: async () => null } },
+      ux: { ContextMenu: TestContextMenu }
+    }
+  };
 });
 
 describe("Actor Sheet Image Adjustment — targeting", () => {
@@ -218,18 +260,26 @@ describe("Actor Sheet Image Adjustment — lifecycle", () => {
     assert.deepEqual(registration.default, {});
   });
 
-  it("attaches the right-click editor only to an Actor sheet and cleans up", () => {
+  it("attaches Foundry's contextual menu only to an Actor sheet portrait and cleans up", () => {
     const image = createImage(actor.img);
     const root = createRoot([image]);
     const cleanup = actorSheetImageAdjustment.enable();
     const render = hooks.get("renderApplicationV2");
     render({ document: actor, constructor: { name: "ActorSheetV2" } }, root);
+
     assert.equal(image.classList.contains("many-tweaks-actor-sheet-image-adjustable"), true);
     assert.match(image.getAttribute("title"), /Right-click/);
-    assert.equal(image.listeners.has("contextmenu"), true);
+    assert.equal(image.listeners.has("contextmenu"), false);
+    assert.equal(TestContextMenu.instances.length, 1);
+
+    const [menu] = TestContextMenu.instances;
+    assert.equal(menu.selector, ".many-tweaks-actor-sheet-image-adjustable");
+    assert.deepEqual(menu.options, { fixed: true, relative: "cursor" });
+    assert.equal(menu.menuItems.length, 2);
+    assert.match(menu.menuItems[0].label, /CropMenuLabel|Adjust image crop/);
 
     cleanup();
-    assert.equal(image.listeners.has("contextmenu"), false);
+    assert.equal(menu.closed, true);
     assert.equal(image.classList.contains("many-tweaks-actor-sheet-image-adjustable"), false);
     assert.equal(image.getAttribute("title"), null);
     assert.equal(hooks.has("renderApplicationV2"), false);
@@ -240,27 +290,42 @@ describe("Actor Sheet Image Adjustment — lifecycle", () => {
     const cleanup = actorSheetImageAdjustment.enable();
     hooks.get("renderApplicationV2")({ document: { id: "item-a", documentName: "Item" } }, createRoot([image]));
     assert.equal(image.listeners.has("contextmenu"), false);
+    assert.equal(TestContextMenu.instances.length, 0);
     cleanup();
   });
 
-  it("opens editor from right-click and saves the selected framing", async () => {
+  it("opens a contextual menu first, then opens the crop editor after selecting its action", async () => {
     const image = createImage(actor.img);
     const root = createRoot([image]);
-    globalThis.foundry.applications.api.DialogV2.prompt = async () => ({
-      zoom: 1.8, x: 15, y: 85
-    });
+    let promptCount = 0;
+    globalThis.foundry.applications.api.DialogV2.prompt = async () => {
+      promptCount += 1;
+      return { zoom: 1.8, x: 15, y: 85 };
+    };
 
     const cleanup = actorSheetImageAdjustment.enable();
     hooks.get("renderApplicationV2")({ document: actor, constructor: { name: "ActorSheetV2" } }, root);
-    let prevented = false;
-    image.dispatch("contextmenu", { preventDefault() { prevented = true; } });
 
-    await new Promise((resolve) => setImmediate(resolve));
+    const [menu] = TestContextMenu.instances;
+    let prevented = false;
+    assert.equal(menu.trigger(image, { preventDefault() { prevented = true; } }), true);
     assert.equal(prevented, true);
+    assert.equal(menu.opened, true);
+    assert.equal(promptCount, 0, "right-click must open the menu, not the crop editor directly");
+    assert.equal(menu.isVisible(0), true);
+
+    await menu.select(0, image);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(promptCount, 1);
     assert.deepEqual(settings["actor-sheet-image-adjustments"]["actor-a"], {
       zoom: 1.8, x: 15, y: 85
     });
     assert.equal(image.style.getPropertyValue("transform"), "scale(1.8)");
+    assert.equal(menu.isVisible(1, image), true);
+
+    await menu.select(1, image);
+    assert.equal(settings["actor-sheet-image-adjustments"]["actor-a"], undefined);
+    assert.equal(image.style.getPropertyValue("transform"), "");
     cleanup();
   });
 });
