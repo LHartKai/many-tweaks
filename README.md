@@ -75,7 +75,7 @@ Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to
 
 ### Actor Sheet Image Framing
 
-Right-click the main Actor image in an open Actor sheet to adjust its zoom and horizontal/vertical focal position. The crop is saved as a personal client preference for that Actor and is independent of **Better Thumbnails Display**. It does not modify the source image, `actor.img`, Sidebar framing, Prototype Token, or placed Token images. Left-clicking the image continues to use Foundry's normal image picker.
+Right-click the main Actor image in an open Actor sheet to open Foundry's contextual menu, then choose **Adjust image crop…** to set its zoom and horizontal/vertical focal position. If a crop is already saved, the menu also offers **Restore original framing**. The crop is saved as a personal client preference for that Actor and is independent of **Better Thumbnails Display**. It does not modify the source image, `actor.img`, Sidebar framing, Prototype Token, or placed Token images. Left-clicking the image continues to use Foundry's normal image picker.
 
 ### Configuration Organizer
 
