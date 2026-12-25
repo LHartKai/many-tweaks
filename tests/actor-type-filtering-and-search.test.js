@@ -85,7 +85,7 @@ function createFakeElement(tagName, ownerDocument, classNames = []) {
     dispatchEvent(event) {
       const dispatched = {
         type: event.type,
-        target: this,
+        target: event.target ?? this,
         preventDefault: event.preventDefault?.bind(event) ?? (() => {}),
         stopPropagation: event.stopPropagation?.bind(event) ?? (() => {})
       };
