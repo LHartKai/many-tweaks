@@ -252,8 +252,7 @@ export const actorSheetImageAdjustment = Object.freeze({
       const settings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
       for (const [image, binding] of boundImages) {
         if (actorId && binding.actorId !== actorId) continue;
-        const actor = game.actors?.get?.(binding.actorId);
-        if (!actor) continue;
+        if (!binding.actor) continue;
         applyPortraitAdjustmentToImage(image, getPortraitAdjustment(settings, binding.actorId), snapshots);
       }
     };
@@ -291,7 +290,7 @@ export const actorSheetImageAdjustment = Object.freeze({
             "Right-click to adjust image framing"
           );
           image.setAttribute?.("title", originalTitle ? `${originalTitle} — ${hint}` : hint);
-          boundImages.set(image, { actorId: actor.id, handler, originalTitle });
+          boundImages.set(image, { actorId: actor.id, actor, handler, originalTitle });
         }
         applyPortraitAdjustmentToImage(image, getPortraitAdjustment(settings, actor.id), snapshots);
       }
