@@ -259,6 +259,7 @@ export const actorSheetImageAdjustment = Object.freeze({
 
     const handleImageContextMenu = (actor, image, event) => {
       event.preventDefault();
+      event.stopPropagation?.();
       void editActorSheetImage(actor, image, {
         snapshots,
         onSaved: (actorId) => refresh(actorId)
