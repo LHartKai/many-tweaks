@@ -1113,13 +1113,13 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
   #handleDragStart = (event) => {
     const interactiveTarget = event.target?.closest?.("input, select, textarea, button");
-    const interactiveFolderEntry = interactiveTarget?.matches?.("[data-folder-order-id]");
+    const interactiveFolderEntry = interactiveTarget?.matches?.("[data-folder-order-id], [data-folder-drag-id]");
     if (interactiveTarget && !interactiveFolderEntry) {
       event.preventDefault();
       return;
     }
 
-    const folderEntry = event.target?.closest?.("[data-folder-order-id]");
+    const folderEntry = event.target?.closest?.("[data-folder-order-id], [data-folder-drag-id]");
     if (folderEntry && event.dataTransfer) {
       const folderId = folderEntry.dataset.folderOrderId;
       if (!folderId) {
@@ -1162,7 +1162,10 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       const paneTarget = event.target?.closest?.("[data-folder-pane-drop]");
       this.#root.querySelectorAll(".is-folder-drop-target, .is-folder-order-drop-target, .is-folder-pane-drop-target")
         .forEach((element) => element.classList.remove("is-folder-drop-target", "is-folder-order-drop-target", "is-folder-pane-drop-target"));
-      if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
+      const isUnorganizedSource = draggingFolderId === "__unorganized__";
+      if (isUnorganizedSource) {
+        if (!paneTarget && !secondaryDropTarget) return;
+      } else if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
 
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
@@ -1224,7 +1227,10 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       const folderList = event.target?.closest?.("[data-folder-order-list]");
       const secondaryDropTarget = event.target?.closest?.("[data-folder-pane-open-secondary]");
       const paneTarget = event.target?.closest?.("[data-folder-pane-drop]");
-      if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
+      const isUnorganizedSource = draggedFolderId === "__unorganized__";
+      if (isUnorganizedSource) {
+        if (!paneTarget && !secondaryDropTarget) return;
+      } else if (!folderTarget && !folderList && !paneTarget && !secondaryDropTarget) return;
       event.preventDefault();
 
       if (secondaryDropTarget || paneTarget) {
