@@ -49,7 +49,7 @@ describe("Many Tweaks native module settings", () => {
     const features = featureManager.getFeatures();
     assert.deepEqual(
       features.map((feature) => feature.id).sort(),
-      ["batch-select", "better-thumbnails-display", "configuration-organizer"]
+      ["actor-sheet-image-adjustment", "batch-select", "better-thumbnails-display", "configuration-organizer"]
     );
 
     for (const feature of features) {
@@ -73,7 +73,7 @@ describe("Many Tweaks native module settings", () => {
 
     assert.deepEqual(
       auxiliarySettings.map(({ key }) => key).sort(),
-      ["actor-sidebar-portrait-adjustments", "configuration-organizer-layout"]
+      ["actor-sheet-image-adjustments", "actor-sidebar-portrait-adjustments", "configuration-organizer-layout"]
     );
     for (const registration of auxiliarySettings) {
       assert.equal(registration.definition.config, false);
