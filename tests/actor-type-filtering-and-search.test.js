@@ -216,7 +216,7 @@ describe("Actor Type Filtering and Search — type buttons", () => {
     assert.notEqual(options[2].icon, options[1].icon);
   });
 
-  it("maps Portuguese system Actor types to meaningful icons even when their defaults are generic", () => {
+  it("maps Portuguese system Actor types including the short Cena label to meaningful icons", () => {
     const actors = [
       { id: "actor-1", type: "npc" },
       { id: "actor-2", type: "personagem" },
@@ -229,7 +229,7 @@ describe("Actor Type Filtering and Search — type buttons", () => {
         npc: "NPC",
         personagem: "Personagem",
         investigacao: "Investigação",
-        "cena-acao": "Cena de ação"
+        "cena-acao": "Cena"
       },
       typeIcons: {
         npc: genericIcon,
