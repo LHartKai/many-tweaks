@@ -73,7 +73,10 @@
       "FolderDialogPositionTitle": "Change folder position",
       "FolderDialogNameLabel": "Folder name",
       "FolderDialogCancel": "Cancel",
-      "FolderDialogSave": "Save"
+      "FolderDialogSave": "Save",
+      "CollapseFolders": "Collapse folder area",
+      "ExpandFolders": "Expand folder area",
+      "ComparisonPane": "Module transfer"
     }
   }
 }
