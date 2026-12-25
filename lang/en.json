@@ -52,7 +52,7 @@
       "EmptyFolder": "Drop modules here",
       "NoModules": "No installed modules were found.",
       "DeleteFolder": "Delete folder",
-      "DragHint": "Click another folder or Unorganized modules to open a second pane. Drag modules between panes; right-click the target to close the split.",
+      "DragHint": "Left-click to switch the current folder. Right-click another folder or Unorganized modules to open a second transfer list; right-click the target again to close it. Right-click the current folder for its options.",
       "SaveFailed": "Could not save the folder organization.",
       "SortMode": "Order",
       "SortManual": "Manual",
