@@ -1817,6 +1817,15 @@
   width: 100%;
   min-width: 0;
 }
+
+/* In split view each pane is narrower: reduce the tile minimum so both
+   columns can still form a useful grid instead of collapsing to one column. */
+.many-tweaks-organizer-module-panels.is-split-view .many-tweaks-organizer-module-list.is-grid-view {
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+}
+.many-tweaks-organizer-module-panels.is-split-view .many-tweaks-organizer-module-list.is-grid-view .many-tweaks-organizer-module.is-description-expanded {
+  grid-column: 1 / -1;
+}
 .many-tweaks-organizer-module-list .many-tweaks-organizer-module {
   display: block;
   padding: 0;
