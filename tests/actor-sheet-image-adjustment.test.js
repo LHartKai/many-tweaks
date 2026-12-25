@@ -283,12 +283,12 @@ describe("Actor Sheet Image Adjustment — editor", () => {
 });
 
 describe("Actor Sheet Image Adjustment — lifecycle", () => {
-  it("registers its client setting", () => {
+  it("registers its per-user, per-world setting", () => {
     let registration;
     game.settings.register = (_moduleId, key, value) => { registration = { key, ...value }; };
     actorSheetImageAdjustment.registerSettings();
     assert.equal(registration.key, "actor-sheet-image-adjustments");
-    assert.equal(registration.scope, "client");
+    assert.equal(registration.scope, "user");
     assert.equal(registration.config, false);
     assert.deepEqual(registration.default, {});
   });
