@@ -235,21 +235,6 @@
                 data-comparison-folder-id="{{comparisonFolderId}}"
               >
                 <header class="many-tweaks-organizer-module-panel-header" data-folder-pane-drop="comparison" {{#unless isComparisonUnorganized}}data-folder-order-id="{{comparisonFolder.id}}" draggable="true"{{/unless}}>
-                  {{#unless isComparisonUnorganized}}
-                    <label class="many-tweaks-organizer-position many-tweaks-organizer-comparison-position">
-                      <span>{{folderPositionLabel}}</span>
-                      <input
-                        type="number"
-                        inputmode="numeric"
-                        min="1"
-                        max="{{folderCount}}"
-                        step="1"
-                        value="{{comparisonFolder.position}}"
-                        data-comparison-folder-position="{{comparisonFolder.id}}"
-                        aria-label="{{folderPositionLabel}}: {{comparisonFolder.name}}"
-                      >
-                    </label>
-                  {{/unless}}
                   {{#if isComparisonUnorganized}}
                     <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
                     {{#if isSidebarCollapsed}}
@@ -277,6 +262,21 @@
                       <strong>{{comparisonFolder.name}}</strong>
                     {{/if}}
                   {{/if}}
+                  {{#unless isComparisonUnorganized}}
+                    <label class="many-tweaks-organizer-position many-tweaks-organizer-comparison-position">
+                      <span>{{folderPositionLabel}}</span>
+                      <input
+                        type="number"
+                        inputmode="numeric"
+                        min="1"
+                        max="{{folderCount}}"
+                        step="1"
+                        value="{{comparisonFolder.position}}"
+                        data-comparison-folder-position="{{comparisonFolder.id}}"
+                        aria-label="{{folderPositionLabel}}: {{comparisonFolder.name}}"
+                      >
+                    </label>
+                  {{/unless}}
                   <span>{{comparisonModuleCount}}</span>
                 </header>
                 <div
