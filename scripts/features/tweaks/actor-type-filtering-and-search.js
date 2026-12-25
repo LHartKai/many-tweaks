@@ -1,4 +1,4 @@
-import { getApplicationElement } from "../../core/application-utils.js";
+import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
 
 const DIRECTORY_TAB_NAME = "actors";
 const CONTROL_CLASS = "many-tweaks-actor-directory-tools";
@@ -140,8 +140,6 @@ function getFolderElements(root) {
 
 function setFilteredOut(element, filteredOut) {
   element?.classList?.toggle(HIDDEN_CLASS, filteredOut);
-  if (filteredOut) element?.setAttribute?.("aria-hidden", "true");
-  else element?.removeAttribute?.("aria-hidden");
 }
 
 export function applyActorDirectoryFilters(root, collection, state = {}) {
@@ -282,8 +280,7 @@ function renderDirectoryControls(application, state, providedRoot = null) {
   const bar = buildControlBar(root, state, types, visibleActors.length);
   if (!bar) return false;
 
-  const list = directoryPart.querySelector(".directory-list, [data-directory-list]");
-  directoryPart.insertBefore(bar, list ?? directoryPart.firstChild);
+  directoryPart.insertBefore(bar, directoryPart.firstChild);
 
   bar.addEventListener("input", (event) => {
     if (!event.target?.matches?.("." + SEARCH_CLASS)) return;
@@ -362,6 +359,13 @@ export const actorTypeFilteringAndSearch = Object.freeze({
     ]);
     for (const hookName of ["createActor", "updateActor", "deleteActor"]) {
       hookIds.push([hookName, globalThis.Hooks?.on?.(hookName, onActorCollectionChange)]);
+    }
+
+    // Apply immediately when the setting is enabled while the Actors directory
+    // is already open, rather than waiting for the next sidebar render.
+    for (const application of getOpenApplications()) {
+      if (!isActorDirectory(application, ActorDirectory)) continue;
+      onRenderDirectory(application, getApplicationElement(application));
     }
 
     return () => {
