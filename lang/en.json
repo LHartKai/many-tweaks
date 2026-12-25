@@ -55,6 +55,7 @@
         "HorizontalPosition": "Horizontal position",
         "VerticalPosition": "Vertical position",
         "SavePortrait": "Save framing",
+        "ResetPortrait": "Restore original framing",
         "ActorNotFound": "Could not identify the selected Actor.",
         "SaveFailed": "The Actor portrait adjustment could not be saved.",
         "Settings": {
