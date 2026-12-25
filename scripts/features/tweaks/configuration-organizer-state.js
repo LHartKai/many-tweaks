@@ -89,6 +89,7 @@ export function normalizeConfigurationOrganizerLayout(value, fixedCategoryIds = 
   return {
     version: 2,
     folderOrderMode: source.folderOrderMode === "manual" ? "manual" : "alphabetical",
+    unorganizedSortMode: source.unorganizedSortMode === "manual" ? "manual" : "alphabetical",
     folders,
     unorganized
   };
@@ -289,7 +290,9 @@ export function moveConfigurationModule(
   const destinationFolder = destinationFolderId
     ? next.folders.find((folder) => folder.id === destinationFolderId)
     : null;
-  const canManuallyOrder = destinationFolder?.sortMode !== "alphabetical";
+  const canManuallyOrder = destinationFolder
+    ? destinationFolder.sortMode === "manual"
+    : next.unorganizedSortMode === "manual";
   const beforeIndex = canManuallyOrder && beforeModuleId && beforeModuleId !== id
     ? destination.indexOf(beforeModuleId)
     : -1;
@@ -357,8 +360,20 @@ export function buildConfigurationOrganizerGroups(
       assigned.add(module.id);
     }
   }
+  if (normalized.unorganizedSortMode === "alphabetical") {
+    const collator = createFolderCollator(locale);
+    unorganized.sort((a, b) => {
+      const byName = collator.compare(String(a.name ?? a.id), String(b.name ?? b.id));
+      return byName || a.id.localeCompare(b.id);
+    });
+  }
 
-  return { folders, unorganized, folderOrderMode: normalized.folderOrderMode };
+  return {
+    folders,
+    unorganized,
+    folderOrderMode: normalized.folderOrderMode,
+    unorganizedSortMode: normalized.unorganizedSortMode
+  };
 }
 
 /**
@@ -386,5 +401,17 @@ export function setConfigurationFolderSortMode(layout, folderId, sortMode) {
   const next = normalizeConfigurationOrganizerLayout(layout);
   const folder = next.folders.find((candidate) => candidate.id === folderId);
   if (folder) folder.sortMode = sortMode === "manual" ? "manual" : "alphabetical";
+  return next;
+}
+
+/**
+ * Change the ordering mode for modules in the unorganized list.
+ *
+ * @param {object} layout
+ * @param {"manual"|"alphabetical"} sortMode
+ */
+export function setUnorganizedConfigurationModuleSortMode(layout, sortMode) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  next.unorganizedSortMode = sortMode === "manual" ? "manual" : "alphabetical";
   return next;
 }
