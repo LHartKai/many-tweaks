@@ -66,8 +66,14 @@
       "FolderModuleCount": "Módulos na pasta",
       "FolderContextMenu": "Opções da pasta",
       "FolderContextRename": "Editar nome",
+      "FolderContextPosition": "Alterar posição",
       "FolderContextClear": "Esvaziar pasta",
-      "FolderContextDelete": "Excluir pasta"
+      "FolderContextDelete": "Excluir pasta",
+      "FolderDialogRenameTitle": "Renomear pasta",
+      "FolderDialogPositionTitle": "Alterar posição da pasta",
+      "FolderDialogNameLabel": "Nome da pasta",
+      "FolderDialogCancel": "Cancelar",
+      "FolderDialogSave": "Salvar"
     }
   }
 }
