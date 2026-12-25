@@ -419,6 +419,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #fixedCategoryIds = [];
   #layout = normalizeConfigurationOrganizerLayout({});
   #selectedFolderId = null;
+  #editingFolderId = null;
   #root = null;
   #contextMenu = null;
 
@@ -515,6 +516,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       isFolderOrderManual: groups.folderOrderMode === "manual",
       folderCount: folders.length,
       selectedFolder: selectedFolderView,
+      isEditingSelectedFolder: Boolean(selectedFolder && this.#editingFolderId === selectedFolder.id),
       selectedFolderId: this.#selectedFolderId,
       isUnorganizedSelected,
       selectedModules,
@@ -616,6 +618,17 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleKeyDown = (event) => {
+    if (event.key === "Enter" && event.target?.matches?.("[data-folder-name]")) {
+      event.preventDefault();
+      event.target.blur();
+      return;
+    }
+    if (event.key === "Escape" && this.#editingFolderId) {
+      event.preventDefault();
+      this.#editingFolderId = null;
+      this.render({ force: true });
+      return;
+    }
     if (event.key === "Escape" && this.#contextMenu) {
       event.preventDefault();
       this.#closeContextMenu();
@@ -709,6 +722,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
     if (action === "rename") {
       this.#selectedFolderId = folderId;
+      this.#editingFolderId = folderId;
       await this.render({ force: true });
       const input = this.#root?.querySelector?.("[data-folder-name]");
       input?.focus();
@@ -779,10 +793,12 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     const folder = this.#layout.folders.find((candidate) => candidate.id === input.dataset.folderName);
     const name = String(input.value ?? "").trim().slice(0, 48);
     if (!folder || !name) {
+      this.#editingFolderId = null;
       await this.render({ force: true });
       return;
     }
     this.#layout = renameConfigurationFolder(this.#layout, folder.id, name);
+    this.#editingFolderId = null;
     await this.#persist();
   };
 
