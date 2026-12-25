@@ -74,11 +74,11 @@ Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to
 
 ### Configuration Organizer
 
-When enabled, the same client-side folder layout is applied in three native Foundry windows: **Game Settings**, **Controls Configuration**, and **Module Management**. A folder assignment belongs to the module ID, so placing Dice So Nice in a folder such as Tweaks in any of these views places that same module in Tweaks in the other views as well. Folder order, per-folder module order, and collapsed state are shared too.
+When enabled, the same client-side folder layout is applied in two native Foundry windows: **Game Settings** and **Controls Configuration**. A folder assignment belongs to the module ID, so placing Dice So Nice in a folder such as Tweaks in either view places that same module in Tweaks in the other view as well. Folder order, per-folder module order, and collapsed state are shared too.
 
-The folder manager is available from the header of all three windows. It lists all installed modules, including inactive ones, so their assignments can be prepared in advance. Core and the active game system remain fixed outside user folders. Folders are alphabetically ordered by default, with an optional manual order and numbered Position field. Modules inside each folder are alphabetically sorted by default, with an optional manual drag-and-drop order per folder.
+The folder manager is available from the header of both windows. It lists all installed modules, including inactive ones, so their assignments can be prepared in advance. Core and the active game system remain fixed outside user folders. Folders are alphabetically ordered by default, with an optional manual order and numbered Position field. Modules inside each folder are also alphabetically sorted by default, with an optional manual drag-and-drop order per folder.
 
-The integration keeps each menu's native presentation: CategoryBrowser navigation in Game Settings and Controls Configuration is grouped by visual CSS ordering without replacing Foundry's tab buttons or tab handlers. Module Management receives subtle, transparent folder labels while its original package rows and controls remain intact. Search and native module filters continue to work, and collapsed folders temporarily expand while searching.
+The integration keeps each menu's native presentation: CategoryBrowser navigation in Game Settings and Controls Configuration is grouped by visual CSS ordering without replacing Foundry's tab buttons or tab handlers. Search continues to work, and collapsed folders temporarily expand while searching.
 ### Batch Select
 
 Hold **Ctrl + Shift** and click a document, folder, or compendium entry in a Sidebar directory to add it to the selection. Repeat the same gesture on a selected entry to remove it. On macOS, **Command + Shift** is also accepted.
