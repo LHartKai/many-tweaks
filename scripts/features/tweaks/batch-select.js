@@ -688,7 +688,9 @@ export function getDirectoryDropTarget(eventTarget, contexts, payload) {
   if (tabId && tabId !== payload.tabId) return null;
 
   const context = getDirectoryContext(contexts, element)
-    ?? getDirectoryContextByTab(contexts, payload.tabId, payload.documentName);
+    ?? (tabId === payload.tabId
+      ? getDirectoryContextByTab(contexts, payload.tabId, payload.documentName)
+      : null);
   if (
     !context
     || context.tabId !== payload.tabId
