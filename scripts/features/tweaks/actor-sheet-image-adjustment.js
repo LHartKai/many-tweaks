@@ -9,11 +9,8 @@ import {
 } from "../core-css/better-thumbnails-display.js";
 
 const SETTING_KEY = "actor-sheet-image-adjustments";
-const ADJUSTABLE_CLASS = "many-tweaks-actor-sheet-image-adjustable";
-const IMAGE_SELECTOR = 'img[data-edit="img"], img[data-action="editImage"], img.profile-img';
+const HEADER_ACTION = "many-tweaks-actor-sheet-image-adjustment";
 const DEFAULT_ADJUSTMENT = Object.freeze({ zoom: 1, x: 50, y: 50 });
-const contextMenusByRoot = new WeakMap();
-let activeContextMenuActions = null;
 
 function localize(key, fallback = key) {
   const value = globalThis.game?.i18n?.localize?.(key);
@@ -26,55 +23,14 @@ function escapeHTML(value) {
   })[character]);
 }
 
-function getOrCreateActorSheetContextMenu(root) {
-  const existing = contextMenusByRoot.get(root);
-  if (existing) return existing;
-
-  const ContextMenuApi = globalThis.foundry?.applications?.ux?.ContextMenu;
-  const ContextMenuClass = ContextMenuApi?.implementation ?? ContextMenuApi;
-  if (typeof ContextMenuClass !== "function") return null;
-
-  const menuItems = [
-    {
-      label: localize(
-        "MANY_TWEAKS.Features.ActorSheetImageAdjustment.CropMenuLabel",
-        "Adjust image crop…"
-      ),
-      icon: '<i class="fa-solid fa-crop-simple" aria-hidden="true"></i>',
-      onClick: (_event, target) => activeContextMenuActions?.edit(target)
-    },
-    {
-      label: localize(
-        "MANY_TWEAKS.Features.ActorSheetImageAdjustment.ResetCropMenuLabel",
-        "Restore original framing"
-      ),
-      icon: '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>',
-      visible: (target) => activeContextMenuActions?.hasAdjustment(target) === true,
-      onClick: (_event, target) => activeContextMenuActions?.reset(target)
-    }
-  ];
-
-  // Use Foundry's own ContextMenu implementation so positioning, dismissal,
-  // keyboard handling, and visual styling match the rest of the interface.
-  const menu = new ContextMenuClass(
-    root,
-    "." + ADJUSTABLE_CLASS,
-    menuItems,
-    {
-      fixed: true,
-      relative: "cursor",
-      // The feature binds the native contextmenu event itself and calls render()
-      // explicitly. A private event name prevents a second, implicit listener.
-      eventName: "many-tweaks-actor-sheet-contextmenu"
-    }
-  );
-  contextMenusByRoot.set(root, menu);
-  return menu;
-}
-
 function getActorDocument(application) {
-  const candidates = [application?.document, application?.actor, application?.object];
-  return candidates.find((candidate) => candidate?.documentName === "Actor" && candidate?.id) ?? null;
+  const document = application?.document;
+  if (document?.documentName === "Actor" && document.id) return document;
+
+  const object = application?.object;
+  if (object?.documentName === "Actor" && object.id) return object;
+
+  return null;
 }
 
 function getApplicationRoot(application, element) {
@@ -85,8 +41,10 @@ function getApplicationRoot(application, element) {
 
 function getActorSheetImages(root, actor) {
   if (!root?.querySelectorAll || !actor?.img) return [];
-  const images = [...root.querySelectorAll(IMAGE_SELECTOR)];
-  if (root.matches?.(IMAGE_SELECTOR)) images.unshift(root);
+  const images = [...root.querySelectorAll('img[data-edit="img"], img[data-action="editImage"], img.profile-img')];
+  if (root.matches?.('img[data-edit="img"], img[data-action="editImage"], img.profile-img')) {
+    images.unshift(root);
+  }
   return [...new Set(images)].filter((image) => {
     if (!imageMatchesActorPortrait(image, actor)) return false;
     return !image.closest?.("#token-config, .token-config, .prototype-token, .actor-directory, .directory");
@@ -129,6 +87,13 @@ export function buildActorSheetImageEditorContent(actor, adjustment) {
         <output data-value-for="y">${value.y}%</output>
         <input name="y" type="range" min="0" max="100" step="1" value="${value.y}">
       </label>
+      <button type="button" class="many-tweaks-actor-sheet-image-reset">
+        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        ${localize(
+          "MANY_TWEAKS.Features.ActorSheetImageAdjustment.ResetCrop",
+          "Restore original framing"
+        )}
+      </button>
     </form>
   `;
 }
@@ -148,7 +113,7 @@ export async function promptActorSheetImageAdjustment(actor, {
         "MANY_TWEAKS.Features.ActorSheetImageAdjustment.EditorTitle",
         "Adjust Actor Sheet Image"
       ),
-      icon: "fa-solid fa-image",
+      icon: "fa-solid fa-crop-simple",
       resizable: true
     },
     position: { width: 520 },
@@ -182,6 +147,14 @@ export async function promptActorSheetImageAdjustment(actor, {
       };
 
       root.addEventListener("input", updatePreview);
+      root.querySelector(".many-tweaks-actor-sheet-image-reset")?.addEventListener("click", (event) => {
+        event.preventDefault();
+        for (const [key, value] of Object.entries(DEFAULT_ADJUSTMENT)) {
+          const input = root.querySelector(`[name="${key}"]`);
+          if (input) input.value = String(value);
+        }
+        updatePreview();
+      });
       updatePreview();
     },
     ok: {
@@ -261,6 +234,21 @@ export function registerActorSheetImageAdjustmentSettings() {
   });
 }
 
+function isActorSheetV1(application) {
+  return getActorDocument(application) !== null
+    && (application?.object?.documentName === "Actor"
+      || application?.constructor?.name === "ActorSheet"
+      || application?.constructor?.name?.endsWith?.("ActorSheet"));
+}
+
+function reportEditorError(logger, error) {
+  logger?.error?.("Could not adjust Actor sheet image framing.", error);
+  globalThis.ui?.notifications?.error?.(localize(
+    "MANY_TWEAKS.Features.ActorSheetImageAdjustment.SaveFailed",
+    "Could not save the Actor sheet image framing."
+  ));
+}
+
 export const actorSheetImageAdjustment = Object.freeze({
   id: "actor-sheet-image-adjustment",
   category: "tweaks",
@@ -274,100 +262,109 @@ export const actorSheetImageAdjustment = Object.freeze({
   enable({ logger } = {}) {
     const snapshots = new Map();
     const boundImages = new Map();
-    const hookIds = [];
-    const contextMenusInUse = new Set();
-    const contextMenuBindings = new Map();
-
-    const restoreImage = (image, binding) => {
-      if (binding.originalTitle == null) image.removeAttribute?.("title");
-      else image.setAttribute?.("title", binding.originalTitle);
-      image.classList?.remove?.(ADJUSTABLE_CLASS);
-    };
-
-    const pruneDisconnectedImages = () => {
-      for (const [image, binding] of boundImages) {
-        if (image.isConnected === false) {
-          restoreImage(image, binding);
-          boundImages.delete(image);
-          const snapshot = snapshots.get(image);
-          if (snapshot) {
-            applyPortraitAdjustmentToImage(image, DEFAULT_ADJUSTMENT, snapshots);
-          }
-        }
-      }
-    };
+    const v2ActionApplications = new Map();
+    const trackedApplications = new Set();
 
     const refresh = (actorId = null) => {
       const settings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
       for (const [image, binding] of boundImages) {
         if (actorId && binding.actorId !== actorId) continue;
-        if (!binding.actor) continue;
-        applyPortraitAdjustmentToImage(image, getPortraitAdjustment(settings, binding.actorId), snapshots);
+        applyPortraitAdjustmentToImage(
+          image,
+          getPortraitAdjustment(settings, binding.actorId),
+          snapshots
+        );
       }
     };
 
-    const resolveBinding = (target) => {
-      const image = target?.matches?.(IMAGE_SELECTOR)
-        ? target
-        : target?.closest?.("." + ADJUSTABLE_CLASS);
-      const binding = image ? boundImages.get(image) : null;
-      return binding ? { image, binding } : null;
+    const openEditorForApplication = async (application) => {
+      const actor = getActorDocument(application);
+      const root = getApplicationRoot(application);
+      const image = getActorSheetImages(root, actor)[0];
+      if (!actor || !image) {
+        logger?.warn?.("Actor sheet image adjustment could not find the Actor portrait.");
+        return false;
+      }
+
+      try {
+        return await editActorSheetImage(actor, image, {
+          snapshots,
+          onSaved: (actorId) => refresh(actorId)
+        });
+      } catch (error) {
+        reportEditorError(logger, error);
+        return false;
+      }
     };
 
-    const handleContextEdit = (target) => {
-      const resolved = resolveBinding(target);
-      if (!resolved) return;
-      const { image, binding } = resolved;
-      void editActorSheetImage(binding.actor, image, {
-        snapshots,
-        onSaved: (actorId) => refresh(actorId)
-      }).catch((error) => {
-        logger?.error?.("Could not adjust Actor sheet image framing.", error);
-        globalThis.ui?.notifications?.error?.(localize(
-          "MANY_TWEAKS.Features.ActorSheetImageAdjustment.SaveFailed",
-          "Could not save the Actor sheet image framing."
-        ));
+    const registerV2Action = (application) => {
+      if (v2ActionApplications.has(application)) return true;
+      const options = application?.options;
+      if (!options || typeof options !== "object") return false;
+
+      let actions = options.actions;
+      if (!actions || typeof actions !== "object") {
+        try {
+          options.actions = {};
+          actions = options.actions;
+        } catch {
+          return false;
+        }
+      }
+
+      if (Object.hasOwn(actions, HEADER_ACTION)) return false;
+      const handler = (event) => {
+        event?.preventDefault?.();
+        void openEditorForApplication(application);
+      };
+      actions[HEADER_ACTION] = handler;
+      v2ActionApplications.set(application, { actions, handler });
+      trackedApplications.add(application);
+      return true;
+    };
+
+    const onGetHeaderControlsV2 = (application, controls) => {
+      if (!Array.isArray(controls) || !getActorDocument(application)) return;
+      if (!registerV2Action(application)) return;
+      if (controls.some((control) => control?.action === HEADER_ACTION)) return;
+
+      controls.unshift({
+        action: HEADER_ACTION,
+        icon: "fa-solid fa-crop-simple",
+        label: localize(
+          "MANY_TWEAKS.Features.ActorSheetImageAdjustment.HeaderButtonLabel",
+          "Adjust image crop"
+        )
       });
     };
 
-    const hasSavedAdjustment = (target) => {
-      const resolved = resolveBinding(target);
-      if (!resolved) return false;
-      const { actorId } = resolved.binding;
-      const adjustment = getPortraitAdjustment(
-        game.settings.get(MODULE_ID, SETTING_KEY) ?? {},
-        actorId
-      );
-      return adjustment.zoom !== 1 || adjustment.x !== 50 || adjustment.y !== 50;
+    const onGetHeaderButtonsV1 = (application, buttons) => {
+      if (!Array.isArray(buttons) || !isActorSheetV1(application)) return;
+      if (buttons.some((button) => button?.class === HEADER_ACTION)) return;
+
+      buttons.unshift({
+        class: HEADER_ACTION,
+        icon: "fa-solid fa-crop-simple",
+        label: localize(
+          "MANY_TWEAKS.Features.ActorSheetImageAdjustment.HeaderButtonLabel",
+          "Adjust image crop"
+        ),
+        onclick: (event) => {
+          event?.preventDefault?.();
+          void openEditorForApplication(application);
+        }
+      });
+      trackedApplications.add(application);
     };
 
-    const resetAdjustment = async (target) => {
-      const resolved = resolveBinding(target);
-      if (!resolved) return;
-      const { binding } = resolved;
-      const currentSettings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
-      if (!Object.hasOwn(currentSettings, binding.actorId)) return;
-
-      const updatedSettings = { ...currentSettings };
-      delete updatedSettings[binding.actorId];
-      try {
-        await game.settings.set(MODULE_ID, SETTING_KEY, updatedSettings);
-        refresh(binding.actorId);
-      } catch (error) {
-        logger?.error?.("Could not reset Actor sheet image framing.", error);
-        globalThis.ui?.notifications?.error?.(localize(
-          "MANY_TWEAKS.Features.ActorSheetImageAdjustment.SaveFailed",
-          "Could not save the Actor sheet image framing."
-        ));
+    const pruneDisconnectedImages = () => {
+      for (const [image] of boundImages) {
+        if (image.isConnected === false) {
+          applyPortraitAdjustmentToImage(image, DEFAULT_ADJUSTMENT, snapshots);
+          boundImages.delete(image);
+        }
       }
     };
-
-    const contextMenuActions = {
-      edit: handleContextEdit,
-      hasAdjustment: hasSavedAdjustment,
-      reset: resetAdjustment
-    };
-    activeContextMenuActions = contextMenuActions;
 
     const applyToApplication = (application, element) => {
       const actor = getActorDocument(application);
@@ -376,79 +373,49 @@ export const actorSheetImageAdjustment = Object.freeze({
       if (!root) return;
 
       pruneDisconnectedImages();
-      const images = getActorSheetImages(root, actor);
-      if (!images.length) return;
-
       const settings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
-      for (const image of images) {
-        const currentBinding = boundImages.get(image);
-        if (!currentBinding) {
-          const originalTitle = image.getAttribute?.("title") ?? null;
-          const hint = localize(
-            "MANY_TWEAKS.Features.ActorSheetImageAdjustment.ContextHint",
-            "Right-click to open image crop options"
-          );
-          image.classList?.add?.(ADJUSTABLE_CLASS);
-          image.setAttribute?.("title", originalTitle ? `${originalTitle} — ${hint}` : hint);
-          boundImages.set(image, { actorId: actor.id, actor, originalTitle });
-        } else if (currentBinding.actorId !== actor.id) {
-          restoreImage(image, currentBinding);
-          const originalTitle = image.getAttribute?.("title") ?? null;
-          image.classList?.add?.(ADJUSTABLE_CLASS);
-          boundImages.set(image, { actorId: actor.id, actor, originalTitle });
-        }
-        applyPortraitAdjustmentToImage(image, getPortraitAdjustment(settings, actor.id), snapshots);
+      for (const image of getActorSheetImages(root, actor)) {
+        boundImages.set(image, { actorId: actor.id, actor });
+        applyPortraitAdjustmentToImage(
+          image,
+          getPortraitAdjustment(settings, actor.id),
+          snapshots
+        );
       }
-
-      const contextMenu = getOrCreateActorSheetContextMenu(root);
-      if (!contextMenu) {
-        logger?.warn?.("Foundry ContextMenu is unavailable; Actor sheet image crop options were not attached.");
-        return;
-      }
-
-      // ContextMenu instances created outside an Application's own
-      // _createContextMenu lifecycle are not guaranteed to receive the
-      // Application's delegated event binding. Bind the sheet target explicitly
-      // and open the public ContextMenu API with the original MouseEvent.
-      if (!contextMenuBindings.has(root)) {
-        const handlePortraitContextMenu = (event) => {
-          const image = event.target?.closest?.("." + ADJUSTABLE_CLASS);
-          if (!image || !root.contains?.(image) || !boundImages.has(image)) return;
-          event.preventDefault();
-          event.stopPropagation?.();
-          void contextMenu.render(image, { event }).catch((error) => {
-            logger?.error?.("Could not open Actor sheet image crop menu.", error);
-          });
-        };
-        root.addEventListener("contextmenu", handlePortraitContextMenu, true);
-        contextMenuBindings.set(root, handlePortraitContextMenu);
-      }
-      contextMenusInUse.add(contextMenu);
     };
 
-    const cleanup = () => {
+    const onRenderV1 = (application, html) => applyToApplication(application, html);
+    const onRenderV2 = (application, element) => applyToApplication(application, element);
+
+    const hookIds = [
+      ["getHeaderControlsApplicationV2", Hooks.on("getHeaderControlsApplicationV2", onGetHeaderControlsV2)],
+      ["getApplicationV1HeaderButtons", Hooks.on("getApplicationV1HeaderButtons", onGetHeaderButtonsV1)],
+      ["renderApplicationV1", Hooks.on("renderApplicationV1", onRenderV1)],
+      ["renderApplicationV2", Hooks.on("renderApplicationV2", onRenderV2)]
+    ];
+
+    return () => {
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
-      hookIds.length = 0;
-      for (const [root, handler] of contextMenuBindings) {
-        root.removeEventListener?.("contextmenu", handler, true);
-        contextMenusByRoot.delete(root);
+      for (const [application, registration] of v2ActionApplications) {
+        if (registration.actions[HEADER_ACTION] === registration.handler) {
+          delete registration.actions[HEADER_ACTION];
+        }
       }
-      contextMenuBindings.clear();
-      for (const menu of contextMenusInUse) {
-        void menu.close?.({ animate: false });
+      v2ActionApplications.clear();
+
+      for (const application of trackedApplications) {
+        const root = getApplicationRoot(application);
+        root?.querySelectorAll?.(
+          `[data-action="${HEADER_ACTION}"], .${HEADER_ACTION}`
+        ).forEach((button) => button.remove());
       }
-      contextMenusInUse.clear();
-      for (const [image, binding] of boundImages) restoreImage(image, binding);
-      boundImages.clear();
-      if (activeContextMenuActions === contextMenuActions) activeContextMenuActions = null;
+      trackedApplications.clear();
+
       for (const [image] of snapshots) {
         applyPortraitAdjustmentToImage(image, DEFAULT_ADJUSTMENT, snapshots);
       }
       snapshots.clear();
+      boundImages.clear();
     };
-
-    hookIds.push(["renderApplicationV1", Hooks.on("renderApplicationV1", applyToApplication)]);
-    hookIds.push(["renderApplicationV2", Hooks.on("renderApplicationV2", applyToApplication)]);
-    return cleanup;
   }
 });
