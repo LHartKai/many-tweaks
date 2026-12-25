@@ -1080,3 +1080,15 @@
   margin: 0.2rem 0.15rem;
   background: var(--color-border-light-primary);
 }
+
+.many-tweaks-organizer-detail-title > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 650;
+}
+.many-tweaks-organizer-folder-entry {
+  -webkit-user-drag: element;
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target {
+  z-index: 1;
+}
