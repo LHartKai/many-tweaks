@@ -12,6 +12,8 @@ const SETTING_KEY = "actor-sheet-image-adjustments";
 const ADJUSTABLE_CLASS = "many-tweaks-actor-sheet-image-adjustable";
 const IMAGE_SELECTOR = 'img[data-edit="img"], img[data-action="editImage"], img.profile-img';
 const DEFAULT_ADJUSTMENT = Object.freeze({ zoom: 1, x: 50, y: 50 });
+const contextMenusByRoot = new WeakMap();
+let activeContextMenuActions = null;
 
 function localize(key, fallback = key) {
   const value = globalThis.game?.i18n?.localize?.(key);
@@ -22,6 +24,46 @@ function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
+}
+
+function getOrCreateActorSheetContextMenu(root) {
+  const existing = contextMenusByRoot.get(root);
+  if (existing) return existing;
+
+  const ContextMenuApi = globalThis.foundry?.applications?.ux?.ContextMenu;
+  const ContextMenuClass = ContextMenuApi?.implementation ?? ContextMenuApi;
+  if (typeof ContextMenuClass !== "function") return null;
+
+  const menuItems = [
+    {
+      label: localize(
+        "MANY_TWEAKS.Features.ActorSheetImageAdjustment.CropMenuLabel",
+        "Adjust image crop…"
+      ),
+      icon: '<i class="fa-solid fa-crop-simple" aria-hidden="true"></i>',
+      onClick: (_event, target) => activeContextMenuActions?.edit(target)
+    },
+    {
+      label: localize(
+        "MANY_TWEAKS.Features.ActorSheetImageAdjustment.ResetCropMenuLabel",
+        "Restore original framing"
+      ),
+      icon: '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>',
+      visible: (target) => activeContextMenuActions?.hasAdjustment(target) === true,
+      onClick: (_event, target) => activeContextMenuActions?.reset(target)
+    }
+  ];
+
+  // Use Foundry's own ContextMenu implementation so positioning, dismissal,
+  // keyboard handling, and visual styling match the rest of the interface.
+  const menu = new ContextMenuClass(
+    root,
+    "." + ADJUSTABLE_CLASS,
+    menuItems,
+    { fixed: true, relative: "cursor" }
+  );
+  contextMenusByRoot.set(root, menu);
+  return menu;
 }
 
 function getActorDocument(application) {
@@ -227,9 +269,9 @@ export const actorSheetImageAdjustment = Object.freeze({
     const snapshots = new Map();
     const boundImages = new Map();
     const hookIds = [];
+    const contextMenusInUse = new Set();
 
     const restoreImage = (image, binding) => {
-      image.removeEventListener?.("contextmenu", binding.handler);
       if (binding.originalTitle == null) image.removeAttribute?.("title");
       else image.setAttribute?.("title", binding.originalTitle);
       image.classList?.remove?.(ADJUSTABLE_CLASS);
@@ -257,10 +299,19 @@ export const actorSheetImageAdjustment = Object.freeze({
       }
     };
 
-    const handleImageContextMenu = (actor, image, event) => {
-      event.preventDefault();
-      event.stopPropagation?.();
-      void editActorSheetImage(actor, image, {
+    const resolveBinding = (target) => {
+      const image = target?.matches?.(IMAGE_SELECTOR)
+        ? target
+        : target?.closest?.("." + ADJUSTABLE_CLASS);
+      const binding = image ? boundImages.get(image) : null;
+      return binding ? { image, binding } : null;
+    };
+
+    const handleContextEdit = (target) => {
+      const resolved = resolveBinding(target);
+      if (!resolved) return;
+      const { image, binding } = resolved;
+      void editActorSheetImage(binding.actor, image, {
         snapshots,
         onSaved: (actorId) => refresh(actorId)
       }).catch((error) => {
@@ -272,6 +323,45 @@ export const actorSheetImageAdjustment = Object.freeze({
       });
     };
 
+    const hasSavedAdjustment = (target) => {
+      const resolved = resolveBinding(target);
+      if (!resolved) return false;
+      const { actorId } = resolved.binding;
+      const adjustment = getPortraitAdjustment(
+        game.settings.get(MODULE_ID, SETTING_KEY) ?? {},
+        actorId
+      );
+      return adjustment.zoom !== 1 || adjustment.x !== 50 || adjustment.y !== 50;
+    };
+
+    const resetAdjustment = async (target) => {
+      const resolved = resolveBinding(target);
+      if (!resolved) return;
+      const { binding } = resolved;
+      const currentSettings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
+      if (!Object.hasOwn(currentSettings, binding.actorId)) return;
+
+      const updatedSettings = { ...currentSettings };
+      delete updatedSettings[binding.actorId];
+      try {
+        await game.settings.set(MODULE_ID, SETTING_KEY, updatedSettings);
+        refresh(binding.actorId);
+      } catch (error) {
+        logger?.error?.("Could not reset Actor sheet image framing.", error);
+        globalThis.ui?.notifications?.error?.(localize(
+          "MANY_TWEAKS.Features.ActorSheetImageAdjustment.SaveFailed",
+          "Could not save the Actor sheet image framing."
+        ));
+      }
+    };
+
+    const contextMenuActions = {
+      edit: handleContextEdit,
+      hasAdjustment: hasSavedAdjustment,
+      reset: resetAdjustment
+    };
+    activeContextMenuActions = contextMenuActions;
+
     const applyToApplication = (application, element) => {
       const actor = getActorDocument(application);
       if (!actor) return;
@@ -279,29 +369,45 @@ export const actorSheetImageAdjustment = Object.freeze({
       if (!root) return;
 
       pruneDisconnectedImages();
+      const images = getActorSheetImages(root, actor);
+      if (!images.length) return;
+
       const settings = game.settings.get(MODULE_ID, SETTING_KEY) ?? {};
-      for (const image of getActorSheetImages(root, actor)) {
-        if (!boundImages.has(image)) {
+      for (const image of images) {
+        const currentBinding = boundImages.get(image);
+        if (!currentBinding) {
           const originalTitle = image.getAttribute?.("title") ?? null;
-          const handler = (event) => handleImageContextMenu(actor, image, event);
-          image.addEventListener?.("contextmenu", handler);
-          image.classList?.add?.(ADJUSTABLE_CLASS);
           const hint = localize(
             "MANY_TWEAKS.Features.ActorSheetImageAdjustment.ContextHint",
-            "Right-click to adjust image framing"
+            "Right-click to open image crop options"
           );
+          image.classList?.add?.(ADJUSTABLE_CLASS);
           image.setAttribute?.("title", originalTitle ? `${originalTitle} — ${hint}` : hint);
-          boundImages.set(image, { actorId: actor.id, actor, handler, originalTitle });
+          boundImages.set(image, { actorId: actor.id, actor, originalTitle });
+        } else if (currentBinding.actorId !== actor.id) {
+          restoreImage(image, currentBinding);
+          const originalTitle = image.getAttribute?.("title") ?? null;
+          image.classList?.add?.(ADJUSTABLE_CLASS);
+          boundImages.set(image, { actorId: actor.id, actor, originalTitle });
         }
         applyPortraitAdjustmentToImage(image, getPortraitAdjustment(settings, actor.id), snapshots);
       }
+
+      const contextMenu = getOrCreateActorSheetContextMenu(root);
+      if (contextMenu) contextMenusInUse.add(contextMenu);
+      else logger?.warn?.("Foundry ContextMenu is unavailable; Actor sheet image crop options were not attached.");
     };
 
     const cleanup = () => {
       for (const [hookName, hookId] of hookIds) Hooks.off(hookName, hookId);
       hookIds.length = 0;
+      for (const menu of contextMenusInUse) {
+        void menu.close?.({ animate: false });
+      }
+      contextMenusInUse.clear();
       for (const [image, binding] of boundImages) restoreImage(image, binding);
       boundImages.clear();
+      if (activeContextMenuActions === contextMenuActions) activeContextMenuActions = null;
       for (const [image] of snapshots) {
         applyPortraitAdjustmentToImage(image, DEFAULT_ADJUSTMENT, snapshots);
       }
