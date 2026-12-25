@@ -35,6 +35,10 @@
           "Hint": "Preferências pessoais de zoom e posição focal para imagens de Atores exibidas em fichas abertas."
         }
       },
+      "EasyPrototypeToken": {
+        "Name": "Easy Prototype Token",
+        "Hint": "Move a ação nativa de Prototype Token para fora do menu de três pontos da ficha do Ator e a coloca diretamente no cabeçalho, ao lado do menu."
+      },
       "BetterThumbnailsDisplay": {
         "Name": "Enquadramento de Retratos de Atores",
         "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar e em outras áreas de interface que reutilizam actor.img. A ficha e as imagens de tokens permanecem intactas.",
