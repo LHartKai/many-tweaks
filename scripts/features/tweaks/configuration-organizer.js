@@ -2,6 +2,7 @@ import { MODULE_ID } from "../../core/constants.js";
 import { getApplicationElement, getOpenApplications } from "../../core/application-utils.js";
 import {
   buildConfigurationOrganizerGroups,
+  getActiveConfigurationModules,
   moveConfigurationModule,
   normalizeConfigurationOrganizerLayout,
   setConfigurationFolderCollapsed,
@@ -361,12 +362,7 @@ function collectAvailableModules() {
     : typeof collection?.values === "function"
       ? [...collection.values()]
       : [];
-  return modules
-    .filter((module) => typeof module?.id === "string" && module.id)
-    .map((module) => ({
-      id: module.id,
-      name: String(module.title ?? module.name ?? module.id)
-    }));
+  return getActiveConfigurationModules(modules);
 }
 
 function openOrganizer(application) {
