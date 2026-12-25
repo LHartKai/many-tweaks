@@ -70,6 +70,7 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Core CSS | Better Thumbnails Display | Off | Client |
 | Tweaks | Actor Sheet Image Framing | Off | Client |
 | Tweaks | Easy Prototype Token | Off | Client |
+| Tweaks | Actor Type Filtering and Search | Off | Client |
 ### Better Thumbnails Display
 
 Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
@@ -81,6 +82,10 @@ Use the crop icon in the header of an open Actor sheet to adjust the main portra
 ### Easy Prototype Token
 
 Moves the native **Prototype Token** action out of the Actor sheet's three-dot overflow menu and places it directly in the header beside the menu. The button reuses Foundry's native `configurePrototypeToken` action, so it opens the official Prototype Token configuration with the same permission checks and behavior. All other overflow-menu actions remain unchanged.
+
+### Actor Type Filtering and Search
+
+Adds a dedicated search field and a horizontal row of type-filter buttons to the **Actors** Sidebar directory. The buttons are generated from Actor types currently present in the directory and show a count for each type. The search matches Actor names and localized type labels without accent sensitivity; it combines with the selected type filter. Folders with no matching Actors are temporarily hidden, while the native folder hierarchy and collapse state remain unchanged. Clearing the search and selecting **All** restores the full directory.
 
 ### Configuration Organizer
 
