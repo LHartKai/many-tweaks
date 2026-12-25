@@ -68,9 +68,11 @@ function createFakeElement(tagName, ownerDocument, classNames = []) {
       }
     },
     getAttribute(name) { return attributes.get(name) ?? null; },
-    append(child) {
-      child.parentElement = this;
-      this.children.push(child);
+    append(...children) {
+      for (const child of children) {
+        child.parentElement = this;
+        this.children.push(child);
+      }
     },
     remove() {
       if (!this.parentElement) return;
@@ -276,7 +278,7 @@ describe("Actor Type Filtering and Search — post-search filtering", () => {
 });
 
 describe("Actor Type Filtering and Search — Monk-style integration", () => {
-  it("adds icon buttons beside the native search and reapplies the native search on click", () => {
+  it("adds labeled and counted type chips beside the native search and reapplies it on click", () => {
     class ActorDirectory {
       constructor(root, collection) {
         this.element = root;
@@ -373,9 +375,18 @@ describe("Actor Type Filtering and Search — Monk-style integration", () => {
     assert.ok(toolbar);
     assert.equal(root.querySelectorAll('input[name="search"]').length, 1);
     const typeButtons = toolbar.querySelectorAll("." + ACTOR_TYPE_FILTER_BUTTON_CLASS);
-    assert.equal(typeButtons.length, 2);
+    assert.equal(typeButtons.length, 3);
 
+    const allButton = typeButtons.find((button) => button.dataset.tab === "*");
     const npcButton = typeButtons.find((button) => button.dataset.tab === "npc");
+    assert.ok(allButton);
+    assert.equal(allButton.getAttribute("aria-pressed"), "true");
+    assert.equal(allButton.children[1].textContent, "All Actors");
+    assert.equal(allButton.children[2].textContent, "2");
+    assert.equal(npcButton.children[1].textContent, "NPC");
+    assert.equal(npcButton.children[2].textContent, "1");
+    assert.ok(npcButton.children[0].className.includes("many-tweaks-actor-type-filter-icon"));
+
     toolbar.dispatchEvent(makeEvent("click", npcButton));
 
     assert.equal(application.nativeSearchCalls, 1);
@@ -399,6 +410,17 @@ describe("Actor Type Filtering and Search — Monk-style integration", () => {
     toolbar.dispatchEvent(makeEvent("click", npcButton));
     assert.equal(application.nativeSearchCalls, 4);
     assert.equal(npcButton.classList.contains("active"), false);
+    assert.equal(characterRow.style.display, "");
+    assert.equal(npcRow.style.display, "");
+    assert.equal(allButton.classList.contains("active"), true);
+
+    toolbar.dispatchEvent(makeEvent("click", npcButton));
+    assert.equal(application.nativeSearchCalls, 5);
+    assert.equal(npcButton.classList.contains("active"), true);
+    toolbar.dispatchEvent(makeEvent("click", allButton));
+    assert.equal(application.nativeSearchCalls, 6);
+    assert.equal(npcButton.classList.contains("active"), false);
+    assert.equal(allButton.classList.contains("active"), true);
     assert.equal(characterRow.style.display, "");
     assert.equal(npcRow.style.display, "");
 
