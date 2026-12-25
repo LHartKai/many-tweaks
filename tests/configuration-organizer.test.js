@@ -128,6 +128,23 @@ test("a module assigned before activation appears in its shared folder in Contro
   );
 });
 
+test("modules can be moved from a selected folder pane to another sidebar folder", () => {
+  const initial = {
+    folders: [
+      { id: "one", name: "One", sortMode: "alphabetical", modules: ["module-a"] },
+      { id: "two", name: "Two", sortMode: "manual", modules: ["module-b"] }
+    ],
+    unorganized: []
+  };
+
+  const moved = moveConfigurationModule(initial, "module-a", "two");
+  assert.deepEqual(moved.folders[0].modules, []);
+  assert.deepEqual(moved.folders[1].modules, ["module-b", "module-a"]);
+
+  const reordered = moveConfigurationModule(moved, "module-a", "two", "module-b");
+  assert.deepEqual(reordered.folders[1].modules, ["module-a", "module-b"]);
+});
+
 test("modules can be moved into folders and back to the unorganized list", () => {
   const initial = {
     folders: [{ id: "interface", name: "Interface", modules: ["module-a"] }],
