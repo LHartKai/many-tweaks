@@ -71,7 +71,7 @@ function getActorTypeIcon(type, icons = globalThis.CONFIG?.Actor?.typeIcons ?? {
 }
 
 function getActorTypeIconIdentity(icon) {
-  const glyph = String(icon ?? "").split(/\\s+/)
+  const glyph = String(icon ?? "").split(/\s+/)
     .find((part) => /^fa-[a-z0-9-]+$/i.test(part) && !/^fa-(solid|regular|brands|light|thin|duotone)$/i.test(part));
   return glyph ?? String(icon ?? "").trim();
 }
@@ -263,7 +263,7 @@ function createTypeFilterButton(document, {
   icon,
   selected = false
 }) {
-  const iconClasses = String(icon ?? "fa-solid fa-user").split(/\\s+/).filter(Boolean);
+  const iconClasses = String(icon ?? "fa-solid fa-user").split(/\s+/).filter(Boolean);
   const button = document.createElement("button");
   button.type = "button";
   button.className = [
