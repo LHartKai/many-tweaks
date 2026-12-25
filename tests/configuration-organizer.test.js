@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildConfigurationOrganizerGroups,
   getOrderedConfigurationFolders,
+  getActiveConfigurationModules,
   moveConfigurationModule,
   normalizeConfigurationOrganizerLayout,
   reorderConfigurationFolder,
@@ -339,6 +340,21 @@ test("legacy version-one manual defaults migrate to alphabetical sorting", () =>
   assert.equal(layout.folders[0].sortMode, "alphabetical");
 });
 
+test("the unorganized source list includes only modules active in the current world", () => {
+  const modules = getActiveConfigurationModules([
+    { id: "active-a", active: true, title: "Active A" },
+    { id: "inactive", active: false, title: "Inactive Module" },
+    { id: "missing-state", title: "Unknown State" },
+    { id: "active-b", active: true, name: "Active B" },
+    { id: "", active: true, title: "Invalid" }
+  ]);
+
+  assert.deepEqual(modules, [
+    { id: "active-a", name: "Active A" },
+    { id: "active-b", name: "Active B" }
+  ]);
+});
+
 test("folder list defaults to alphabetical order and assigns sequential positions", () => {
   const layout = normalizeConfigurationOrganizerLayout({
     version: 2,
@@ -426,8 +442,15 @@ test("the most recently numbered folder claims an occupied position", () => {
 
   assert.deepEqual(firstAssignment.folders.map((folder) => folder.id), ["a", "b", "d", "c"]);
   assert.deepEqual(secondAssignment.folders.map((folder) => folder.id), ["a", "d", "b", "c"]);
-  assert.equal(getOrderedConfigurationFolders(secondAssignment, "en")[2].id, "b");
-  assert.equal(getOrderedConfigurationFolders(secondAssignment, "en")[2].position, 3);
+  assert.deepEqual(
+    getOrderedConfigurationFolders(secondAssignment, "en").map(({ id, position }) => ({ id, position })),
+    [
+      { id: "a", position: 1 },
+      { id: "d", position: 2 },
+      { id: "b", position: 3 },
+      { id: "c", position: 4 }
+    ]
+  );
 });
 
 test("folder numbering clamps values to the first and last available positions", () => {
