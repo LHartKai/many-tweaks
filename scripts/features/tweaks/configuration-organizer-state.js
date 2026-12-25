@@ -48,6 +48,8 @@ export function getConfigurationOrganizerBatchModuleIds(
     .map((module) => normalizeId(module?.id))
     .filter(Boolean));
   const reservedIds = new Set([...RESERVED_CATEGORY_IDS, ...fixedCategoryIds]);
+  if (!availableIds.has(draggedId) || reservedIds.has(draggedId)) return [];
+
   const selectedIds = new Set([...(selectedModuleIds ?? [])].map(normalizeId).filter(Boolean));
   const candidates = selectedIds.has(draggedId) ? [...selectedIds] : [draggedId];
 
