@@ -681,6 +681,23 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       this.#root?.querySelector?.("[data-action='create-folder']")?.click();
       return;
     }
+    if (event.key === "Tab" && this.#folderDialog) {
+      const focusable = Array.from(
+        this.#folderDialog.querySelectorAll("input:not([disabled]), button:not([disabled])")
+      );
+      if (focusable.length) {
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && this.#root.ownerDocument.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && this.#root.ownerDocument.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
     if (event.key === "Escape" && this.#folderDialog) {
       event.preventDefault();
       this.#closeFolderDialog();
