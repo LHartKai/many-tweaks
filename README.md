@@ -85,7 +85,7 @@ Moves the native **Prototype Token** action out of the Actor sheet's three-dot o
 
 ### Actor Type Filtering and Search
 
-Adds a dedicated search field and a horizontal row of type-filter buttons to the **Actors** Sidebar directory. The buttons are generated from Actor types currently present in the directory and show a count for each type. The search matches Actor names and localized type labels without accent sensitivity; it combines with the selected type filter. Folders with no matching Actors are temporarily hidden, while the native folder hierarchy and collapse state remain unchanged. Clearing the search and selecting **All** restores the full directory.
+Adds a compact horizontal row of icon buttons below the **Actors** Sidebar's existing native search controls. Each button represents an Actor type currently present in the world, using the system-provided type icon and localized label; its tooltip also shows the number of Actors of that type. The buttons filter Actors by type and hide folders with no matching entries, while preserving Foundry's native folder hierarchy and collapse behavior. The existing Foundry search field is not replaced or duplicated and continues to work together with the selected type filter. Selecting **All Actors** restores the complete directory.
 
 ### Configuration Organizer
 
