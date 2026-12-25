@@ -477,13 +477,13 @@ test("Configuration Organizer adds its manager through the public ApplicationV2 
   globalThis.game = { i18n: { localize: (key) => key } };
 
   let cleanup;
+  let removedHeaderButton = false;
   try {
     const { configurationOrganizer } = await import("../scripts/features/tweaks/configuration-organizer.js");
     cleanup = configurationOrganizer.enable({ logger: { warn() {}, error() {} } });
     const hook = hookCallbacks.get("getHeaderControlsApplicationV2");
     assert.equal(typeof hook, "function");
 
-    let removedHeaderButton = false;
     const headerButton = { remove() { removedHeaderButton = true; } };
     const settingsApplication = new SettingsConfig();
     settingsApplication.element = {
