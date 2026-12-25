@@ -1518,7 +1518,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
 
     let destinationFolderId = null;
     let beforeModuleId = null;
-    if (moduleTarget && moduleTarget.dataset.moduleId !== moduleId) {
+    if (moduleTarget && !draggedModuleIdSet.has(moduleTarget.dataset.moduleId)) {
       destinationFolderId = moduleTarget.dataset.folderId || null;
       const destinationFolder = destinationFolderId
         ? this.#layout.folders.find((folder) => folder.id === destinationFolderId)
