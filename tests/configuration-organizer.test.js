@@ -449,14 +449,21 @@ test("folder numbering clamps values to the first and last available positions",
 });
 
 
-test("Configuration Organizer adds its manager through the public ApplicationV2 header hook", async () => {
+test("Configuration Organizer adds a direct frame button to both native settings windows", async () => {
   const previousFoundry = globalThis.foundry;
   const previousHooks = globalThis.Hooks;
   const previousGame = globalThis.game;
 
   class ApplicationV2 {}
-  class SettingsConfig extends ApplicationV2 {}
-  class ControlsConfig extends ApplicationV2 {}
+  class SettingsConfig extends ApplicationV2 {
+    _getFrameButtons() { return [{ action: "close", icon: "fa-solid fa-xmark", label: "Close" }]; }
+    _onClickAction() { return "native-action"; }
+  }
+  class ControlsConfig extends ApplicationV2 {
+    _getFrameButtons() { return []; }
+    _onClickAction() { return "native-action"; }
+  }
+
   const hookCallbacks = new Map();
   globalThis.foundry = {
     applications: {
@@ -470,52 +477,58 @@ test("Configuration Organizer adds its manager through the public ApplicationV2 
   };
   globalThis.Hooks = {
     on(name, callback) { hookCallbacks.set(name, callback); return { name, callback }; },
-    off(name, registration) {
-      if (hookCallbacks.get(name) === registration?.callback) hookCallbacks.delete(name);
+    off(name, callback) {
+      if (hookCallbacks.get(name) === callback) hookCallbacks.delete(name);
     }
   };
-  globalThis.game = { i18n: { localize: (key) => key } };
+  globalThis.game = {
+    i18n: { localize: (key) => key },
+    settings: { get: () => ({}) },
+    system: { id: "test-system" },
+    modules: { contents: [] }
+  };
 
   let cleanup;
-  let removedHeaderButton = false;
   try {
     const { configurationOrganizer } = await import("../scripts/features/tweaks/configuration-organizer.js");
+    const settingsOriginal = SettingsConfig.prototype._getFrameButtons;
+    const settingsActionOriginal = SettingsConfig.prototype._onClickAction;
+    const controlsOriginal = ControlsConfig.prototype._getFrameButtons;
+
     cleanup = configurationOrganizer.enable({ logger: { warn() {}, error() {} } });
-    const hook = hookCallbacks.get("getHeaderControlsApplicationV2");
-    assert.equal(typeof hook, "function");
+    const renderHook = hookCallbacks.get("renderApplicationV2");
+    assert.equal(typeof renderHook, "function");
 
-    const headerButton = { remove() { removedHeaderButton = true; } };
     const settingsApplication = new SettingsConfig();
-    settingsApplication.element = {
-      nodeType: 1,
-      querySelectorAll(selector) {
-        return selector.includes("many-tweaks-configuration-organizer") ? [headerButton] : [];
-      }
-    };
-    const settingsControls = [];
-    hook(settingsApplication, settingsControls);
-    assert.equal(settingsControls.length, 1);
-    assert.equal(settingsControls[0].action, "many-tweaks-configuration-organizer");
-    assert.equal(typeof settingsControls[0].onClick, "function");
+    settingsApplication.options = { actions: {} };
+    settingsApplication.element = { querySelectorAll: () => [] };
+    renderHook(settingsApplication, null);
+    const settingsButtons = settingsApplication._getFrameButtons({});
+    assert.equal(settingsButtons[0].action, "many-tweaks-configuration-organizer");
+    assert.equal(settingsButtons.some((button) => button.action === "close"), true);
+    assert.equal(settingsApplication.options.actions["many-tweaks-configuration-organizer"] instanceof Function, true);
 
-    const controlsConfig = [];
-    hook(new ControlsConfig(), controlsConfig);
-    assert.equal(controlsConfig.length, 1);
-    assert.equal(controlsConfig[0].action, "many-tweaks-configuration-organizer");
+    const controlsApplication = new ControlsConfig();
+    controlsApplication.options = { actions: {} };
+    controlsApplication.element = { querySelectorAll: () => [] };
+    renderHook(controlsApplication, null);
+    const controlsButtons = controlsApplication._getFrameButtons({});
+    assert.equal(controlsButtons[0].action, "many-tweaks-configuration-organizer");
 
-    const unrelatedControls = [];
-    hook(new ApplicationV2(), unrelatedControls);
-    assert.deepEqual(unrelatedControls, []);
+    const unrelatedApplication = new ApplicationV2();
+    const unrelatedButtons = [{ action: "close" }];
+    unrelatedApplication._getFrameButtons = () => unrelatedButtons;
+    assert.deepEqual(unrelatedApplication._getFrameButtons({}), unrelatedButtons);
 
-    const alreadyPresent = [{ action: "many-tweaks-configuration-organizer" }];
-    hook(new SettingsConfig(), alreadyPresent);
-    assert.equal(alreadyPresent.length, 1);
+    assert.notEqual(SettingsConfig.prototype._getFrameButtons, settingsOriginal);
+    assert.notEqual(SettingsConfig.prototype._onClickAction, settingsActionOriginal);
   } finally {
     cleanup?.();
     globalThis.foundry = previousFoundry;
     globalThis.Hooks = previousHooks;
     globalThis.game = previousGame;
   }
-  assert.equal(hookCallbacks.has("getHeaderControlsApplicationV2"), false);
-  assert.equal(removedHeaderButton, true);
+
+  assert.equal(hookCallbacks.has("renderApplicationV2"), false);
+  assert.equal(SettingsConfig.prototype._getFrameButtons.name, "_getFrameButtons");
 });
