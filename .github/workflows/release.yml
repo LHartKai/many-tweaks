@@ -1,0 +1,156 @@
+name: Create Many Tweaks Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version increment"
+        required: true
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      prerelease:
+        description: "Publish as a beta prerelease"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-many-tweaks
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Validate, version and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Calculate next version
+        id: version
+        env:
+          BUMP: \${{ inputs.bump }}
+          PRERELEASE: \${{ inputs.prerelease }}
+        run: |
+          git fetch --tags --force
+
+          CURRENT=$(node -p "JSON.parse(require('fs').readFileSync('module.json', 'utf8')).version")
+          LATEST_TAG=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ -n "$LATEST_TAG" ]; then
+            CURRENT="\${LATEST_TAG#v}"
+          fi
+
+          node --input-type=module - "$CURRENT" "$BUMP" "$PRERELEASE" <<'NODE'
+          const [current, bump, prerelease] = process.argv.slice(2);
+          const match = current.match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/);
+          if (!match) throw new Error(\`Invalid current version: \${current}\`);
+          let major = Number(match[1]);
+          let minor = Number(match[2]);
+          let patch = Number(match[3]);
+          if (bump === "major") { major++; minor = 0; patch = 0; }
+          else if (bump === "minor") { minor++; patch = 0; }
+          else if (bump === "patch") { patch++; }
+          else throw new Error(\`Unsupported bump: \${bump}\`);
+          const base = \`\${major}.\${minor}.\${patch}\`;
+          const version = prerelease === "true" ? \`\${base}-beta.1\` : base;
+          const tag = \`v\${version}\`;
+          const { appendFile } = await import("node:fs/promises");
+          await appendFile(process.env.GITHUB_OUTPUT, \`version=\${version}\ntag=\${tag}\n\`);
+          NODE
+
+          VERSION=$(sed -n 's/^version=//p' "$GITHUB_OUTPUT" | tail -n 1)
+          node - "$VERSION" <<'NODE'
+          const fs = require("node:fs");
+          const version = process.argv[2];
+          const manifest = JSON.parse(fs.readFileSync("module.json", "utf8"));
+          manifest.version = version;
+          fs.writeFileSync("module.json", JSON.stringify(manifest, null, 2) + "\n");
+          NODE
+
+      - name: Validate module and run tests
+        run: |
+          npm run validate
+          npm test
+          node -e "const m = JSON.parse(require('fs').readFileSync('module.json', 'utf8')); if (m.id !== 'many-tweaks' || !m.esmodules?.includes('scripts/main.js')) throw new Error('Invalid Many Tweaks manifest');"
+          test -f scripts/main.js
+
+      - name: Commit release version locally
+        run: |
+          git add module.json
+          git commit -m "chore(release): v\${{ steps.version.outputs.version }}"
+
+      - name: Package Foundry module
+        run: |
+          mkdir -p dist/many-tweaks
+          rsync -a --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='dist/' \
+            --exclude='node_modules/' \
+            --exclude='tests/' \
+            --exclude='scripts/dev/' \
+            --exclude='package.json' \
+            --exclude='package-lock.json' \
+            --exclude='.gitignore' \
+            --exclude='.editorconfig' \
+            ./ dist/many-tweaks/
+          cd dist
+          zip -qr ../many-tweaks.zip many-tweaks
+          cd ..
+          test -s many-tweaks.zip
+          test -f dist/many-tweaks/module.json
+          unzip -l many-tweaks.zip
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          TAG: \${{ steps.version.outputs.tag }}
+          PRERELEASE: \${{ inputs.prerelease }}
+        run: |
+          NOTES_ARGS=()
+          if [ "$PRERELEASE" = "true" ]; then
+            NOTES_ARGS+=(--prerelease)
+          fi
+
+          TARGET=$(git rev-parse HEAD)
+          git tag "$TAG" "$TARGET"
+          git push origin "$TAG"
+
+          gh release create "$TAG" \
+            "many-tweaks.zip" \
+            "module.json" \
+            --title "Many Tweaks $TAG" \
+            --target "$TARGET" \
+            --generate-notes \
+            "\${NOTES_ARGS[@]}"
+
+          # Publish the release before the version commit is pushed to main.
+          # A concurrent main update makes the non-force push fail safely.
+          git push origin HEAD:main
+
+      - name: Report release
+        run: |
+          echo "Published Many Tweaks \${{ steps.version.outputs.version }}"
+          echo "Manifest: https://github.com/\${{ github.repository }}/releases/latest/download/module.json"
+          echo "Download: https://github.com/\${{ github.repository }}/releases/download/\${{ steps.version.outputs.tag }}/many-tweaks.zip"
