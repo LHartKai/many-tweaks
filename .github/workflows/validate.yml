@@ -24,6 +24,8 @@ jobs:
         run: npm run validate
       - name: Run Actor sheet image framing tests
         run: node --test tests/actor-sheet-image-adjustment.test.js
+      - name: Run Easy Prototype Token tests
+        run: node --test tests/easy-prototype-token.test.js
       - name: Run feature and release version tests
         run: npm test
       - name: Verify Foundry release package
