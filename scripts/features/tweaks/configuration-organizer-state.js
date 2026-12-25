@@ -241,13 +241,12 @@ export function renameConfigurationFolder(layout, folderId, name) {
 }
 
 /**
- * Switch the folder-list ordering mode. Switching to manual preserves the
- * currently visible order, so alphabetical order becomes the starting manual
- * sequence. Switching to alphabetical leaves the saved manual sequence intact.
+ * Switch the folder-list ordering mode. Alphabetical sorting is a display
+ * projection only; the stored folder array remains the user's manual sequence,
+ * which is restored when switching back to manual.
  *
  * @param {object} layout
  * @param {"manual"|"alphabetical"} mode
- * @param {string} [locale]
  */
 export function setConfigurationFolderOrderMode(layout, mode) {
   const next = normalizeConfigurationOrganizerLayout(layout);
