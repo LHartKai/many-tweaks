@@ -414,6 +414,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #modules = [];
   #fixedCategoryIds = [];
   #layout = normalizeConfigurationOrganizerLayout({});
+  #selectedFolderId = null;
   #root = null;
 
   static DEFAULT_OPTIONS = {
@@ -450,17 +451,45 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       this.#fixedCategoryIds,
       game.i18n?.lang
     );
+    const folders = groups.folders.map((folder) => ({
+      ...folder,
+      isManual: folder.sortMode === "manual",
+      isAlphabetical: folder.sortMode === "alphabetical",
+      modules: folder.modules.map((module) => ({ ...module, folderId: folder.id }))
+    }));
+
+    let selectedFolder = folders.find((folder) => folder.id === this.#selectedFolderId) ?? null;
+    let isUnorganizedSelected = this.#selectedFolderId === "__unorganized__";
+    if (!selectedFolder && !isUnorganizedSelected) {
+      selectedFolder = folders.find((folder) => folder.modules.length > 0) ?? null;
+      if (!selectedFolder && groups.unorganized.length === 0) {
+        selectedFolder = folders[0] ?? null;
+      }
+      isUnorganizedSelected = !selectedFolder;
+    }
+    this.#selectedFolderId = isUnorganizedSelected ? "__unorganized__" : selectedFolder.id;
+
+    const selectedModules = isUnorganizedSelected
+      ? groups.unorganized.map((module) => ({ ...module, folderId: "" }))
+      : selectedFolder.modules;
+    const selectedFolderView = selectedFolder ? {
+      ...selectedFolder,
+      isManual: selectedFolder.sortMode === "manual",
+      isAlphabetical: selectedFolder.sortMode === "alphabetical"
+    } : null;
+
     return {
       ...context,
       title: localize("MANY_TWEAKS.ConfigurationOrganizer.Title", "Configuration Organizer"),
-      description: localize("MANY_TWEAKS.ConfigurationOrganizer.Description", "Create shared folders for installed modules in Game Settings and Controls Configuration."),
+      description: localize("MANY_TWEAKS.ConfigurationOrganizer.Description", "Create shared folders to organize modules in Foundry's Game Settings and Controls Configuration."),
       folderNamePlaceholder: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderNamePlaceholder", "Folder name"),
       createFolderLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.CreateFolder", "Create folder"),
       unorganizedLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.Unorganized", "Unorganized modules"),
+      foldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.Folders", "Folders"),
       emptyFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.EmptyFolder", "Drop modules here"),
-      noModulesLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoModules", "No installed modules were found."),
+      noModulesLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoModules", "No active modules were found."),
       deleteFolderLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.DeleteFolder", "Delete folder"),
-      dragHint: localize("MANY_TWEAKS.ConfigurationOrganizer.DragHint", "Drag modules by the grip handle. In manual folders, drop on a module to insert before it; drop on a folder to move to the end."),
+      dragHint: localize("MANY_TWEAKS.ConfigurationOrganizer.DragHint", "Drag any part of a module row onto a folder on the left. In manual order, drop onto another module to insert it there."),
       sortModeLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortMode", "Order"),
       sortManualLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortManual", "Manual"),
       sortAlphabeticalLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.SortAlphabetical", "Alphabetical"),
@@ -468,18 +497,22 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       folderPositionLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderPosition", "Position"),
       foldersOrderAlphabeticalLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderOrderAlphabetical", "Alphabetical"),
       foldersOrderManualLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderOrderManual", "Manual"),
-      folders: groups.folders.map((folder) => ({
+      folders: folders.map((folder) => ({
         ...folder,
-        isManual: folder.sortMode === "manual",
-        isAlphabetical: folder.sortMode === "alphabetical",
-        modules: folder.modules.map((module) => ({ ...module, folderId: folder.id }))
+        isSelected: folder.id === this.#selectedFolderId
       })),
       folderOrderMode: groups.folderOrderMode,
       isFolderOrderAlphabetical: groups.folderOrderMode === "alphabetical",
       isFolderOrderManual: groups.folderOrderMode === "manual",
-      folderCount: groups.folders.length,
+      folderCount: folders.length,
+      selectedFolder: selectedFolderView,
+      selectedFolderId: this.#selectedFolderId,
+      isUnorganizedSelected,
+      selectedModules,
       unorganized: groups.unorganized,
-      hasModules: this.#modules.length > 0 || groups.folders.length > 0
+      unorganizedIsSelected: isUnorganizedSelected,
+      selectedModuleCount: selectedModules.length,
+      hasModules: this.#modules.length > 0 || folders.length > 0
     };
   }
 
@@ -502,6 +535,17 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   }
 
   #handleClick = async (event) => {
+    const folderEntry = event.target?.closest?.("[data-select-folder]");
+    if (folderEntry) {
+      event.preventDefault();
+      const nextFolderId = folderEntry.dataset.selectFolder;
+      if (nextFolderId && nextFolderId !== this.#selectedFolderId) {
+        this.#selectedFolderId = nextFolderId;
+        await this.render({ force: true });
+      }
+      return;
+    }
+
     const createButton = event.target?.closest?.("[data-action='create-folder']");
     if (createButton) {
       event.preventDefault();
@@ -512,13 +556,15 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
         return;
       }
       const randomId = globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 10);
+      const folderId = "folder-" + randomId;
       this.#layout.folders.push({
-        id: "folder-" + randomId,
+        id: folderId,
         name,
         modules: [],
         collapsed: false,
         sortMode: "alphabetical"
       });
+      this.#selectedFolderId = folderId;
       if (input) input.value = "";
       await this.#persist();
       return;
@@ -531,6 +577,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       if (!folder) return;
       this.#layout.unorganized.push(...folder.modules);
       this.#layout.folders = this.#layout.folders.filter((candidate) => candidate.id !== folder.id);
+      if (this.#selectedFolderId === folder.id) this.#selectedFolderId = "__unorganized__";
       await this.#persist();
     }
   };
@@ -593,9 +640,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleDragStart = (event) => {
-    const moduleEntry = event.target?.closest?.("[data-module-id]");
-    const dragHandle = event.target?.closest?.(".many-tweaks-organizer-drag-handle");
-    if (!moduleEntry || !dragHandle || !event.dataTransfer) {
+    const moduleEntry = event.target?.closest?.(".many-tweaks-organizer-module[data-module-id]");
+    if (!moduleEntry || !event.dataTransfer) {
       event.preventDefault();
       return;
     }
@@ -628,12 +674,14 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     const draggedId = this.#root.dataset.draggingModuleId;
     if (moduleTarget?.dataset.moduleId === draggedId) return;
     if (moduleTarget && moduleTarget.dataset.moduleId !== draggedId) {
-      const containingFolder = moduleTarget.closest("[data-drop-folder-id]");
-      const folderSortMode = containingFolder?.dataset.folderSort;
-      if (!containingFolder || folderSortMode === "manual") {
+      const targetFolderId = moduleTarget.dataset.folderId || null;
+      const targetFolder = targetFolderId
+        ? this.#layout.folders.find((folder) => folder.id === targetFolderId)
+        : null;
+      if (!targetFolder || targetFolder.sortMode === "manual") {
         moduleTarget.classList.add("is-insertion-target");
       } else {
-        containingFolder.classList.add("is-drop-target");
+        moduleTarget.closest(".many-tweaks-organizer-module-list")?.classList.add("is-drop-target");
       }
       return;
     }
@@ -660,13 +708,11 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     let destinationFolderId = null;
     let beforeModuleId = null;
     if (moduleTarget && moduleTarget.dataset.moduleId !== moduleId) {
-      const containingFolder = moduleTarget.closest("[data-drop-folder-id]");
-      if (containingFolder) {
-        destinationFolderId = containingFolder.dataset.dropFolderId;
-        if (containingFolder.dataset.folderSort === "manual") {
-          beforeModuleId = moduleTarget.dataset.moduleId;
-        }
-      } else {
+      destinationFolderId = moduleTarget.dataset.folderId || null;
+      const destinationFolder = destinationFolderId
+        ? this.#layout.folders.find((folder) => folder.id === destinationFolderId)
+        : null;
+      if (!destinationFolder || destinationFolder.sortMode === "manual") {
         beforeModuleId = moduleTarget.dataset.moduleId;
       }
     } else if (folderTarget) {
