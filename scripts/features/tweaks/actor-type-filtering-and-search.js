@@ -65,8 +65,8 @@ const SEMANTIC_TYPE_ICONS = [
   {
     icon: "fa-solid fa-film",
     terms: [
-      "cena acao", "cenas acao", "cena de acao", "cenas de acao",
-      "action scene", "action scenes", "scene action", "scenes action",
+      "cena", "cenas", "cena acao", "cenas acao", "cena de acao", "cenas de acao",
+      "scene", "scenes", "action scene", "action scenes", "scene action", "scenes action",
       "encounter", "encounters", "combat scene", "combat scenes"
     ]
   },
