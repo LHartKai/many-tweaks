@@ -37,7 +37,7 @@
       },
       "ConfigurationOrganizer": {
         "Name": "Configuration Organizer",
-        "Hint": "Creates custom folders to visually group module categories in Foundry's native Game Settings window."
+        "Hint": "Creates custom folders to visually group module categories in Foundry's Game Settings and Controls Configuration windows."
       }
     },
     "ConfigurationOrganizer": {
