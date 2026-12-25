@@ -410,7 +410,7 @@ export function registerBetterThumbnailsDisplaySettings() {
   game.settings.register(MODULE_ID, SETTING_KEY, {
     name: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Settings.PortraitAdjustments",
     hint: "MANY_TWEAKS.Features.BetterThumbnailsDisplay.Settings.PortraitAdjustmentsHint",
-    scope: "client",
+    scope: "user",
     config: false,
     type: Object,
     default: {}
