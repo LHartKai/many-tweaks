@@ -69,6 +69,7 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Configuration Organizer | Off | Client |
 | Core CSS | Better Thumbnails Display | Off | Client |
 | Tweaks | Actor Sheet Image Framing | Off | Client |
+| Tweaks | Easy Prototype Token | Off | Client |
 ### Better Thumbnails Display
 
 Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
@@ -76,6 +77,10 @@ Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to
 ### Actor Sheet Image Framing
 
 Use the crop icon in the header of an open Actor sheet to adjust the main portrait's zoom and horizontal/vertical focal position. The editor provides a live preview and a **Restore original framing** action. The crop is saved as a personal client preference for that Actor and is independent of **Better Thumbnails Display**. It does not modify the source image, `actor.img`, Sidebar framing, Prototype Token, or placed Token images. The image's normal click-to-select behavior remains unchanged.
+
+### Easy Prototype Token
+
+Moves the native **Prototype Token** action out of the Actor sheet's three-dot overflow menu and places it directly in the header beside the menu. The button reuses Foundry's native `configurePrototypeToken` action, so it opens the official Prototype Token configuration with the same permission checks and behavior. All other overflow-menu actions remain unchanged.
 
 ### Configuration Organizer
 
