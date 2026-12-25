@@ -1092,3 +1092,12 @@
 .many-tweaks-organizer-folder-entry.is-folder-drop-target {
   z-index: 1;
 }
+
+.many-tweaks-organizer-folder-entry > .many-tweaks-organizer-folder-drag-handle {
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+  opacity: 0.55;
+}
+.many-tweaks-organizer-folder-entry:hover > .many-tweaks-organizer-folder-drag-handle {
+  opacity: 0.9;
+}
