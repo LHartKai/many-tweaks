@@ -904,15 +904,6 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-.many-tweaks-organizer-module-move-hint {
-  flex: 0 0 auto;
-  color: var(--color-text-secondary);
-  opacity: 0;
-  transition: opacity 100ms ease;
-}
-.many-tweaks-organizer-module-list .many-tweaks-organizer-module:hover .many-tweaks-organizer-module-move-hint {
-  opacity: 0.75;
-}
 .many-tweaks-organizer-module-list .many-tweaks-organizer-module.is-dragging {
   opacity: 0.38;
   border-style: dashed;
