@@ -305,6 +305,9 @@ describe("Actor Sheet Image Adjustment — lifecycle", () => {
       options: { actions: {} },
       constructor: { name: "ActorSheetV2" }
     };
+    globalThis.foundry.applications.api.DialogV2.prompt = async () => ({
+      zoom: 1.7, x: 20, y: 80
+    });
     const cleanup = actorSheetImageAdjustment.enable();
     hooks.get("renderApplicationV2")(application, root);
 
@@ -321,8 +324,11 @@ describe("Actor Sheet Image Adjustment — lifecycle", () => {
       preventDefault() { prevented = true; }
     });
     assert.equal(prevented, true);
-    assert.equal(image.style.getPropertyValue("transform"), "scale(1)");
-    assert.deepEqual(settings["actor-sheet-image-adjustments"]["actor-a"], undefined);
+    assert.equal(image.style.getPropertyValue("transform"), "scale(1.7)");
+    assert.equal(image.style.getPropertyValue("object-position"), "20% 80%");
+    assert.deepEqual(settings["actor-sheet-image-adjustments"]["actor-a"], {
+      zoom: 1.7, x: 20, y: 80
+    });
 
     cleanup();
     assert.equal(application.options.actions[controls[0].action], undefined);
