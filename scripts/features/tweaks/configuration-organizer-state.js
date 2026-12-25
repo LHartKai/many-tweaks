@@ -249,7 +249,7 @@ export function renameConfigurationFolder(layout, folderId, name) {
  * @param {"manual"|"alphabetical"} mode
  * @param {string} [locale]
  */
-export function setConfigurationFolderOrderMode(layout, mode, locale = undefined) {
+export function setConfigurationFolderOrderMode(layout, mode) {
   const next = normalizeConfigurationOrganizerLayout(layout);
   const requestedMode = mode === "manual" ? "manual" : "alphabetical";
   // Keep next.folders in its saved manual order. Alphabetical is only a
