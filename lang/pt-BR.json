@@ -54,7 +54,7 @@
       "EmptyFolder": "Arraste módulos para cá",
       "NoModules": "Nenhum módulo instalado foi encontrado.",
       "DeleteFolder": "Excluir pasta",
-      "DragHint": "Clique esquerdo troca a pasta atual. Ctrl + clique esquerdo em outra pasta ou em Módulos sem pasta abre uma segunda lista. Arraste uma pasta para o cabeçalho de um painel para colocá-la nele. Use a busca para filtrar módulos; clique direito em uma pasta na barra lateral abre suas opções.",
+      "DragHint": "Clique esquerdo troca a pasta atual. Ctrl + clique esquerdo em outra pasta ou em Módulos sem pasta abre uma segunda lista. Arraste uma pasta para o cabeçalho de um painel para colocá-la nele; arraste o título da segunda lista para a barra lateral para reposicioná-la. Use a busca para filtrar módulos; clique direito em uma pasta na barra lateral abre suas opções.",
       "SaveFailed": "Não foi possível salvar a organização das pastas.",
       "SortMode": "Ordem",
       "SortManual": "Manual",
