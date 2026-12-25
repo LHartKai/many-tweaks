@@ -968,3 +968,115 @@
     padding-inline: 0.4rem;
   }
 }
+
+
+/* Configuration Organizer — folder drag ordering, metadata and context menu. */
+.many-tweaks-organizer-folder-entry[draggable="true"] {
+  cursor: grab;
+}
+.many-tweaks-organizer-folder-entry.is-folder-dragging {
+  opacity: 0.42;
+  cursor: grabbing;
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target {
+  position: relative;
+  border-color: var(--color-level-success, #4b9b68);
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 9%, var(--background));
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target[data-folder-drop-placement="before"]::before,
+.many-tweaks-organizer-folder-entry.is-folder-drop-target[data-folder-drop-placement="after"]::after {
+  position: absolute;
+  right: 0.25rem;
+  left: 0.25rem;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--color-level-success, #4b9b68);
+  content: "";
+  pointer-events: none;
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target[data-folder-drop-placement="before"]::before {
+  top: -2px;
+}
+.many-tweaks-organizer-folder-entry.is-folder-drop-target[data-folder-drop-placement="after"]::after {
+  bottom: -2px;
+}
+.many-tweaks-organizer-folder-list.is-folder-order-drop-target {
+  background: color-mix(in srgb, var(--color-level-success, #4b9b68) 5%, transparent);
+}
+.many-tweaks-organizer-folder-entry-position {
+  min-width: 1.8rem;
+  padding: 0 0.22rem;
+  font-weight: 700;
+}
+.many-tweaks-organizer-folder-entry-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 1.55rem;
+  height: 1.3rem;
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-primary) 3%, var(--background));
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-10);
+  font-variant-numeric: tabular-nums;
+}
+.many-tweaks-organizer-folder-entry-count i {
+  font-size: 0.62rem;
+  opacity: 0.75;
+}
+.many-tweaks-configuration-organizer {
+  position: relative;
+}
+.many-tweaks-organizer-context-menu {
+  position: absolute;
+  z-index: 100;
+  display: flex;
+  width: 196px;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 6px;
+  background: var(--background);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+.many-tweaks-organizer-context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.15rem;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  text-align: left;
+  cursor: pointer;
+}
+.many-tweaks-organizer-context-menu-item:hover,
+.many-tweaks-organizer-context-menu-item:focus-visible {
+  border-color: var(--color-border-light-primary);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, var(--background));
+}
+.many-tweaks-organizer-context-menu-item > i {
+  width: 1rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.many-tweaks-organizer-context-menu-item.is-destructive {
+  color: var(--color-level-error, #d45b5b);
+}
+.many-tweaks-organizer-context-menu-item.is-destructive > i {
+  color: inherit;
+}
+.many-tweaks-organizer-context-menu-divider {
+  height: 1px;
+  margin: 0.2rem 0.15rem;
+  background: var(--color-border-light-primary);
+}
