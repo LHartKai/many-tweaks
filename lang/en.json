@@ -41,14 +41,8 @@
       },
       "ActorTypeFilteringAndSearch": {
         "Name": "Actor Type Filtering and Search",
-        "Hint": "Adds clearly labeled, color-accented filter chips with icons and Actor counts. The native Foundry search field continues to work alongside the type filters.",
-        "TypeFilterLabel": "Filter Actors by type",
-        "FilterByType": "FILTER BY TYPE",
-        "AllActors": "All Actors",
-        "AllTypesSelected": "All types",
-        "OneTypeSelected": "1 type selected",
-        "TypesSelected": "types selected",
-        "AllTypes": "All"
+        "Hint": "Adds a compact row of native-style icon filters for the Actor types defined by the active game system. Each type uses its configured icon and localized tooltip; the native Foundry search field continues to work alongside the filters.",
+        "TypeFilterLabel": "Filter Actors by type"
       },
       "BetterThumbnailsDisplay": {
         "Name": "Actor Portrait Framing",
