@@ -37,6 +37,10 @@
               <i class="fa-solid fa-folder-tree" aria-hidden="true"></i>
               <strong>{{foldersLabel}}</strong>
               <span>{{folderCount}}</span>
+              <select class="many-tweaks-organizer-folder-order-select" data-folder-order-mode aria-label="{{folderOrderModeLabel}}" title="{{folderOrderModeLabel}}">
+                <option value="alphabetical" {{#if isFolderOrderAlphabetical}}selected{{/if}}>{{foldersOrderAlphabeticalLabel}}</option>
+                <option value="manual" {{#if isFolderOrderManual}}selected{{/if}}>{{foldersOrderManualLabel}}</option>
+              </select>
             </div>
           </header>
 
@@ -130,14 +134,13 @@
                   <span class="many-tweaks-organizer-count">{{selectedModuleCount}}</span>
                 {{else}}
                   <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+                  <input type="text" class="many-tweaks-organizer-folder-name-editor" data-folder-name="{{selectedFolder.id}}" maxlength="48" value="{{selectedFolder.name}}" aria-label="{{folderNameEditLabel}}">
                   {{#if isSidebarCollapsed}}
-                    <select class="many-tweaks-organizer-pane-folder-select" data-pane-folder-select="primary" aria-label="{{selectedFolder.name}}">
+                    <select class="many-tweaks-organizer-pane-folder-select is-compact" data-pane-folder-select="primary" aria-label="{{selectedFolder.name}}">
                       {{#each folderSwitchOptions as |option|}}
                         <option value="{{option.id}}" {{#if option.isSelected}}selected{{/if}}>{{option.name}}</option>
                       {{/each}}
                     </select>
-                  {{else}}
-                    <input type="text" class="many-tweaks-organizer-folder-name-editor" data-folder-name="{{selectedFolder.id}}" maxlength="48" value="{{selectedFolder.name}}" aria-label="{{folderNameEditLabel}}">
                   {{/if}}
                 {{/if}}
               </div>
@@ -201,14 +204,13 @@
                     <span class="many-tweaks-organizer-count">{{comparisonModuleCount}}</span>
                   {{else}}
                     <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+                    <input type="text" class="many-tweaks-organizer-folder-name-editor" data-folder-name="{{comparisonFolder.id}}" maxlength="48" value="{{comparisonFolder.name}}" aria-label="{{folderNameEditLabel}}">
                     {{#if isSidebarCollapsed}}
-                      <select class="many-tweaks-organizer-pane-folder-select" data-pane-folder-select="comparison" aria-label="{{comparisonFolder.name}}">
+                      <select class="many-tweaks-organizer-pane-folder-select is-compact" data-pane-folder-select="comparison" aria-label="{{comparisonFolder.name}}">
                         {{#each comparisonFolderSwitchOptions as |option|}}
                           <option value="{{option.id}}" {{#if option.isSelected}}selected{{/if}}>{{option.name}}</option>
                         {{/each}}
                       </select>
-                    {{else}}
-                      <input type="text" class="many-tweaks-organizer-folder-name-editor" data-folder-name="{{comparisonFolder.id}}" maxlength="48" value="{{comparisonFolder.name}}" aria-label="{{folderNameEditLabel}}">
                     {{/if}}
                   {{/if}}
                 </div>
