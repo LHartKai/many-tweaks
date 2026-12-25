@@ -268,8 +268,8 @@ export function getActorTypeFilterOptions(
     const identity = getActorTypeIconIdentity(option.configuredIcon);
     const isGeneric = GENERIC_TYPE_ICON_IDENTITIES.has(identity);
 
-    if (isGeneric && option.semanticIcon) continue;
-    if (usedIcons.has(identity)) continue;
+    // Generic defaults must not be claimed before semantic matches are assigned.
+    if (isGeneric || usedIcons.has(identity)) continue;
 
     resolved.set(option.type, option.configuredIcon);
     usedIcons.add(identity);
