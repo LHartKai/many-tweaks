@@ -2072,3 +2072,87 @@
 img.many-tweaks-actor-sheet-image-adjustable {
   cursor: context-menu;
 }
+
+
+/* Actor Type Filtering and Search — Actors Sidebar directory. */
+.many-tweaks-actor-directory-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--color-border-light-primary);
+  background: var(--background);
+}
+
+.many-tweaks-actor-directory-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 1.9rem;
+  height: 1.9rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: var(--font-size-12);
+}
+
+.many-tweaks-actor-directory-type-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.05rem 0 0.15rem;
+  scrollbar-width: thin;
+}
+
+.many-tweaks-actor-directory-type-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-11);
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.many-tweaks-actor-directory-type-button:hover {
+  border-color: var(--color-border-highlight);
+  background: var(--button-hover-background);
+  color: var(--color-text-primary);
+}
+
+.many-tweaks-actor-directory-type-button.active,
+.many-tweaks-actor-directory-type-button[aria-pressed="true"] {
+  border-color: var(--color-border-highlight);
+  background: var(--color-level-info-bg, rgba(76, 145, 210, 0.16));
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+
+.many-tweaks-actor-directory-type-button:focus-visible,
+.many-tweaks-actor-directory-search:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.many-tweaks-actor-directory-filtered-out {
+  display: none !important;
+}
