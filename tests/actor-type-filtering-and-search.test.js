@@ -215,6 +215,56 @@ describe("Actor Type Filtering and Search — type buttons", () => {
     assert.notEqual(options[1].icon, options[0].icon);
     assert.notEqual(options[2].icon, options[1].icon);
   });
+
+  it("maps Portuguese Actor type names to meaningful icons", () => {
+    const actors = [
+      { id: "actor-1", type: "npc" },
+      { id: "actor-2", type: "personagem" },
+      { id: "actor-3", type: "animal" },
+      { id: "actor-4", type: "veiculo" }
+    ];
+    const options = getActorTypeFilterOptions(actors, {
+      typeLabels: {
+        npc: "Personagem não jogador",
+        personagem: "Personagem",
+        animal: "Animal",
+        veiculo: "Veículo"
+      },
+      typeIcons: {}
+    });
+    const icons = Object.fromEntries(options.map((option) => [option.type, option.icon]));
+
+    assert.equal(icons.npc, "fa-solid fa-user-secret");
+    assert.equal(icons.personagem, "fa-solid fa-user");
+    assert.equal(icons.animal, "fa-solid fa-paw");
+    assert.equal(icons.veiculo, "fa-solid fa-car");
+    assert.equal(new Set(Object.values(icons)).size, 4);
+  });
+
+  it("maps English and camelCase Actor type names to the same semantic icons", () => {
+    const actors = [
+      { id: "actor-1", type: "nonPlayerCharacter" },
+      { id: "actor-2", type: "playerCharacter" },
+      { id: "actor-3", type: "animal" },
+      { id: "actor-4", type: "vehicle" }
+    ];
+    const options = getActorTypeFilterOptions(actors, {
+      typeLabels: {
+        nonPlayerCharacter: "Non-Player Character",
+        playerCharacter: "Player Character",
+        animal: "Animal",
+        vehicle: "Vehicle"
+      },
+      typeIcons: {}
+    });
+    const icons = Object.fromEntries(options.map((option) => [option.type, option.icon]));
+
+    assert.equal(icons.nonPlayerCharacter, "fa-solid fa-user-secret");
+    assert.equal(icons.playerCharacter, "fa-solid fa-user");
+    assert.equal(icons.animal, "fa-solid fa-paw");
+    assert.equal(icons.vehicle, "fa-solid fa-car");
+    assert.equal(new Set(Object.values(icons)).size, 4);
+  });
 });
 
 describe("Actor Type Filtering and Search — post-search filtering", () => {
@@ -409,8 +459,12 @@ describe("Actor Type Filtering and Search — Monk-style integration", () => {
     assert.ok(characterButton.className.includes("icon"));
     assert.ok(characterButton.className.includes("fa-user"));
     assert.ok(npcButton.className.includes("fa-dragon"));
-    assert.equal(characterButton.getAttribute("data-tooltip"), "Character");
-    assert.equal(npcButton.getAttribute("data-tooltip"), "NPC");
+    assert.equal(characterButton.getAttribute("aria-label"), "Character");
+    assert.equal(npcButton.getAttribute("aria-label"), "NPC");
+    assert.equal(characterButton.getAttribute("data-tooltip"), null);
+    assert.equal(npcButton.getAttribute("data-tooltip"), null);
+    assert.equal(characterButton.getAttribute("title"), null);
+    assert.equal(npcButton.getAttribute("title"), null);
     assert.equal(characterButton.children.length, 0);
     assert.equal(npcButton.children.length, 0);
     assert.equal(root.querySelector(".many-tweaks-actor-type-filter-heading"), null);
