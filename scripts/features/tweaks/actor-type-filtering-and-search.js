@@ -24,9 +24,8 @@ const SEMANTIC_TYPE_ICONS = [
     icon: "fa-solid fa-user-secret",
     terms: [
       "npc", "non player", "nonplayer", "non playable", "nonplayable",
-      "personagem nao jogador", "personagem nao jogavel", "personagem jogador",
-      "personagem jogavel", "personagem jogavel",
-      "personagem secundario", "non player character", "playable non player",
+      "personagem nao jogador", "personagem nao jogavel",
+      "personagem secundario", "non player character",
       "enemy", "enemies", "foe", "foes", "antagonist", "antagonists",
       "inimigo", "inimigos", "adversario", "adversarios", "hostil", "hostis"
     ]
@@ -105,6 +104,7 @@ const SEMANTIC_TYPE_ICONS = [
     terms: [
       "pc", "player character", "player characters", "player",
       "character", "characters", "personagem", "personagens",
+      "personagem jogador", "personagem jogavel", "playable character",
       "jogador", "jogadora", "jogadores", "jogadoras",
       "hero", "heroes", "heroi", "herois", "protagonist", "protagonista"
     ]
