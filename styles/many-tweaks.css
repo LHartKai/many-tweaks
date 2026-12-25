@@ -1890,3 +1890,41 @@
 .many-tweaks-organizer-module.is-description-expanded {
   border-color: color-mix(in srgb, var(--color-level-info, #4c91d2) 48%, var(--color-border-light-primary));
 }
+
+
+/* Compact order selector in the folder sidebar header (label intentionally icon/title-only). */
+.many-tweaks-organizer-sidebar-heading .many-tweaks-organizer-folder-order-select {
+  flex: 0 0 6.4rem;
+  width: 6.4rem;
+  min-width: 5.8rem;
+  height: 1.75rem;
+  margin: 0 0 0 auto;
+  padding: 0.08rem 1.25rem 0.08rem 0.35rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--color-text-primary);
+  font-family: var(--font-primary, "Signika", sans-serif);
+  font-size: var(--font-size-10);
+}
+.many-tweaks-organizer-folder-name-editor {
+  min-width: 5rem;
+}
+.many-tweaks-organizer-pane-folder-select.is-compact {
+  flex: 0 0 8rem;
+  width: 8rem;
+  min-width: 6rem;
+  max-width: 8rem;
+}
+@media (max-width: 560px) {
+  .many-tweaks-organizer-sidebar-heading .many-tweaks-organizer-folder-order-select {
+    flex-basis: 5.8rem;
+    width: 5.8rem;
+    min-width: 5.4rem;
+  }
+  .many-tweaks-organizer-pane-folder-select.is-compact {
+    flex-basis: 6.5rem;
+    width: 6.5rem;
+    min-width: 5rem;
+  }
+}
