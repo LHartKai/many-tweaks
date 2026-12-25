@@ -178,8 +178,8 @@ describe("Actor Type Filtering and Search — type buttons", () => {
     });
 
     assert.deepEqual(options, [
-      { type: "character", label: "Player Character", icon: "fa-solid fa-user", count: 1 },
       { type: "npc", label: "Non-Player Character", icon: "fa-solid fa-dragon", count: 2 },
+      { type: "character", label: "Player Character", icon: "fa-solid fa-user", count: 1 },
       { type: "vehicle", label: "Vehicle", icon: "fa-solid fa-car", count: 0 }
     ]);
   });
