@@ -1638,6 +1638,24 @@ describe("Batch Select — directory root destinations", () => {
     assert.equal(target.isRoot, true);
   });
 
+  it("does not treat a drop outside the registered directory as a source-root drop", async () => {
+    const outsideElement = {
+      nodeType: 1,
+      closest: () => null
+    };
+    const root = {
+      contains: () => false,
+      querySelector: () => null
+    };
+    const application = { documentName: "Item", collection: {}, tabName: "items" };
+    const contexts = new Map([[root, { application, tabId: "items" }]]);
+    const payload = {
+      version: 1, tabId: "items", documentName: "Item", ids: ["item-1", "item-2"]
+    };
+
+    assert.equal(getDirectoryDropTarget(outsideElement, contexts, payload), null);
+  });
+
   it("does not treat directory buttons or inputs as root drop targets", async () => {
     const { getDirectoryDropTarget } = await import("../scripts/features/tweaks/batch-select.js");
     const button = {
