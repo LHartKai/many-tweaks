@@ -414,7 +414,7 @@ test("switching to alphabetical and back restores saved manual folder positions"
     ["third", "first", "second"]);
 });
 
-test("switching folder list to manual preserves its current alphabetical order", () => {
+test("switching to manual keeps the last saved manual position sequence", () => {
   const initial = {
     version: 2,
     folderOrderMode: "alphabetical",
@@ -428,7 +428,7 @@ test("switching folder list to manual preserves its current alphabetical order",
 
   const manual = setConfigurationFolderOrderMode(initial, "manual", "en");
   assert.equal(manual.folderOrderMode, "manual");
-  assert.deepEqual(manual.folders.map((folder) => folder.id), ["a", "m", "z"]);
+  assert.deepEqual(manual.folders.map((folder) => folder.id), ["z", "a", "m"]);
 });
 
 test("switching folder list back to alphabetical sorts by folder name", () => {
