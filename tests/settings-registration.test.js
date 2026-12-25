@@ -92,7 +92,7 @@ describe("Many Tweaks native module settings", () => {
 
     for (const key of ["actor-sheet-image-adjustments", "actor-sidebar-portrait-adjustments"]) {
       const registration = auxiliarySettings.find((setting) => setting.key === key);
-      assert.equal(registration.definition.scope, "client");
+      assert.equal(registration.definition.scope, "user", `${key} must be isolated per user and world`);
     }
   });
 });
