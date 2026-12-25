@@ -24,8 +24,11 @@ const SEMANTIC_TYPE_ICONS = [
     icon: "fa-solid fa-user-secret",
     terms: [
       "npc", "non player", "nonplayer", "non playable", "nonplayable",
-      "personagem nao jogador", "personagem nao jogavel",
-      "personagem secundario", "non player character"
+      "personagem nao jogador", "personagem nao jogavel", "personagem jogador",
+      "personagem jogavel", "personagem jogavel",
+      "personagem secundario", "non player character", "playable non player",
+      "enemy", "enemies", "foe", "foes", "antagonist", "antagonists",
+      "inimigo", "inimigos", "adversario", "adversarios", "hostil", "hostis"
     ]
   },
   {
@@ -171,6 +174,7 @@ function getActorTypeIconIdentity(icon) {
 
 function normalizeActorTypeText(value) {
   return String(value ?? "")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase()
