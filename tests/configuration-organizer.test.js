@@ -1,3 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  buildConfigurationOrganizerGroups,
+  getOrderedConfigurationFolders,
+  moveConfigurationModule,
+  normalizeConfigurationOrganizerLayout,
+  reorderConfigurationFolder,
+  setConfigurationFolderCollapsed,
+  setConfigurationFolderOrderMode,
+  setConfigurationFolderSortMode
+} from "../scripts/features/tweaks/configuration-organizer-state.js";
+
+const FIXED = ["core", "ordem-paranormal-2"];
+
+test("Core and the active game system cannot be placed in user folders", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    folders: [{
+      id: "interface",
+      name: "Interface",
+      modules: ["core", "ordem-paranormal-2", "monks-little-details"]
+    }],
+    unorganized: ["system", "token-mirror-button"]
+  }, FIXED);
+
+  assert.deepEqual(layout.folders[0].modules, ["monks-little-details"]);
+  assert.deepEqual(layout.unorganized, ["token-mirror-button"]);
+});
+
+test("layout normalization removes duplicate and invalid module assignments", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    folders: [
+      { id: "one", name: "One", modules: ["module-a", "module-a", "module-b"] },
+      { id: "two", name: "Two", modules: ["module-b", "module-c"] },
+      { id: "two", name: "Duplicate folder", modules: ["module-d"] },
+      { id: "empty-name", name: "   ", modules: ["module-e"] },
+      null
+    ],
+    unorganized: ["module-c", "module-f", "", null]
+  });
+
+  assert.deepEqual(layout.folders.map((folder) => folder.id), ["one", "two"]);
+  assert.deepEqual(layout.folders[0].modules, ["module-a", "module-b"]);
+  assert.deepEqual(layout.folders[1].modules, ["module-c"]);
+  assert.deepEqual(layout.unorganized, ["module-f"]);
+});
+
+test("module assignments remain saved while modules are temporarily inactive", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    folders: [{
+      id: "interface",
+      name: "Interface",
+      modules: ["monks-little-details", "token-mirror-button"]
+    }],
+    unorganized: ["dice-so-nice"]
+  });
+
+  const groups = buildConfigurationOrganizerGroups(
+    [{ id: "monks-little-details", name: "Monk's Little Details" }],
+    layout
+  );
+
+  assert.deepEqual(groups.folders[0].modules.map((module) => module.id), ["monks-little-details"]);
+  assert.deepEqual(groups.unorganized, []);
+  assert.deepEqual(layout.folders[0].modules, ["monks-little-details", "token-mirror-button"]);
+  assert.deepEqual(layout.unorganized, ["dice-so-nice"]);
+});
+
 test("the same module ID resolves to the same folder across Game Settings and Controls Configuration", () => {
   const layout = normalizeConfigurationOrganizerLayout({
     version: 2,
