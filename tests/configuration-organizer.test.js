@@ -447,3 +447,65 @@ test("folder numbering clamps values to the first and last available positions",
   const last = reorderConfigurationFolder(first, "c", 999);
   assert.deepEqual(last.folders.map((folder) => folder.id), ["a", "b", "c"]);
 });
+
+
+test("Configuration Organizer adds its manager through the public ApplicationV2 header hook", async () => {
+  const previousFoundry = globalThis.foundry;
+  const previousHooks = globalThis.Hooks;
+  const previousGame = globalThis.game;
+
+  class ApplicationV2 {}
+  class SettingsConfig extends ApplicationV2 {}
+  class ControlsConfig extends ApplicationV2 {}
+  const hookCallbacks = new Map();
+  globalThis.foundry = {
+    applications: {
+      api: {
+        ApplicationV2,
+        HandlebarsApplicationMixin: (Base) => class extends Base {}
+      },
+      settings: { SettingsConfig },
+      sidebar: { apps: { ControlsConfig } }
+    }
+  };
+  globalThis.Hooks = {
+    on(name, callback) { hookCallbacks.set(name, callback); return { name, callback }; },
+    off(name, registration) {
+      if (hookCallbacks.get(name) === registration?.callback) hookCallbacks.delete(name);
+    }
+  };
+  globalThis.game = { i18n: { localize: (key) => key } };
+
+  let cleanup;
+  try {
+    const { configurationOrganizer } = await import("../scripts/features/tweaks/configuration-organizer.js");
+    cleanup = configurationOrganizer.enable({ logger: { warn() {}, error() {} } });
+    const hook = hookCallbacks.get("getHeaderControlsApplicationV2");
+    assert.equal(typeof hook, "function");
+
+    const settingsControls = [];
+    hook(new SettingsConfig(), settingsControls);
+    assert.equal(settingsControls.length, 1);
+    assert.equal(settingsControls[0].action, "many-tweaks-configuration-organizer");
+    assert.equal(typeof settingsControls[0].onClick, "function");
+
+    const controlsConfig = [];
+    hook(new ControlsConfig(), controlsConfig);
+    assert.equal(controlsConfig.length, 1);
+    assert.equal(controlsConfig[0].action, "many-tweaks-configuration-organizer");
+
+    const unrelatedControls = [];
+    hook(new ApplicationV2(), unrelatedControls);
+    assert.deepEqual(unrelatedControls, []);
+
+    const alreadyPresent = [{ action: "many-tweaks-configuration-organizer" }];
+    hook(new SettingsConfig(), alreadyPresent);
+    assert.equal(alreadyPresent.length, 1);
+  } finally {
+    cleanup?.();
+    globalThis.foundry = previousFoundry;
+    globalThis.Hooks = previousHooks;
+    globalThis.game = previousGame;
+  }
+  assert.equal(hookCallbacks.has("getHeaderControlsApplicationV2"), false);
+});
