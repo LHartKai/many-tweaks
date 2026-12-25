@@ -60,7 +60,7 @@
         "SaveFailed": "Não foi possível salvar o ajuste do retrato.",
         "Settings": {
           "PortraitAdjustments": "Ajustes de retrato na Sidebar",
-          "PortraitAdjustmentsHint": "Preferências pessoais aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Não afetam a ficha nem imagens de tokens."
+          "PortraitAdjustmentsHint": "Preferências pessoais e separadas por mundo, aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Cada usuário do Foundry possui seus próprios ajustes em cada mundo. Não afetam a ficha nem imagens de tokens."
         }
       },
       "ConfigurationOrganizer": {
