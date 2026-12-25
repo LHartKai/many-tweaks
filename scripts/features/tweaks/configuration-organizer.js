@@ -692,20 +692,19 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       menu.appendChild(button);
     }
 
-    this.#root.appendChild(menu);
+    const container = this.#root.matches?.(".many-tweaks-configuration-organizer")
+      ? this.#root
+      : this.#root.querySelector?.(".many-tweaks-configuration-organizer") ?? this.#root;
+    container.appendChild(menu);
     this.#contextMenu = menu;
 
-    const rootBounds = this.#root.getBoundingClientRect();
+    const rootBounds = container.getBoundingClientRect();
     const menuWidth = menu.offsetWidth || 196;
     const menuHeight = menu.offsetHeight || 124;
-    const left = Math.max(6, Math.min(
-      event.clientX - rootBounds.left,
-      this.#root.clientWidth - menuWidth - 6
-    ));
-    const top = Math.max(6, Math.min(
-      event.clientY - rootBounds.top,
-      this.#root.clientHeight - menuHeight - 6
-    ));
+    const maxLeft = Math.max(6, container.clientWidth - menuWidth - 6);
+    const maxTop = Math.max(6, container.clientHeight - menuHeight - 6);
+    const left = Math.max(6, Math.min(event.clientX - rootBounds.left, maxLeft));
+    const top = Math.max(6, Math.min(event.clientY - rootBounds.top, maxTop));
     menu.style.left = left + "px";
     menu.style.top = top + "px";
     menu.querySelector("button")?.focus();
