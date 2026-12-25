@@ -1987,3 +1987,27 @@
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+
+/* Match folder viewer sorting and position fields to the sidebar order selector. */
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-sort select,
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-position input {
+  background: var(--background);
+  background-color: var(--background);
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  color: var(--color-text-primary);
+}
+
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-sort select:focus,
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-position input:focus {
+  background: var(--background);
+  background-color: var(--background);
+  border-color: var(--color-border-highlight);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-level-info, #4c91d2) 28%, transparent);
+}
+
+.many-tweaks-organizer-detail-controls .many-tweaks-organizer-sort select option {
+  background: var(--background);
+  color: var(--color-text-primary);
+}
