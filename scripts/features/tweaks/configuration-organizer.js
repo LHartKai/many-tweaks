@@ -998,7 +998,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     const query = String(this.#moduleSearchQuery ?? "")
       .trim()
       .normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/\p{M}/gu, "")
       .toLocaleLowerCase(game.i18n?.lang || undefined);
 
     for (const list of this.#root.querySelectorAll(".many-tweaks-organizer-module-list")) {
@@ -1007,7 +1007,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       for (const row of rows) {
         const name = String(row.dataset.moduleName ?? row.title ?? row.textContent ?? "")
           .normalize("NFD")
-          .replace(/[\\u0300-\\u036f]/g, "")
+          .replace(/\p{M}/gu, "")
           .toLocaleLowerCase(game.i18n?.lang || undefined);
         const matches = !query || name.includes(query);
         row.hidden = !matches;
