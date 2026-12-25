@@ -104,17 +104,7 @@
                 <strong>{{unorganizedLabel}}</strong>
               {{else}}
                 <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
-                {{#if isEditingSelectedFolder}}
-                  <input
-                    type="text"
-                    maxlength="48"
-                    value="{{selectedFolder.name}}"
-                    data-folder-name="{{selectedFolder.id}}"
-                    aria-label="{{selectedFolder.name}}"
-                  >
-                {{else}}
-                  <strong>{{selectedFolder.name}}</strong>
-                {{/if}}
+                <strong>{{selectedFolder.name}}</strong>
               {{/if}}
               <span class="many-tweaks-organizer-count">{{selectedModuleCount}}</span>
             </div>
