@@ -23,6 +23,25 @@ function createFolderCollator(locale) {
 }
 
 /**
+ * Return only modules currently active in this world, as organizer entries.
+ * Saved assignments for inactive modules are not discarded; they simply stay
+ * hidden until the module is activated again.
+ *
+ * @param {unknown} modules
+ * @returns {Array<{id: string, name: string}>}
+ */
+export function getActiveConfigurationModules(modules) {
+  if (!Array.isArray(modules)) return [];
+  return modules
+    .filter((module) => module && module.active === true
+      && typeof module.id === "string" && module.id.trim())
+    .map((module) => ({
+      id: module.id,
+      name: String(module.title ?? module.name ?? module.id)
+    }));
+}
+
+/**
  * Normalize the client-side folder layout while preserving assignments for
  * temporarily inactive modules. Core and the active game system are reserved
  * categories and can never be placed in a user folder.
@@ -93,8 +112,9 @@ export function getOrderedConfigurationFolders(layout, locale = undefined) {
 
 /**
  * Change a folder's position. The edited folder claims the requested position;
- * other folders shift to make room. The most recently edited folder therefore
- * wins when multiple folders are assigned the same number.
+ * other folders shift to make room. Reassigning an occupied number therefore
+ * makes the most recently edited folder the winner and pushes later folders
+ * down the sequence.
  *
  * @param {object} layout
  * @param {string} folderId
