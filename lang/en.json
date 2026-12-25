@@ -39,6 +39,15 @@
         "Name": "Easy Prototype Token",
         "Hint": "Moves the native Prototype Token action out of the Actor sheet's three-dot menu and places it directly in the header beside the menu."
       },
+      "ActorTypeFilteringAndSearch": {
+        "Name": "Actor Type Filtering and Search",
+        "Hint": "Adds quick filter buttons for Actor types and a dedicated search bar to the Actors directory.",
+        "ControlsLabel": "Filter and search Actors",
+        "SearchPlaceholder": "Search Actors...",
+        "SearchLabel": "Search Actors",
+        "TypeFilterLabel": "Filter Actors by type",
+        "AllTypes": "All"
+      },
       "BetterThumbnailsDisplay": {
         "Name": "Actor Portrait Framing",
         "Hint": "Adjust each Actor portrait's zoom and framing in the Sidebar and other interface areas that reuse actor.img. Actor sheets and token images remain untouched.",
