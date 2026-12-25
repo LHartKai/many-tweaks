@@ -1,6 +1,16 @@
 const FILTER_BAR_CLASS = "many-tweaks-actor-type-filter-bar";
 const FILTER_BUTTON_CLASS = "filter-actor";
 const DEFAULT_TYPE_ICON = "fa-solid fa-user";
+const ALL_TYPES_VALUE = "*";
+const TYPE_ACCENTS = [
+  "#5b9bd5",
+  "#c18a4a",
+  "#9273c6",
+  "#4f9e82",
+  "#ca6b7c",
+  "#839b48",
+  "#4e9da5"
+];
 
 function getActorDirectoryClass() {
   return globalThis.foundry?.applications?.sidebar?.tabs?.ActorDirectory ?? null;
@@ -202,10 +212,68 @@ export function applyActorTypeFiltersToDirectory(html, collection, selectedTypes
 
 function updateFilterButtonStates(toolbar, selectedTypes) {
   for (const button of toolbar?.querySelectorAll?.("." + FILTER_BUTTON_CLASS) ?? []) {
-    const active = selectedTypes.has(button.dataset.tab);
+    const isAllButton = button.dataset.tab === ALL_TYPES_VALUE;
+    const active = isAllButton
+      ? selectedTypes.size === 0
+      : selectedTypes.has(button.dataset.tab);
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   }
+
+  const summary = toolbar?.querySelector?.(".many-tweaks-actor-type-filter-summary");
+  if (summary) {
+    summary.textContent = selectedTypes.size === 0
+      ? localizeActorTypeFilterText("AllTypesSelected", "All types")
+      : selectedTypes.size + " " + localizeActorTypeFilterText("Selected", "selected");
+  }
+}
+
+function localizeActorTypeFilterText(key, fallback) {
+  const localizationKey = "MANY_TWEAKS.Features.ActorTypeFilteringAndSearch." + key;
+  const value = globalThis.game?.i18n?.localize?.(localizationKey);
+  return typeof value === "string" && value !== localizationKey ? value : fallback;
+}
+
+function createTypeFilterButton(document, {
+  type,
+  label,
+  icon,
+  count,
+  selected = false,
+  accent = null
+}) {
+  const tooltip = label + " (" + count + ")";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "inline-control " + FILTER_BUTTON_CLASS + " many-tweaks-actor-type-filter-button";
+  button.dataset.tab = type;
+  button.dataset.actorType = type;
+  button.setAttribute("data-tooltip", tooltip);
+  button.setAttribute("title", tooltip);
+  button.setAttribute("aria-label", tooltip);
+  button.setAttribute("aria-pressed", String(selected));
+
+  if (accent) button.style?.setProperty?.("--actor-type-accent", accent);
+  if (selected) button.classList.add("active");
+
+  const iconWrap = document.createElement("span");
+  iconWrap.className = "many-tweaks-actor-type-filter-icon";
+  const iconElement = document.createElement("i");
+  iconElement.className = icon;
+  iconElement.setAttribute("aria-hidden", "true");
+  iconWrap.append(iconElement);
+
+  const labelElement = document.createElement("span");
+  labelElement.className = "many-tweaks-actor-type-filter-name";
+  labelElement.textContent = label;
+
+  const countElement = document.createElement("span");
+  countElement.className = "many-tweaks-actor-type-filter-count";
+  countElement.textContent = String(count);
+  countElement.setAttribute("aria-hidden", "true");
+
+  button.append(iconWrap, labelElement, countElement);
+  return button;
 }
 
 function createFilterToolbar(application, root, selectedTypes) {
@@ -215,35 +283,58 @@ function createFilterToolbar(application, root, selectedTypes) {
   const header = root.querySelector?.(".directory-header");
   if (!header) return null;
 
-  const toolbar = document.createElement("div");
-  toolbar.className = "action-buttons flexrow " + FILTER_BAR_CLASS;
+  const collection = application.collection ?? globalThis.game?.actors;
+  const options = getActorTypeFilterOptions(collection);
+  const totalActors = getCollectionValues(collection).length;
+
+  const toolbar = document.createElement("section");
+  toolbar.className = "many-tweaks-actor-type-filter-bar " + FILTER_BAR_CLASS;
+  toolbar.setAttribute("aria-label", localizeActorTypeFilterText("TypeFilterLabel", "Filter Actors by type"));
+
+  const toolbarHeading = document.createElement("div");
+  toolbarHeading.className = "many-tweaks-actor-type-filter-heading";
+
+  const headingTitle = document.createElement("span");
+  headingTitle.className = "many-tweaks-actor-type-filter-title";
+  const headingIcon = document.createElement("i");
+  headingIcon.className = "fa-solid fa-filter";
+  headingIcon.setAttribute("aria-hidden", "true");
+  const headingText = document.createElement("span");
+  headingText.textContent = localizeActorTypeFilterText("FilterByType", "Filter by type");
+  headingTitle.append(headingIcon, headingText);
+
+  const summary = document.createElement("span");
+  summary.className = "many-tweaks-actor-type-filter-summary";
+  summary.setAttribute("aria-live", "polite");
+  toolbarHeading.append(headingTitle, summary);
+  toolbar.append(toolbarHeading);
 
   const nav = document.createElement("nav");
-  nav.className = "tabs actor-type-filter-links";
-  nav.setAttribute("aria-label", globalThis.game?.i18n?.localize?.(
-    "MANY_TWEAKS.Features.ActorTypeFilteringAndSearch.TypeFilterLabel"
-  ) ?? "Filter Actors by type");
+  nav.className = "many-tweaks-actor-type-filter-links";
+  nav.setAttribute("role", "group");
+  nav.setAttribute("aria-label", localizeActorTypeFilterText("TypeFilterLabel", "Filter Actors by type"));
 
-  const options = getActorTypeFilterOptions(
-    application.collection ?? globalThis.game?.actors
-  );
+  nav.append(createTypeFilterButton(document, {
+    type: ALL_TYPES_VALUE,
+    label: localizeActorTypeFilterText("AllActors", "All Actors"),
+    icon: "fa-solid fa-users",
+    count: totalActors,
+    selected: selectedTypes.size === 0
+  }));
 
-  for (const option of options) {
-    const tooltip = option.label + " (" + option.count + ")";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "inline-control icon " + FILTER_BUTTON_CLASS + " " + option.icon;
-    button.dataset.tab = option.type;
-    button.dataset.actorType = option.type;
-    button.setAttribute("data-tooltip", tooltip);
-    button.setAttribute("title", tooltip);
-    button.setAttribute("aria-label", tooltip);
-    button.setAttribute("aria-pressed", String(selectedTypes.has(option.type)));
-    if (selectedTypes.has(option.type)) button.classList.add("active");
-    nav.append(button);
-  }
+  options.forEach((option, index) => {
+    nav.append(createTypeFilterButton(document, {
+      type: option.type,
+      label: option.label,
+      icon: option.icon,
+      count: option.count,
+      selected: selectedTypes.has(option.type),
+      accent: TYPE_ACCENTS[index % TYPE_ACCENTS.length]
+    }));
+  });
 
   toolbar.append(nav);
+  updateFilterButtonStates(toolbar, selectedTypes);
   toolbar.addEventListener("click", (event) => {
     const button = event.target?.closest?.("." + FILTER_BUTTON_CLASS);
     if (!button || !nav.contains(button)) return;
@@ -254,7 +345,8 @@ function createFilterToolbar(application, root, selectedTypes) {
     const type = button.dataset.tab;
     if (!type) return;
 
-    if (selectedTypes.has(type)) selectedTypes.delete(type);
+    if (type === ALL_TYPES_VALUE) selectedTypes.clear();
+    else if (selectedTypes.has(type)) selectedTypes.delete(type);
     else selectedTypes.add(type);
 
     updateFilterButtonStates(toolbar, selectedTypes);
