@@ -79,5 +79,20 @@ describe("Many Tweaks native module settings", () => {
       assert.equal(registration.definition.config, false);
       assert.equal(registration.definition.type, Object);
     }
+
+    const organizerLayout = auxiliarySettings.find(({ key }) =>
+      key === "configuration-organizer-layout"
+    );
+    assert.ok(organizerLayout);
+    assert.equal(
+      organizerLayout.definition.scope,
+      "user",
+      "Configuration Organizer folders must be isolated per user and world"
+    );
+
+    for (const key of ["actor-sheet-image-adjustments", "actor-sidebar-portrait-adjustments"]) {
+      const registration = auxiliarySettings.find((setting) => setting.key === key);
+      assert.equal(registration.definition.scope, "client");
+    }
   });
 });
