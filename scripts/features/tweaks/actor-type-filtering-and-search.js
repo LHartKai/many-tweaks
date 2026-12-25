@@ -386,7 +386,10 @@ export const actorTypeFilteringAndSearch = Object.freeze({
         if (application?.rendered === false || !state.root?.isConnected) continue;
         removeToolbar(state.root);
         const toolbar = createFilterToolbar(application, state.root, state.selectedTypes);
-        if (toolbar) state.root.querySelector(".directory-header")?.append(toolbar);
+        if (toolbar) {
+          state.root.querySelector(".directory-header")?.append(toolbar);
+          if (state.selectedTypes.size) dispatchNativeActorSearch(application, state.root);
+        }
       }
     };
 
