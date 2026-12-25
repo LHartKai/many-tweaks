@@ -405,10 +405,10 @@ test("switching to alphabetical and back restores saved manual folder positions"
     ],
     unorganized: []
   };
-  const alphabetical = setConfigurationFolderOrderMode(initial, "alphabetical", "en");
+  const alphabetical = setConfigurationFolderOrderMode(initial, "alphabetical");
   assert.deepEqual(getOrderedConfigurationFolders(alphabetical, "en").map((folder) => folder.id),
     ["first", "second", "third"]);
-  const manual = setConfigurationFolderOrderMode(alphabetical, "manual", "en");
+  const manual = setConfigurationFolderOrderMode(alphabetical, "manual");
   assert.deepEqual(manual.folders.map((folder) => folder.id), ["third", "first", "second"]);
   assert.deepEqual(getOrderedConfigurationFolders(manual, "en").map((folder) => folder.id),
     ["third", "first", "second"]);
@@ -426,7 +426,7 @@ test("switching to manual keeps the last saved manual position sequence", () => 
     unorganized: []
   };
 
-  const manual = setConfigurationFolderOrderMode(initial, "manual", "en");
+  const manual = setConfigurationFolderOrderMode(initial, "manual");
   assert.equal(manual.folderOrderMode, "manual");
   assert.deepEqual(manual.folders.map((folder) => folder.id), ["z", "a", "m"]);
 });
@@ -442,7 +442,7 @@ test("switching folder list back to alphabetical sorts by folder name", () => {
     unorganized: []
   };
 
-  const alphabetical = setConfigurationFolderOrderMode(initial, "alphabetical", "en");
+  const alphabetical = setConfigurationFolderOrderMode(initial, "alphabetical");
   assert.equal(alphabetical.folderOrderMode, "alphabetical");
   assert.deepEqual(getOrderedConfigurationFolders(alphabetical, "en").map((folder) => folder.id), ["a", "z"]);
 });
