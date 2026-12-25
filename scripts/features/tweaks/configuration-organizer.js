@@ -1087,13 +1087,13 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     ]));
     const nav = this.#root.querySelector("[data-folder-order-list]");
     if (!nav) return;
+    const assignedToFolders = new Set(this.#layout.folders.flatMap((folder) => folder.modules));
     let visibleCount = 0;
     for (const entry of nav.querySelectorAll("[data-folder-search-id]")) {
       const id = entry.dataset.folderSearchId;
       const folder = id === "__unorganized__"
         ? null
         : this.#layout.folders.find((candidate) => candidate.id === id);
-      const assignedToFolders = new Set(this.#layout.folders.flatMap((candidate) => candidate.modules));
       const ids = id === "__unorganized__"
         ? this.#modules.map((module) => module.id).filter((moduleId) => !assignedToFolders.has(moduleId))
         : (folder?.modules ?? []);
