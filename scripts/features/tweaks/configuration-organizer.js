@@ -406,7 +406,7 @@ export function registerConfigurationOrganizerSettings() {
   game.settings.register(MODULE_ID, LAYOUT_SETTING, {
     name: "MANY_TWEAKS.ConfigurationOrganizer.SettingName",
     hint: "MANY_TWEAKS.ConfigurationOrganizer.SettingHint",
-    scope: "client",
+    scope: "user",
     config: false,
     type: Object,
     default: {
