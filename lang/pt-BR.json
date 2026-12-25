@@ -38,13 +38,6 @@
       "ConfigurationOrganizer": {
         "Name": "Organizador de Configurações",
         "Hint": "Cria pastas personalizadas para agrupar visualmente as categorias de módulos nas janelas de Configurações e Configuração de Controles do Foundry."
-      },
-      "CustomFonts": {
-        "Name": "Fontes Personalizadas",
-        "Hint": "Permite ao Mestre adicionar arquivos de fontes pelo gerenciador nativo do Foundry e disponibilizar para todos no mundo as fontes marcadas para uso no Editor de Texto.",
-        "ManageFonts": "Gerenciar fontes…",
-        "FontManagerUnavailable": "O gerenciador de fontes do Foundry não está disponível nesta versão.",
-        "SettingsMenuHint": "Abre o gerenciador nativo de fontes do Foundry. Fontes novas ou alteradas são carregadas na sessão sem reiniciar o servidor ou o Foundry."
       }
     },
     "ConfigurationOrganizer": {
