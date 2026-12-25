@@ -19,7 +19,7 @@
 
 - Added multi-Item drag-and-drop into character sheets, creating all selected Items as embedded owned Items.
 - Expanded directory-root drop recognition beyond the list area so dropping in the header/root area also moves the entire selection out of folders.
-- Synchronized Configuration Organizer folder assignments across Game Settings, Controls Configuration, and Module Management while retaining each menu's native layout.
+- Synchronized Configuration Organizer folder assignments across Game Settings and Controls Configuration while retaining each menu's native layout.
 - Removed the custom Many Tweaks settings popup; feature activation now uses native Boolean checkboxes in Foundry's module settings.
 
 ## 0.1.0 — Foundation
