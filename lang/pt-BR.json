@@ -41,8 +41,12 @@
       },
       "ActorTypeFilteringAndSearch": {
         "Name": "Filtragem e Pesquisa por Tipo de Ator",
-        "Hint": "Adiciona botões compactos com ícones para filtrar o diretório de Atores por tipo. A barra de pesquisa nativa do Foundry continua funcionando junto com o filtro por tipo.",
+        "Hint": "Adiciona botões de filtro com ícones, nomes e contagens, diferenciados por cores. A barra de pesquisa nativa do Foundry continua funcionando junto com os filtros por tipo.",
         "TypeFilterLabel": "Filtrar Atores por tipo",
+        "FilterByType": "FILTRAR POR TIPO",
+        "AllActors": "Todos os Atores",
+        "AllTypesSelected": "Todos os tipos",
+        "Selected": "selecionados",
         "AllTypes": "Todos"
       },
       "BetterThumbnailsDisplay": {
