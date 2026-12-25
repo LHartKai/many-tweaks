@@ -78,7 +78,17 @@
       "FolderDialogSave": "Salvar",
       "CollapseFolders": "Recolher área de pastas",
       "ExpandFolders": "Expandir área de pastas",
-      "ComparisonPane": "Transferência de módulos"
+      "ComparisonPane": "Transferência de módulos",
+      "SearchFolders": "Buscar pastas ou módulos...",
+      "NoFolderSearchResults": "Nenhuma pasta contém módulos correspondentes.",
+      "EditFolderName": "Editar nome da pasta",
+      "ModuleDescriptionShow": "Exibir descrição do módulo",
+      "ModuleDescriptionHide": "Ocultar descrição do módulo",
+      "ModuleDescriptionEmpty": "Este módulo não possui uma descrição.",
+      "FolderView": "Visualização das pastas",
+      "ModuleView": "Visualização dos módulos",
+      "ListView": "Lista",
+      "GridView": "Grade"
     }
   }
 }
