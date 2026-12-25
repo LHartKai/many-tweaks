@@ -144,6 +144,92 @@ export function reorderConfigurationFolder(layout, folderId, position, locale = 
 }
 
 /**
+ * Reorder folders by dropping one before/after another, or at the end.
+ * A drag operation switches alphabetical ordering to manual while preserving
+ * the currently visible order as its starting point.
+ *
+ * @param {object} layout
+ * @param {string} folderId
+ * @param {string|null} targetFolderId
+ * @param {"before"|"after"|"end"} [placement]
+ * @param {string} [locale]
+ */
+export function moveConfigurationFolder(
+  layout,
+  folderId,
+  targetFolderId = null,
+  placement = "before",
+  locale = undefined
+) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  const id = normalizeId(folderId);
+  const ordered = getOrderedConfigurationFolders(next, locale)
+    .map(({ position: _position, ...folder }) => folder);
+  const sourceIndex = ordered.findIndex((folder) => folder.id === id);
+  if (sourceIndex < 0) return next;
+  if (targetFolderId && normalizeId(targetFolderId) === id) return next;
+
+  const [folder] = ordered.splice(sourceIndex, 1);
+  let targetIndex = ordered.length;
+  if (targetFolderId) {
+    targetIndex = ordered.findIndex((candidate) => candidate.id === normalizeId(targetFolderId));
+    if (targetIndex < 0) return normalizeConfigurationOrganizerLayout(layout);
+    if (placement === "after") targetIndex += 1;
+  }
+  targetIndex = Math.min(Math.max(targetIndex, 0), ordered.length);
+  ordered.splice(targetIndex, 0, folder);
+
+  next.folderOrderMode = "manual";
+  next.folders = ordered;
+  return next;
+}
+
+/**
+ * Delete a folder while preserving all its modules in the unorganized list.
+ *
+ * @param {object} layout
+ * @param {string} folderId
+ */
+export function deleteConfigurationFolder(layout, folderId) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  const index = next.folders.findIndex((folder) => folder.id === normalizeId(folderId));
+  if (index < 0) return next;
+  const [folder] = next.folders.splice(index, 1);
+  next.unorganized.push(...folder.modules);
+  return normalizeConfigurationOrganizerLayout(next);
+}
+
+/**
+ * Empty a folder without removing it.
+ *
+ * @param {object} layout
+ * @param {string} folderId
+ */
+export function clearConfigurationFolder(layout, folderId) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  const folder = next.folders.find((candidate) => candidate.id === normalizeId(folderId));
+  if (!folder) return next;
+  next.unorganized.push(...folder.modules);
+  folder.modules = [];
+  return normalizeConfigurationOrganizerLayout(next);
+}
+
+/**
+ * Rename a folder without changing its ID or module assignments.
+ *
+ * @param {object} layout
+ * @param {string} folderId
+ * @param {string} name
+ */
+export function renameConfigurationFolder(layout, folderId, name) {
+  const next = normalizeConfigurationOrganizerLayout(layout);
+  const folder = next.folders.find((candidate) => candidate.id === normalizeId(folderId));
+  const normalizedName = typeof name === "string" ? name.trim().slice(0, 48) : "";
+  if (folder && normalizedName) folder.name = normalizedName;
+  return normalizeConfigurationOrganizerLayout(next);
+}
+
+/**
  * Switch the folder-list ordering mode. Switching to manual preserves the
  * currently visible order, so alphabetical order becomes the starting manual
  * sequence. Switching to alphabetical leaves the saved manual sequence intact.
