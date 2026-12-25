@@ -657,10 +657,12 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
         if (panel) panel.hidden = !expanded;
         const button = row.querySelector("[data-module-description-toggle]");
         if (button) {
-          button.setAttribute("aria-expanded", String(expanded));
-          button.title = expanded
+          const label = expanded
             ? localize("MANY_TWEAKS.ConfigurationOrganizer.ModuleDescriptionHide", "Hide module description")
             : localize("MANY_TWEAKS.ConfigurationOrganizer.ModuleDescriptionShow", "Show module description");
+          button.setAttribute("aria-expanded", String(expanded));
+          button.setAttribute("aria-label", label);
+          button.title = label;
         }
       }
       return;
@@ -1091,7 +1093,10 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       const folder = id === "__unorganized__"
         ? null
         : this.#layout.folders.find((candidate) => candidate.id === id);
-      const ids = id === "__unorganized__" ? this.#layout.unorganized : (folder?.modules ?? []);
+      const assignedToFolders = new Set(this.#layout.folders.flatMap((candidate) => candidate.modules));
+      const ids = id === "__unorganized__"
+        ? this.#modules.map((module) => module.id).filter((moduleId) => !assignedToFolders.has(moduleId))
+        : (folder?.modules ?? []);
       const ownName = String(folder?.name ?? (id === "__unorganized__"
         ? localize("MANY_TWEAKS.ConfigurationOrganizer.Unorganized", "Unorganized modules")
         : ""))
