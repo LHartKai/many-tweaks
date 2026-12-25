@@ -14,7 +14,8 @@ import {
   reorderConfigurationFolder,
   setConfigurationFolderCollapsed,
   setConfigurationFolderOrderMode,
-  setConfigurationFolderSortMode
+  setConfigurationFolderSortMode,
+  setUnorganizedConfigurationModuleSortMode
 } from "../scripts/features/tweaks/configuration-organizer-state.js";
 
 const FIXED = ["core", "ordem-paranormal-2"];
@@ -649,4 +650,52 @@ test("Configuration Organizer adds a direct frame button to both native settings
   assert.equal(ControlsConfig.prototype._getFrameButtons, controlsOriginal);
   assert.equal("many-tweaks-configuration-organizer" in settingsApplication.options.actions, false);
   assert.equal("many-tweaks-configuration-organizer" in controlsApplication.options.actions, false);
+});
+
+
+test("unorganized modules default to alphabetical order", () => {
+  const layout = normalizeConfigurationOrganizerLayout({
+    unorganized: ["module-z", "module-a", "module-m"]
+  });
+  const groups = buildConfigurationOrganizerGroups([
+    { id: "module-z", name: "Zulu" },
+    { id: "module-a", name: "Alpha" },
+    { id: "module-m", name: "Mike" }
+  ], layout, [], "en");
+
+  assert.equal(groups.unorganizedSortMode, "alphabetical");
+  assert.deepEqual(groups.unorganized.map((module) => module.id), [
+    "module-a", "module-m", "module-z"
+  ]);
+});
+
+test("unorganized modules preserve manual order and allow insertion before another module", () => {
+  const initial = normalizeConfigurationOrganizerLayout({
+    unorganizedSortMode: "manual",
+    unorganized: ["module-z", "module-a"]
+  });
+  const modules = [
+    { id: "module-z", name: "Zulu" },
+    { id: "module-a", name: "Alpha" },
+    { id: "module-m", name: "Mike" }
+  ];
+  const moved = moveConfigurationModule(initial, "module-m", null, "module-a");
+  const groups = buildConfigurationOrganizerGroups(modules, moved, [], "en");
+
+  assert.equal(groups.unorganizedSortMode, "manual");
+  assert.deepEqual(groups.unorganized.map((module) => module.id), [
+    "module-z", "module-m", "module-a"
+  ]);
+});
+
+test("unorganized sort mode can switch between alphabetical and manual", () => {
+  const initial = normalizeConfigurationOrganizerLayout({
+    unorganizedSortMode: "manual",
+    unorganized: ["module-z", "module-a"]
+  });
+  const alphabetical = setUnorganizedConfigurationModuleSortMode(initial, "alphabetical");
+  assert.equal(alphabetical.unorganizedSortMode, "alphabetical");
+  const manual = setUnorganizedConfigurationModuleSortMode(alphabetical, "manual");
+  assert.equal(manual.unorganizedSortMode, "manual");
+  assert.deepEqual(manual.unorganized, ["module-z", "module-a"]);
 });
