@@ -716,8 +716,10 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   #handleContextMenu = async (event) => {
+    const comparisonPanel = event.target?.closest?.("[data-comparison-folder-id]");
     const selectableEntry = event.target?.closest?.("[data-select-folder]");
-    const clickedFolderId = selectableEntry?.dataset.selectFolder;
+    const clickedFolderId = comparisonPanel?.dataset.comparisonFolderId
+      ?? selectableEntry?.dataset.selectFolder;
     if (this.#comparisonFolderId && clickedFolderId === this.#comparisonFolderId) {
       event.preventDefault();
       event.stopPropagation();
@@ -728,7 +730,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     }
 
     const folderEntry = event.target?.closest?.("[data-folder-context-id]");
-    if (!folderEntry) {
+    if (!folderEntry || folderEntry.dataset.folderContextId === "__unorganized__") {
       this.#closeContextMenu();
       return;
     }
