@@ -1354,3 +1354,12 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+.many-tweaks-organizer-module-panel-header[draggable="true"] {
+  cursor: grab;
+}
+.many-tweaks-organizer-module-panel-header[draggable="true"]:active,
+.many-tweaks-organizer-module-panel-header.is-folder-dragging {
+  cursor: grabbing;
+  opacity: 0.48;
+}
