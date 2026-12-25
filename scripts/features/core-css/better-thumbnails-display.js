@@ -310,6 +310,10 @@ export function buildPortraitEditorContent(actor, adjustment) {
         <output data-value-for="y">${value.y}%</output>
         <input name="y" type="range" min="0" max="100" step="1" value="${value.y}">
       </label>
+      <button type="button" class="many-tweaks-portrait-reset">
+        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        ${localize("MANY_TWEAKS.Features.BetterThumbnailsDisplay.ResetPortrait", "Restore original framing")}
+      </button>
     </form>
   `;
 }
@@ -350,6 +354,14 @@ export async function promptPortraitAdjustment(actor, {
         }
       };
       root.addEventListener("input", updatePreview);
+      root.querySelector(".many-tweaks-portrait-reset")?.addEventListener("click", (event) => {
+        event.preventDefault();
+        for (const [key, value] of Object.entries({ zoom: 1, x: 50, y: 50 })) {
+          const input = root.querySelector(`[name="${key}"]`);
+          if (input) input.value = String(value);
+        }
+        updatePreview();
+      });
       updatePreview();
     },
     ok: {
