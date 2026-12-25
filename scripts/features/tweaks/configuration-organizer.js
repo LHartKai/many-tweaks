@@ -420,6 +420,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
   #fixedCategoryIds = [];
   #layout = normalizeConfigurationOrganizerLayout({});
   #selectedFolderId = null;
+  #comparisonFolderId = null;
+  #isSidebarCollapsed = false;
   #root = null;
   #contextMenu = null;
   #folderDialog = null;
@@ -484,6 +486,24 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       isAlphabetical: selectedFolder.sortMode === "alphabetical"
     } : null;
 
+    const comparisonFolder = this.#comparisonFolderId && this.#comparisonFolderId !== this.#selectedFolderId
+      ? folders.find((folder) => folder.id === this.#comparisonFolderId) ?? null
+      : null;
+    const isComparisonUnorganized = this.#comparisonFolderId === "__unorganized__"
+      && this.#comparisonFolderId !== this.#selectedFolderId;
+    const isSplitView = Boolean(isComparisonUnorganized || comparisonFolder);
+    if (!isSplitView) this.#comparisonFolderId = null;
+    const comparisonModules = !isSplitView
+      ? []
+      : isComparisonUnorganized
+        ? groups.unorganized.map((module) => ({ ...module, folderId: "" }))
+        : comparisonFolder.modules;
+    const comparisonFolderView = comparisonFolder ? {
+      ...comparisonFolder,
+      isManual: comparisonFolder.sortMode === "manual",
+      isAlphabetical: comparisonFolder.sortMode === "alphabetical"
+    } : null;
+
     return {
       ...context,
       title: localize("MANY_TWEAKS.ConfigurationOrganizer.Title", "Configuration Organizer"),
@@ -497,6 +517,9 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       folderContextRenameLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderContextRename", "Edit name"),
       folderContextClearLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderContextClear", "Clear folder"),
       folderContextDeleteLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderContextDelete", "Delete folder"),
+      collapseFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.CollapseFolders", "Hide folders"),
+      expandFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ExpandFolders", "Show folders"),
+      comparisonPaneLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.ComparisonPane", "Transfer modules"),
       emptyFoldersLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.EmptyFolder", "Drop modules here"),
       noModulesLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.NoModules", "No active modules were found."),
       deleteFolderLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.DeleteFolder", "Delete folder"),
@@ -510,7 +533,8 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       foldersOrderManualLabel: localize("MANY_TWEAKS.ConfigurationOrganizer.FolderOrderManual", "Manual"),
       folders: folders.map((folder) => ({
         ...folder,
-        isSelected: folder.id === this.#selectedFolderId
+        isSelected: folder.id === this.#selectedFolderId,
+        isComparisonTarget: isSplitView && folder.id === this.#comparisonFolderId
       })),
       folderOrderMode: groups.folderOrderMode,
       isFolderOrderAlphabetical: groups.folderOrderMode === "alphabetical",
@@ -520,6 +544,14 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       selectedFolderId: this.#selectedFolderId,
       isUnorganizedSelected,
       selectedModules,
+      isSplitView,
+      isComparisonUnorganized,
+      comparisonFolder: comparisonFolderView,
+      comparisonModules,
+      comparisonModuleCount: comparisonModules.length,
+      comparisonFolderId: this.#comparisonFolderId,
+      unorganizedIsComparisonTarget: isSplitView && isComparisonUnorganized,
+      isSidebarCollapsed: this.#isSidebarCollapsed,
       unorganized: groups.unorganized,
       unorganizedIsSelected: isUnorganizedSelected,
       selectedModuleCount: selectedModules.length,
@@ -560,6 +592,14 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
       return;
     }
 
+    const sidebarToggle = event.target?.closest?.("[data-action='toggle-folder-sidebar']");
+    if (sidebarToggle) {
+      event.preventDefault();
+      this.#isSidebarCollapsed = !this.#isSidebarCollapsed;
+      await this.render({ force: true });
+      return;
+    }
+
     const contextAction = event.target?.closest?.("[data-folder-context-action]");
     if (contextAction) {
       event.preventDefault();
@@ -576,8 +616,18 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (folderEntry) {
       event.preventDefault();
       const nextFolderId = folderEntry.dataset.selectFolder;
-      if (nextFolderId && nextFolderId !== this.#selectedFolderId) {
-        this.#selectedFolderId = nextFolderId;
+      if (!nextFolderId) return;
+
+      if (nextFolderId === this.#selectedFolderId) {
+        if (this.#comparisonFolderId) {
+          this.#comparisonFolderId = null;
+          await this.render({ force: true });
+        }
+        return;
+      }
+
+      if (nextFolderId !== this.#comparisonFolderId) {
+        this.#comparisonFolderId = nextFolderId;
         await this.render({ force: true });
       }
       return;
@@ -602,6 +652,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
         sortMode: "alphabetical"
       });
       this.#selectedFolderId = folderId;
+      this.#comparisonFolderId = null;
       if (input) input.value = "";
       await this.#persist();
       return;
@@ -664,7 +715,18 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     await this.#persist();
   };
 
-  #handleContextMenu = (event) => {
+  #handleContextMenu = async (event) => {
+    const selectableEntry = event.target?.closest?.("[data-select-folder]");
+    const clickedFolderId = selectableEntry?.dataset.selectFolder;
+    if (this.#comparisonFolderId && clickedFolderId === this.#comparisonFolderId) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#comparisonFolderId = null;
+      this.#closeContextMenu();
+      await this.render({ force: true });
+      return;
+    }
+
     const folderEntry = event.target?.closest?.("[data-folder-context-id]");
     if (!folderEntry) {
       this.#closeContextMenu();
@@ -904,6 +966,7 @@ class ConfigurationOrganizerApp extends HandlebarsApplicationMixin(ApplicationV2
     if (action === "delete") {
       this.#layout = deleteConfigurationFolder(this.#layout, folderId);
       if (this.#selectedFolderId === folderId) this.#selectedFolderId = "__unorganized__";
+      if (this.#comparisonFolderId === folderId) this.#comparisonFolderId = null;
       await this.#persist();
     }
   }
