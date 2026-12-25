@@ -68,9 +68,14 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Batch Select | Off | Client |
 | Tweaks | Configuration Organizer | Off | Client |
 | Core CSS | Better Thumbnails Display | Off | Client |
+| Tweaks | Actor Sheet Image Framing | Off | Client |
 ### Better Thumbnails Display
 
 Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user client preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
+
+### Actor Sheet Image Framing
+
+Right-click the main Actor image in an open Actor sheet to adjust its zoom and horizontal/vertical focal position. The crop is saved as a personal client preference for that Actor and is independent of **Better Thumbnails Display**. It does not modify the source image, `actor.img`, Sidebar framing, Prototype Token, or placed Token images. Left-clicking the image continues to use Foundry's normal image picker.
 
 ### Configuration Organizer
 
