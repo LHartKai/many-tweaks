@@ -60,7 +60,7 @@
         "SaveFailed": "The Actor portrait adjustment could not be saved.",
         "Settings": {
           "PortraitAdjustments": "Actor Sidebar portrait adjustments",
-          "PortraitAdjustmentsHint": "Personal settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Actor sheets and token images are excluded."
+          "PortraitAdjustmentsHint": "Personal, per-world settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Each Foundry user has separate adjustments in each world. Actor sheets and token images are excluded."
         }
       },
       "ConfigurationOrganizer": {
