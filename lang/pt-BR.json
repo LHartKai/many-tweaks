@@ -52,7 +52,7 @@
       "EmptyFolder": "Arraste módulos para cá",
       "NoModules": "Nenhum módulo instalado foi encontrado.",
       "DeleteFolder": "Excluir pasta",
-      "DragHint": "Use a alça para arrastar módulos entre pastas ou para a lista sem pasta. A atribuição é compartilhada entre Configurações e Configuração de Controles.",
+      "DragHint": "Arraste qualquer parte da linha de um módulo para uma pasta à esquerda. Na ordem manual, solte sobre outro módulo para inseri-lo naquela posição.",
       "SaveFailed": "Não foi possível salvar a organização das pastas.",
       "SortMode": "Ordem",
       "SortManual": "Manual",
@@ -61,7 +61,8 @@
       "FolderOrderMode": "Ordem das pastas",
       "FolderOrderAlphabetical": "Alfabética",
       "FolderOrderManual": "Manual",
-      "FolderPosition": "Posição"
+      "FolderPosition": "Posição",
+      "Folders": "Pastas"
     }
   }
 }
