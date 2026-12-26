@@ -458,7 +458,8 @@ function createTypeFilterButton(document, {
   ].join(" ");
   button.dataset.tab = type;
   button.dataset.actorType = type;
-  // Keep an accessible name for assistive technology without showing a tooltip.
+  // Use Foundry's native tooltip system (same data-tooltip contract as Monk's).
+  button.setAttribute("data-tooltip", label);
   button.setAttribute("aria-label", label);
   button.setAttribute("aria-pressed", String(selected));
 
