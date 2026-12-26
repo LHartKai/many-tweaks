@@ -2079,13 +2079,15 @@ img.many-tweaks-actor-sheet-image-adjustable {
   flex: 0 0 100%;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
-  align-items: stretch;
+  align-items: center;
   justify-content: stretch;
   gap: 0.25rem;
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  /* Vertical breathing room prevents the native icon glyphs being clipped. */
+  padding-block: 0.2rem 0.3rem;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
