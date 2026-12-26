@@ -2073,10 +2073,11 @@ img.many-tweaks-actor-sheet-image-adjustable {
   cursor: context-menu;
 }
 
-/* Actor type filters: fill the directory row without shrinking icon glyphs. */
+/* Actor type filters: a dedicated full-width row between search and the list. */
 .many-tweaks-actor-type-filter-bar {
+  position: relative;
   display: flex !important;
-  flex: 0 0 100%;
+  flex: 0 0 auto;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center;
@@ -2086,8 +2087,9 @@ img.many-tweaks-actor-sheet-image-adjustable {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  /* Vertical breathing room prevents the native icon glyphs being clipped. */
-  padding-block: 0.2rem 0.3rem;
+  min-height: 2.8rem;
+  margin: 0;
+  padding: 0.35rem 0.15rem 0.45rem;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -2101,6 +2103,9 @@ img.many-tweaks-actor-sheet-image-adjustable {
   justify-content: center !important;
   box-sizing: border-box;
   min-width: 2.25rem;
+  min-height: 2.1rem;
+  height: 2.1rem;
+  line-height: 1;
   white-space: nowrap;
 }
 
