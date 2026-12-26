@@ -467,8 +467,8 @@ describe("Actor Type Filtering and Search — Monk-style integration", () => {
     assert.ok(npcButton.className.includes("fa-dragon"));
     assert.equal(characterButton.getAttribute("aria-label"), "Character");
     assert.equal(npcButton.getAttribute("aria-label"), "NPC");
-    assert.equal(characterButton.getAttribute("data-tooltip"), null);
-    assert.equal(npcButton.getAttribute("data-tooltip"), null);
+    assert.equal(characterButton.getAttribute("data-tooltip"), "Character");
+    assert.equal(npcButton.getAttribute("data-tooltip"), "NPC");
     assert.equal(characterButton.getAttribute("title"), null);
     assert.equal(npcButton.getAttribute("title"), null);
     assert.equal(characterButton.children.length, 0);
