@@ -74,6 +74,20 @@ function createFakeElement(tagName, ownerDocument, classNames = []) {
         this.children.push(child);
       }
     },
+    after(element) {
+      if (!this.parentElement) return;
+      const siblings = this.parentElement.children;
+      const index = siblings.indexOf(this);
+      if (index < 0) return;
+      element.parentElement = this.parentElement;
+      siblings.splice(index + 1, 0, element);
+    },
+    insertBefore(element, reference) {
+      const index = reference ? this.children.indexOf(reference) : -1;
+      element.parentElement = this;
+      if (index < 0) this.children.push(element);
+      else this.children.splice(index, 0, element);
+    },
     remove() {
       if (!this.parentElement) return;
       this.parentElement.children = this.parentElement.children.filter((child) => child !== this);
@@ -453,6 +467,10 @@ describe("Actor Type Filtering and Search — Monk-style integration", () => {
     assert.ok(toolbar);
     assert.ok(toolbar.className.includes("action-buttons"));
     assert.ok(toolbar.className.includes("flexrow"));
+    assert.equal(toolbar.parentElement, root);
+    assert.equal(root.children.indexOf(toolbar), root.children.indexOf(header) + 1);
+    assert.equal(root.children[2], list);
+    assert.equal(header.children.includes(toolbar), false);
     assert.equal(root.querySelectorAll('input[name="search"]').length, 1);
     const typeButtons = toolbar.querySelectorAll("." + ACTOR_TYPE_FILTER_BUTTON_CLASS);
     assert.equal(typeButtons.length, 2);
