@@ -539,6 +539,26 @@ function dispatchNativeActorSearch(application, root) {
   return false;
 }
 
+function insertFilterToolbar(root, toolbar) {
+  const header = root?.querySelector?.(".directory-header");
+  if (!header || !toolbar) return false;
+
+  // Keep the filter controls in their own full-width row between the native
+  // directory header/search controls and the document list. Appending inside
+  // the header can make them share its layout row and overlap the first Actor.
+  if (typeof header.after === "function") {
+    header.after(toolbar);
+    return true;
+  }
+
+  if (header.parentElement?.insertBefore) {
+    header.parentElement.insertBefore(toolbar, header.nextSibling);
+    return true;
+  }
+
+  return false;
+}
+
 function removeToolbar(root) {
   root?.querySelectorAll?.("." + FILTER_BAR_CLASS).forEach((toolbar) => toolbar.remove());
 }
@@ -625,7 +645,10 @@ export const actorTypeFilteringAndSearch = Object.freeze({
         return;
       }
 
-      root.querySelector(".directory-header").append(toolbar);
+      if (!insertFilterToolbar(root, toolbar)) {
+        logger?.warn?.("Actor Type Filtering and Search could not place the filter row after the native directory header.");
+        return;
+      }
       if (state.selectedTypes.size) {
         dispatchNativeActorSearch(application, root);
       }
@@ -637,7 +660,7 @@ export const actorTypeFilteringAndSearch = Object.freeze({
         removeToolbar(state.root);
         const toolbar = createFilterToolbar(application, state.root, state.selectedTypes);
         if (toolbar) {
-          state.root.querySelector(".directory-header")?.append(toolbar);
+          insertFilterToolbar(state.root, toolbar);
           if (state.selectedTypes.size) dispatchNativeActorSearch(application, state.root);
         }
       }
