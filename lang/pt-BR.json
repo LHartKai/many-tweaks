@@ -35,6 +35,15 @@
           "Hint": "Preferências pessoais de zoom e posição focal para imagens de Atores exibidas em fichas abertas."
         }
       },
+      "EasyPrototypeToken": {
+        "Name": "Easy Prototype Token",
+        "Hint": "Move a ação nativa de Prototype Token para fora do menu de três pontos da ficha do Ator e a coloca diretamente no cabeçalho, ao lado do menu."
+      },
+      "ActorTypeFilteringAndSearch": {
+        "Name": "Filtragem e Pesquisa por Tipo de Ator",
+        "Hint": "Adiciona uma faixa compacta de filtros por ícone no estilo nativo do Foundry para os tipos de Ator definidos pelo sistema de jogo ativo. Cada tipo usa seu ícone configurado e uma tooltip localizada; a pesquisa nativa do Foundry continua funcionando junto com os filtros.",
+        "TypeFilterLabel": "Filtrar Atores por tipo"
+      },
       "BetterThumbnailsDisplay": {
         "Name": "Enquadramento de Retratos de Atores",
         "Hint": "Ajuste o zoom e o enquadramento do retrato de cada Ator na Sidebar e em outras áreas de interface que reutilizam actor.img. A ficha e as imagens de tokens permanecem intactas.",
@@ -45,11 +54,12 @@
         "HorizontalPosition": "Posição horizontal",
         "VerticalPosition": "Posição vertical",
         "SavePortrait": "Salvar enquadramento",
+        "ResetPortrait": "Restaurar posicionamento original",
         "ActorNotFound": "Não foi possível identificar o Ator selecionado.",
         "SaveFailed": "Não foi possível salvar o ajuste do retrato.",
         "Settings": {
           "PortraitAdjustments": "Ajustes de retrato na Sidebar",
-          "PortraitAdjustmentsHint": "Preferências pessoais aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Não afetam a ficha nem imagens de tokens."
+          "PortraitAdjustmentsHint": "Preferências pessoais e separadas por mundo, aplicadas às miniaturas da Sidebar e a retratos de interface que usem exatamente actor.img. Cada usuário do Foundry possui seus próprios ajustes em cada mundo. Não afetam a ficha nem imagens de tokens."
         }
       },
       "ConfigurationOrganizer": {
@@ -59,9 +69,9 @@
     },
     "ConfigurationOrganizer": {
       "SettingName": "Layout do Organizador de Configurações",
-      "SettingHint": "Armazena a organização pessoal das categorias de módulos.",
+      "SettingHint": "Armazena as pastas de categorias de módulos separadamente para cada usuário em cada mundo.",
       "Title": "Organizador de Configurações",
-      "Description": "Crie pastas compartilhadas para organizar os módulos nas Configurações e em Configuração de Controles do Foundry.",
+      "Description": "Crie pastas para organizar os módulos nas Configurações e em Configuração de Controles do Foundry. Esse layout é pessoal e separado em cada mundo.",
       "OpenManager": "Organizar pastas de módulos",
       "FolderNamePlaceholder": "Nome da pasta",
       "SearchModules": "Buscar módulos...",

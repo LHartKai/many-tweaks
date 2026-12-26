@@ -92,6 +92,8 @@ describe("Actor Sidebar Portrait Adjustment — settings", () => {
     assert.match(html, /name="zoom"[^>]*value="1.5"/);
     assert.match(html, /name="x"[^>]*value="25"/);
     assert.match(html, /name="y"[^>]*value="70"/);
+    assert.match(html, /many-tweaks-portrait-reset/);
+    assert.match(html, /Restore original framing/);
     assert.doesNotMatch(html, /filter\s*:/i);
   });
 });
@@ -430,10 +432,16 @@ describe("Actor Sidebar Portrait Adjustment — v14 context menu and dialog", ()
     };
     const outputs = new Map();
     const listeners = new Map();
+    const resetListeners = new Map();
+    const resetButton = {
+      addEventListener(name, callback) { resetListeners.set(name, callback); },
+      click() { resetListeners.get("click")?.({ preventDefault() {} }); }
+    };
     const preview = { style: {} };
     const root = {
       querySelector(selector) {
         if (selector === ".many-tweaks-portrait-preview img") return preview;
+        if (selector === ".many-tweaks-portrait-reset") return resetButton;
         const inputName = ["zoom", "x", "y"].find((name) => selector === `[name="${name}"]`);
         if (inputName) return inputs[inputName];
         const outputName = ["zoom", "x", "y"].find((name) => selector === `[data-value-for="${name}"]`);
@@ -454,18 +462,25 @@ describe("Actor Sidebar Portrait Adjustment — v14 context menu and dialog", ()
           options.render({}, { element: root });
           inputs.zoom.value = "2.1";
           listeners.get("input")();
+          resetButton.click();
           return null;
         }
       }
     });
     assert.equal(result, null);
-    assert.equal(preview.style.transform, "scale(2.1)");
-    assert.equal(preview.style.objectPosition, "30% 70%");
-    assert.equal(preview.style.transformOrigin, "30% 70%");
-    assert.equal(preview.style.clipPath, "inset(36.67% 36.67% 15.71% 15.71%)");
+    assert.deepEqual(inputs, {
+      zoom: { value: "1" },
+      x: { value: "50" },
+      y: { value: "50" }
+    });
+    assert.equal(preview.style.transform, "scale(1)");
+    assert.equal(preview.style.objectPosition, "50% 50%");
+    assert.equal(preview.style.transformOrigin, "50% 50%");
+    assert.equal(preview.style.clipPath, "inset(0% 0% 0% 0%)");
     assert.deepEqual(previewValues, [
       { zoom: 1.4, x: 30, y: 70 },
       { zoom: 2.1, x: 30, y: 70 },
+      { zoom: 1, x: 50, y: 50 },
       null
     ]);
   });
