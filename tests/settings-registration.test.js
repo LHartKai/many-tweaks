@@ -60,7 +60,7 @@ describe("Many Tweaks native module settings", () => {
       assert.equal(registration.definition.config, true, `${feature.id} must appear in native settings`);
       assert.equal(registration.definition.type, Boolean, `${feature.id} must remain Boolean`);
       assert.equal(registration.definition.default, false, `${feature.id} must default to false`);
-      assert.equal(registration.definition.scope, "client");
+      assert.equal(registration.definition.scope, feature.scope);
       assert.equal(typeof registration.definition.onChange, "function");
     }
   });
@@ -79,6 +79,9 @@ describe("Many Tweaks native module settings", () => {
     assert.equal(child.definition.type, Boolean);
     assert.equal(child.definition.default, false);
     assert.equal(child.definition.scope, "client");
+
+    const parent = moduleSettings[parentIndex];
+    assert.equal(parent.definition.scope, "world", "Private Messages activation must be shared by all clients");
   });
 
   it("keeps feature-specific data settings hidden from the native activation list", () => {

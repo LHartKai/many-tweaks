@@ -157,7 +157,8 @@ function registerChildSettingAvailabilityHook() {
 export const privateMessages = Object.freeze({
   id: "private-messages",
   category: "tweaks",
-  scope: "client",
+  // Message visibility is a world-wide behavior: every connected client must filter the same messages.
+  scope: "world",
   defaultEnabled: false,
   requiresReload: false,
   settingsAfterToggle: true,

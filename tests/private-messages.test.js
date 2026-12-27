@@ -17,6 +17,11 @@ beforeEach(() => {
 });
 
 describe("Private Messages visibility", () => {
+  it("activates as a world-wide feature so every user applies visibility filtering", async () => {
+    const { privateMessages } = await import("../scripts/features/tweaks/private-messages.js");
+    assert.equal(privateMessages.scope, "world");
+  });
+
   it("uses the expected child setting key", () => {
     assert.equal(HIDE_SELF_ONLY_SETTING_KEY, "hide-self-only-from-others");
   });
