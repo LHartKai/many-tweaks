@@ -360,8 +360,10 @@ describe("Private Messages child setting in Foundry configuration", () => {
       assert.equal(childRow["aria-disabled"], "false");
 
       globalThis.game.user.isGM = false;
+      childControl.disabled = false;
       settingsRenderHook(new SettingsConfig(), root);
       assert.equal(childRow.hidden, true, "the GM-only child preference is hidden from players");
+      assert.equal(childControl.disabled, true, "the hidden GM-only preference must not be submitted by player settings forms");
     } finally {
       for (const [key, value] of Object.entries(previousGlobals)) {
         if (value === undefined) delete globalThis[key];
