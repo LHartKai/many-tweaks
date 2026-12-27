@@ -341,46 +341,10 @@ describe("Private Messages child setting in Foundry configuration", () => {
       parentChangeHandler();
       assert.equal(childControl.disabled, false, "the child becomes available when the parent is enabled");
       assert.equal(childRow["aria-disabled"], "false");
-    } finally {
-      for (const [key, value] of Object.entries(previousGlobals)) {
-        if (value === undefined) delete globalThis[key];
-        else globalThis[key] = value;
-      }
-    }
-  });
 
-  it("hides the GM-only child preference from non-GM users", () => {
-    const previousGlobals = {
-      game: globalThis.game,
-      Hooks: globalThis.Hooks,
-      foundry: globalThis.foundry
-    };
-    let settingsRenderHook = null;
-    const parentRow = { parentElement: {}, classList: { add() {}, toggle() {} } };
-    const childRow = { parentElement: parentRow.parentElement, classList: { add() {}, toggle() {} } };
-    const parentControl = {
-      type: "checkbox",
-      name: "many-tweaks.feature-private-messages",
-      checked: true,
-      closest() { return parentRow; },
-      addEventListener() {}
-    };
-    const childControl = {
-      type: "checkbox",
-      name: "many-tweaks.private-messages-hide-other-self-only",
-      closest() { return childRow; }
-    };
-    class SettingsConfig {}
-    const root = { querySelectorAll() { return [parentControl, childControl]; } };
-
-    globalThis.game = { user: { isGM: false }, settings: { register() {} } };
-    globalThis.foundry = { applications: { settings: { SettingsConfig } } };
-    globalThis.Hooks = { on(name, callback) { settingsRenderHook = callback; } };
-
-    try {
-      privateMessages.registerSettings();
+      globalThis.game.user.isGM = false;
       settingsRenderHook(new SettingsConfig(), root);
-      assert.equal(childRow.hidden, true);
+      assert.equal(childRow.hidden, true, "the GM-only child preference is hidden from players");
     } finally {
       for (const [key, value] of Object.entries(previousGlobals)) {
         if (value === undefined) delete globalThis[key];
