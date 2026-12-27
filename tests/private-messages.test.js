@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   getPrivateMessageAccess,
+  privateMessages,
   PRIVATE_MESSAGE_ACCESS as ACCESS
 } from "../scripts/features/tweaks/private-messages.js";
 
@@ -132,3 +133,140 @@ describe("Private Messages access rules", () => {
 });
 
 console.log("Private Messages tests passed.");
+
+
+describe("Private Messages ChatLog integration", () => {
+  it("suppresses hidden posts, updates, and notifications while preserving native render placeholders", async () => {
+    const previousGlobals = {
+      game: globalThis.game,
+      foundry: globalThis.foundry,
+      Hooks: globalThis.Hooks,
+      document: globalThis.document,
+      ui: globalThis.ui
+    };
+
+    let renderHook = null;
+    let removedHook = null;
+    class ChatLog {
+      static instances() {
+        return [];
+      }
+
+      static async renderMessage(message) {
+        return { renderedMessageId: message.id };
+      }
+
+      async postOne() {
+        this.postCalls = (this.postCalls ?? 0) + 1;
+      }
+
+      async updateMessage() {
+        this.updateCalls = (this.updateCalls ?? 0) + 1;
+      }
+
+      notify() {
+        this.notifyCalls = (this.notifyCalls ?? 0) + 1;
+      }
+    }
+
+    const originalPostOne = ChatLog.prototype.postOne;
+    const originalUpdateMessage = ChatLog.prototype.updateMessage;
+    const originalNotify = ChatLog.prototype.notify;
+    const originalRenderMessage = ChatLog.renderMessage;
+
+    globalThis.game = {
+      user: playerB,
+      settings: {
+        get() {
+          return false;
+        }
+      }
+    };
+    globalThis.foundry = {
+      applications: {
+        sidebar: { tabs: { ChatLog } }
+      }
+    };
+    globalThis.Hooks = {
+      on(name, callback) {
+        assert.equal(name, "renderChatMessageHTML");
+        renderHook = callback;
+        return 42;
+      },
+      off(name, id) {
+        removedHook = { name, id };
+      }
+    };
+    globalThis.document = {
+      createElement() {
+        return {
+          className: "",
+          hidden: false,
+          dataset: {},
+          style: {},
+          attributes: {},
+          classList: { add() {} },
+          setAttribute(name, value) {
+            this.attributes[name] = value;
+          }
+        };
+      }
+    };
+    delete globalThis.ui;
+
+    let cleanup;
+    try {
+      cleanup = privateMessages.enable({ logger: { warn() {} } });
+      const chat = new ChatLog();
+      const hiddenMessage = message({
+        user: playerA.id,
+        whisper: [gmA.id]
+      });
+      hiddenMessage.id = "hidden-message";
+      const visibleMessage = message({
+        user: playerA.id,
+        whisper: [playerB.id]
+      });
+      visibleMessage.id = "visible-message";
+
+      await chat.postOne(hiddenMessage);
+      await chat.postOne(visibleMessage);
+      await chat.updateMessage(hiddenMessage);
+      chat.notify(hiddenMessage);
+
+      assert.equal(chat.postCalls, 1, "only an involved recipient's message is posted");
+      assert.equal(chat.updateCalls ?? 0, 0, "hidden message updates are not rendered");
+      assert.equal(chat.notifyCalls ?? 0, 0, "hidden messages do not trigger chat notifications");
+
+      const placeholder = await ChatLog.renderMessage(hiddenMessage);
+      assert.equal(placeholder.hidden, true);
+      assert.equal(placeholder.dataset.messageId, hiddenMessage.id);
+
+      const html = {
+        hidden: false,
+        style: {},
+        attributes: {},
+        classList: { add() {} },
+        setAttribute(name, value) {
+          this.attributes[name] = value;
+        }
+      };
+      renderHook(hiddenMessage, html);
+      assert.equal(html.hidden, true);
+      assert.equal(html.style.display, "none");
+      assert.equal(html.attributes["aria-hidden"], "true");
+    } finally {
+      cleanup?.();
+      assert.deepEqual(removedHook, { name: "renderChatMessageHTML", id: 42 });
+      assert.equal(ChatLog.prototype.postOne, originalPostOne);
+      assert.equal(ChatLog.prototype.updateMessage, originalUpdateMessage);
+      assert.equal(ChatLog.prototype.notify, originalNotify);
+      assert.equal(ChatLog.renderMessage, originalRenderMessage);
+
+      for (const [key, value] of Object.entries(previousGlobals)) {
+        if (value === undefined) delete globalThis[key];
+        else globalThis[key] = value;
+      }
+    }
+  });
+});
