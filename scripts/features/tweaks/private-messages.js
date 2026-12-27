@@ -1,4 +1,8 @@
+import { MODULE_ID, getFeatureSettingKey } from "../../core/constants.js";
+
 const HIDE_OTHER_SELF_ONLY_SETTING = "private-messages-hide-other-self-only";
+const PRIVATE_MESSAGES_FEATURE_SETTING = getFeatureSettingKey("private-messages");
+let settingsRenderHookRegistered = false;
 
 const ACCESS = Object.freeze({
   CONTENT: "content",
@@ -168,6 +172,84 @@ function installMethodWrapper(target, methodName, createWrapper) {
   };
 }
 
+
+function findSettingControl(root, key) {
+  const fullKey = `${MODULE_ID}.${key}`;
+  const controls = [...(root?.querySelectorAll?.("input, select, textarea") ?? [])];
+  const matchesKey = (control) => {
+    const candidates = [
+      control?.name,
+      control?.getAttribute?.("name"),
+      control?.id,
+      control?.dataset?.settingId,
+      control?.dataset?.settingKey
+    ].filter((value) => typeof value === "string" && value.length);
+    return candidates.some((value) =>
+      value === key
+      || value === fullKey
+      || value.includes(fullKey)
+      || value.endsWith(`.${key}`)
+    );
+  };
+  return controls.find((control) => control.type === "checkbox" && matchesKey(control))
+    ?? controls.find(matchesKey)
+    ?? null;
+}
+
+function getSettingFormGroup(control) {
+  return control?.closest?.(".form-group, .form-field, [data-setting-id], [data-setting-key]") ?? null;
+}
+
+function isSettingsConfigApplication(application) {
+  const SettingsConfig = globalThis.foundry?.applications?.settings?.SettingsConfig;
+  return (typeof SettingsConfig === "function" && application instanceof SettingsConfig)
+    || application?.constructor?.name === "SettingsConfig"
+    || (application?.id ?? application?.options?.id) === "settings-config";
+}
+
+function synchronizePrivateMessagesChildSetting(parentControl, childControl, childRow) {
+  const isGM = globalThis.game?.user?.isGM === true;
+  const disabled = !isGM || parentControl?.checked !== true;
+  childControl.disabled = disabled;
+  childRow.classList?.toggle?.("is-disabled", disabled);
+  childRow.setAttribute?.("aria-disabled", String(disabled));
+}
+
+function organizePrivateMessagesSettings(application, element) {
+  if (!isSettingsConfigApplication(application)) return;
+
+  const parentControl = findSettingControl(element, PRIVATE_MESSAGES_FEATURE_SETTING);
+  const childControl = findSettingControl(element, HIDE_OTHER_SELF_ONLY_SETTING);
+  if (!childControl) return;
+
+  const childRow = getSettingFormGroup(childControl);
+  if (!childRow) return;
+
+  childRow.classList?.add?.("many-tweaks-private-messages-child-setting");
+  if (globalThis.game?.user?.isGM !== true) {
+    childRow.hidden = true;
+    return;
+  }
+  childRow.hidden = false;
+
+  const parentRow = getSettingFormGroup(parentControl);
+  if (parentRow && parentRow !== childRow && parentRow.parentElement === childRow.parentElement) {
+    // Keep the child directly after its parent in the module's settings list.
+    parentRow.after(childRow);
+  }
+
+  synchronizePrivateMessagesChildSetting(parentControl, childControl, childRow);
+  parentControl?.addEventListener?.("change", () => {
+    synchronizePrivateMessagesChildSetting(parentControl, childControl, childRow);
+  });
+}
+
+function registerPrivateMessagesSettingsLayoutHook() {
+  if (settingsRenderHookRegistered || typeof globalThis.Hooks?.on !== "function") return;
+  globalThis.Hooks.on("renderApplicationV2", organizePrivateMessagesSettings);
+  settingsRenderHookRegistered = true;
+}
+
 function registerPrivateMessagesSettings() {
   globalThis.game.settings.register("many-tweaks", HIDE_OTHER_SELF_ONLY_SETTING, {
     name: "MANY_TWEAKS.Features.PrivateMessages.HideOtherSelfOnly.Name",
@@ -178,6 +260,7 @@ function registerPrivateMessagesSettings() {
     default: false,
     onChange: () => rerenderChatLogs()
   });
+  registerPrivateMessagesSettingsLayoutHook();
 }
 
 export const privateMessages = Object.freeze({
