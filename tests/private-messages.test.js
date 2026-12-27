@@ -187,7 +187,8 @@ describe("Private Messages ChatLog integration", () => {
     };
 
     let renderHook = null;
-    let removedHook = null;
+    let createMessageHook = null;
+    const removedHooks = [];
     class ChatLog {
       static instances() {
         return [];
@@ -230,12 +231,18 @@ describe("Private Messages ChatLog integration", () => {
     };
     globalThis.Hooks = {
       on(name, callback) {
-        assert.equal(name, "renderChatMessageHTML");
-        renderHook = callback;
-        return 42;
+        if (name === "renderChatMessageHTML") {
+          renderHook = callback;
+          return 42;
+        }
+        if (name === "createChatMessage") {
+          createMessageHook = callback;
+          return 43;
+        }
+        assert.fail(`Unexpected hook registration: ${name}`);
       },
       off(name, id) {
-        removedHook = { name, id };
+        removedHooks.push({ name, id });
       }
     };
     globalThis.document = {
@@ -258,6 +265,7 @@ describe("Private Messages ChatLog integration", () => {
     let cleanup;
     try {
       cleanup = privateMessages.enable({ logger: { warn() {} } });
+      assert.equal(typeof createMessageHook, "function");
       const chat = new ChatLog();
       const hiddenMessage = message({
         user: playerA.id,
@@ -331,9 +339,33 @@ describe("Private Messages ChatLog integration", () => {
       };
       renderHook(senderMessage, senderHtml);
       assert.equal(senderHtml.hidden, false, "the render hook must not hide the sender's message");
+
+      // The createChatMessage hook's userId must also identify the sender
+      // when a system-created message has no usable user/author field.
+      const systemCreatedMessage = {
+        id: "system-created-private-message",
+        user: null,
+        isAuthor: false,
+        whisper: [gmA.id],
+        blind: false
+      };
+      createMessageHook(systemCreatedMessage, {}, playerA.id);
+      assert.equal(
+        getPrivateMessageAccess(systemCreatedMessage, playerA),
+        ACCESS.CONTENT,
+        "the creator userId captured from Foundry must preserve the sender's message"
+      );
+      assert.equal(
+        getPrivateMessageAccess(systemCreatedMessage, playerB),
+        ACCESS.HIDDEN,
+        "creator metadata must not leak the private message to unrelated players"
+      );
     } finally {
       cleanup?.();
-      assert.deepEqual(removedHook, { name: "renderChatMessageHTML", id: 42 });
+      assert.deepEqual(removedHooks, [
+        { name: "createChatMessage", id: 43 },
+        { name: "renderChatMessageHTML", id: 42 }
+      ]);
       assert.equal(ChatLog.prototype.postOne, originalPostOne);
       assert.equal(ChatLog.prototype.updateMessage, originalUpdateMessage);
       assert.equal(ChatLog.prototype.notify, originalNotify);
