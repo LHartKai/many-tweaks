@@ -92,14 +92,27 @@ describe("Private Messages access rules", () => {
   });
 
   it("trusts Foundry's native isAuthor accessor when sender metadata is not exposed", () => {
+    const previousGame = globalThis.game;
+    globalThis.game = { user: playerA };
+
     const chatMessage = {
-      isAuthor: true,
+      get isAuthor() {
+        return globalThis.game?.user?.id === playerA.id;
+      },
       whisper: [gmA.id],
       blind: false
     };
-    assert.equal(getPrivateMessageAccess(chatMessage, playerA), ACCESS.CONTENT);
-    assert.equal(getPrivateMessageAccess(chatMessage, gmA), ACCESS.CONTENT);
-    assert.equal(getPrivateMessageAccess(chatMessage, playerB), ACCESS.HIDDEN);
+
+    try {
+      assert.equal(getPrivateMessageAccess(chatMessage, playerA), ACCESS.CONTENT);
+      assert.equal(getPrivateMessageAccess(chatMessage, gmA), ACCESS.CONTENT);
+
+      globalThis.game.user = playerB;
+      assert.equal(getPrivateMessageAccess(chatMessage, playerB), ACCESS.HIDDEN);
+    } finally {
+      if (previousGame === undefined) delete globalThis.game;
+      else globalThis.game = previousGame;
+    }
   });
 
   it("keeps GM-authored Self Only content visible to its author, not to other users", () => {
