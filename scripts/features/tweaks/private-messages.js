@@ -1,0 +1,282 @@
+const HIDE_OTHER_SELF_ONLY_SETTING = "private-messages-hide-other-self-only";
+
+const ACCESS = Object.freeze({
+  CONTENT: "content",
+  VESTIGE: "vestige",
+  HIDDEN: "hidden"
+});
+
+function documentId(value) {
+  if (typeof value === "string" && value.length) return value;
+  if (typeof value?.id === "string" && value.id.length) return value.id;
+  if (typeof value?._id === "string" && value._id.length) return value._id;
+  return null;
+}
+
+function messageAuthorId(message) {
+  return documentId(message?.user)
+    ?? documentId(message?._source?.user)
+    ?? documentId(message?.author);
+}
+
+function messageWhisperIds(message) {
+  const whisper = Array.isArray(message?.whisper)
+    ? message.whisper
+    : Array.isArray(message?._source?.whisper)
+      ? message._source.whisper
+      : [];
+  return [...new Set(whisper.map(documentId).filter(Boolean))];
+}
+
+/**
+ * Determine what the current user should see for a ChatMessage.
+ * "vestige" preserves Foundry's own hidden-content rendering.
+ */
+export function getPrivateMessageAccess(message, user, {
+  hideOtherSelfOnly = false
+} = {}) {
+  if (!message || !user) return ACCESS.HIDDEN;
+
+  const userId = documentId(user);
+  const authorId = messageAuthorId(message);
+  const isAuthor = message.isAuthor === true
+    || Boolean(userId && authorId && userId === authorId);
+  const isGM = user.isGM === true;
+  const blind = message.blind === true || message?._source?.blind === true;
+  const whisperIds = messageWhisperIds(message);
+
+  // Blind rolls are visible to GMs. Their author keeps Foundry's native
+  // hidden-content placeholder, while uninvolved players see no card.
+  if (blind) {
+    if (isGM) return ACCESS.CONTENT;
+    return isAuthor ? ACCESS.VESTIGE : ACCESS.HIDDEN;
+  }
+
+  // Foundry's Self Only mode writes only the author's ID into whisper.
+  const selfOnly = whisperIds.length === 1 && (
+    Boolean(authorId && whisperIds[0] === authorId)
+    || Boolean(isAuthor && userId && whisperIds[0] === userId)
+  );
+
+  if (selfOnly) {
+    if (isAuthor) return ACCESS.CONTENT;
+    if (!isGM || hideOtherSelfOnly) return ACCESS.HIDDEN;
+    return ACCESS.VESTIGE;
+  }
+
+  // Public messages remain public. For every other whisper, only the author
+  // and explicit recipients are involved; GMs do not gain implicit access.
+  if (whisperIds.length === 0) return ACCESS.CONTENT;
+  if (isAuthor || Boolean(userId && whisperIds.includes(userId))) return ACCESS.CONTENT;
+  return ACCESS.HIDDEN;
+}
+
+function shouldHideOtherSelfOnlyMessages() {
+  if (globalThis.game?.user?.isGM !== true) return false;
+  try {
+    return globalThis.game.settings.get("many-tweaks", HIDE_OTHER_SELF_ONLY_SETTING) === true;
+  } catch {
+    return false;
+  }
+}
+
+function accessForCurrentUser(message) {
+  return getPrivateMessageAccess(message, globalThis.game?.user, {
+    hideOtherSelfOnly: shouldHideOtherSelfOnlyMessages()
+  });
+}
+
+function createSuppressedMessageElement(message) {
+  const element = globalThis.document?.createElement?.("div");
+  if (!element) return null;
+  element.className = "message many-tweaks-private-message-suppressed";
+  element.hidden = true;
+  element.setAttribute("aria-hidden", "true");
+  if (message?.id) element.dataset.messageId = message.id;
+  return element;
+}
+
+function getChatLogClass() {
+  const apiClass = globalThis.foundry?.applications?.sidebar?.tabs?.ChatLog;
+  if (typeof apiClass === "function") return apiClass;
+  const instanceClass = globalThis.ui?.chat?.constructor;
+  return typeof instanceClass === "function" ? instanceClass : null;
+}
+
+function getChatLogInstances(ChatLog) {
+  const instances = new Set();
+  for (const application of ChatLog?.instances?.() ?? []) instances.add(application);
+  if (globalThis.ui?.chat) instances.add(globalThis.ui.chat);
+  if (globalThis.ui?.chat?.popout) instances.add(globalThis.ui.chat.popout);
+  return [...instances].filter(Boolean);
+}
+
+function applicationRoot(application) {
+  const element = application?.element;
+  if (element?.querySelectorAll) return element;
+  if (element?.[0]?.querySelectorAll) return element[0];
+  if (typeof element?.get === "function" && element.get(0)?.querySelectorAll) {
+    return element.get(0);
+  }
+  return null;
+}
+
+function removeRenderedMessage(message, ChatLog) {
+  const messageId = message?.id;
+  if (!messageId) return;
+
+  for (const application of getChatLogInstances(ChatLog)) {
+    const root = applicationRoot(application);
+    if (!root) continue;
+    for (const element of root.querySelectorAll("[data-message-id]")) {
+      if (element.dataset?.messageId === messageId) element.remove();
+    }
+  }
+}
+
+function rerenderChatLogs(logger = null, ChatLog = getChatLogClass()) {
+  for (const application of getChatLogInstances(ChatLog)) {
+    if (application.rendered !== true || typeof application.render !== "function") continue;
+    try {
+      const result = application.render({ force: true });
+      if (result && typeof result.catch === "function") {
+        result.catch(error => logger?.warn?.(
+          "Private Messages could not refresh a ChatLog window.",
+          error
+        ));
+      }
+    } catch (error) {
+      logger?.warn?.("Private Messages could not refresh a ChatLog window.", error);
+    }
+  }
+}
+
+function installMethodWrapper(target, methodName, createWrapper) {
+  const original = target?.[methodName];
+  if (typeof original !== "function") return null;
+
+  const hadOwnMethod = Object.hasOwn(target, methodName);
+  const wrapper = createWrapper(original);
+  target[methodName] = wrapper;
+
+  return () => {
+    if (target[methodName] !== wrapper) return;
+    if (hadOwnMethod) target[methodName] = original;
+    else delete target[methodName];
+  };
+}
+
+function registerPrivateMessagesSettings() {
+  globalThis.game.settings.register("many-tweaks", HIDE_OTHER_SELF_ONLY_SETTING, {
+    name: "MANY_TWEAKS.Features.PrivateMessages.HideOtherSelfOnly.Name",
+    hint: "MANY_TWEAKS.Features.PrivateMessages.HideOtherSelfOnly.Hint",
+    scope: "user",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => rerenderChatLogs()
+  });
+}
+
+export const privateMessages = Object.freeze({
+  id: "private-messages",
+  category: "tweaks",
+  scope: "world",
+  defaultEnabled: false,
+  requiresReload: false,
+  name: "MANY_TWEAKS.Features.PrivateMessages.Name",
+  hint: "MANY_TWEAKS.Features.PrivateMessages.Hint",
+
+  registerSettings() {
+    registerPrivateMessagesSettings();
+  },
+
+  enable({ logger } = {}) {
+    const ChatLog = getChatLogClass();
+    const cleanups = [];
+
+    const onRenderChatMessage = (message, html) => {
+      if (!html || accessForCurrentUser(message) !== ACCESS.HIDDEN) return;
+      html.hidden = true;
+      html.setAttribute?.("aria-hidden", "true");
+      if (html.style) html.style.display = "none";
+      html.classList?.add("many-tweaks-private-message-hidden");
+    };
+    const hookId = globalThis.Hooks?.on?.("renderChatMessageHTML", onRenderChatMessage);
+    if (hookId !== undefined && hookId !== null) {
+      cleanups.push(() => globalThis.Hooks?.off?.("renderChatMessageHTML", hookId));
+    }
+
+    const prototype = ChatLog?.prototype;
+    const restorePostOne = installMethodWrapper(
+      prototype,
+      "postOne",
+      original => function (message, options) {
+        if (accessForCurrentUser(message) === ACCESS.HIDDEN) {
+          removeRenderedMessage(message, ChatLog);
+          return Promise.resolve();
+        }
+        return original.call(this, message, options);
+      }
+    );
+    if (restorePostOne) cleanups.push(restorePostOne);
+
+    const restoreUpdateMessage = installMethodWrapper(
+      prototype,
+      "updateMessage",
+      original => function (message, options) {
+        if (accessForCurrentUser(message) === ACCESS.HIDDEN) {
+          removeRenderedMessage(message, ChatLog);
+          return Promise.resolve();
+        }
+        return original.call(this, message, options);
+      }
+    );
+    if (restoreUpdateMessage) cleanups.push(restoreUpdateMessage);
+
+    const restoreNotify = installMethodWrapper(
+      prototype,
+      "notify",
+      original => function (message, options) {
+        if (accessForCurrentUser(message) === ACCESS.HIDDEN) return;
+        return original.call(this, message, options);
+      }
+    );
+    if (restoreNotify) cleanups.push(restoreNotify);
+
+    const restoreRenderMessage = installMethodWrapper(
+      ChatLog,
+      "renderMessage",
+      original => async function (message, options) {
+        if (accessForCurrentUser(message) === ACCESS.HIDDEN) {
+          return createSuppressedMessageElement(message)
+            ?? original.call(this, message, options);
+        }
+        return original.call(this, message, options);
+      }
+    );
+    if (restoreRenderMessage) cleanups.push(restoreRenderMessage);
+
+    if (!ChatLog) {
+      logger?.warn?.("Private Messages could not find Foundry's ChatLog class; only the render hook was installed.");
+    } else if (!restorePostOne || !restoreUpdateMessage || !restoreRenderMessage) {
+      logger?.warn?.("Private Messages installed only the available ChatLog safeguards. Check Foundry API compatibility.");
+    }
+
+    rerenderChatLogs(logger, ChatLog);
+
+    return () => {
+      for (const cleanup of cleanups.reverse()) {
+        try {
+          cleanup();
+        } catch (error) {
+          logger?.warn?.("Private Messages could not fully restore a ChatLog hook or wrapper.", error);
+        }
+      }
+      rerenderChatLogs(logger, ChatLog);
+    };
+  }
+});
+
+export const PRIVATE_MESSAGES_HIDE_OTHER_SELF_ONLY_SETTING = HIDE_OTHER_SELF_ONLY_SETTING;
+export const PRIVATE_MESSAGE_ACCESS = ACCESS;
