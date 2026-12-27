@@ -130,6 +130,23 @@ describe("Private Messages access rules", () => {
     assert.equal(getPrivateMessageAccess(chatMessage, playerA), ACCESS.CONTENT);
     assert.equal(getPrivateMessageAccess(chatMessage, playerB), ACCESS.HIDDEN);
   });
+
+  it("fails closed when whisper recipient data is not an array", () => {
+    const chatMessage = { user: playerA.id, whisper: "gm-a" };
+    assert.equal(getPrivateMessageAccess(chatMessage, playerA), ACCESS.CONTENT);
+    assert.equal(getPrivateMessageAccess(chatMessage, gmA), ACCESS.HIDDEN);
+    assert.equal(getPrivateMessageAccess(chatMessage, playerB), ACCESS.HIDDEN);
+  });
+
+  it("does not classify a partially invalid author-only recipient list as Self Only", () => {
+    const chatMessage = message({
+      user: playerA.id,
+      whisper: [playerA.id, null]
+    });
+    assert.equal(getPrivateMessageAccess(chatMessage, playerA), ACCESS.CONTENT);
+    assert.equal(getPrivateMessageAccess(chatMessage, gmA), ACCESS.HIDDEN);
+    assert.equal(getPrivateMessageAccess(chatMessage, playerB), ACCESS.HIDDEN);
+  });
 });
 
 console.log("Private Messages tests passed.");
