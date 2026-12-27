@@ -4,6 +4,7 @@ import { easyPrototypeToken } from "./tweaks/easy-prototype-token.js";
 import { actorTypeFilteringAndSearch } from "./tweaks/actor-type-filtering-and-search.js";
 import { configurationOrganizer } from "./tweaks/configuration-organizer.js";
 import { betterThumbnailsDisplay } from "./core-css/better-thumbnails-display.js";
+import { privateMessages } from "./tweaks/private-messages.js";
 
 export function registerFeatures(manager) {
   manager.register(batchSelect);
@@ -12,4 +13,5 @@ export function registerFeatures(manager) {
   manager.register(actorTypeFilteringAndSearch);
   manager.register(betterThumbnailsDisplay);
   manager.register(configurationOrganizer);
+  manager.register(privateMessages);
 }

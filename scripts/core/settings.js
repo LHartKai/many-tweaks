@@ -3,10 +3,12 @@ import { featureManager } from "./feature-manager.js";
 
 export function registerSettings() {
   for (const feature of featureManager.getFeatures()) {
-    try {
-      feature.registerSettings?.();
-    } catch (error) {
-      console.error(`[Many Tweaks] Could not register additional settings for "${feature.id}".`, error);
+    if (feature.settingsAfterToggle !== true) {
+      try {
+        feature.registerSettings?.();
+      } catch (error) {
+        console.error(`[Many Tweaks] Could not register additional settings for "${feature.id}".`, error);
+      }
     }
 
     try {
@@ -23,6 +25,13 @@ export function registerSettings() {
     } catch (error) {
       console.error(`[Many Tweaks] Could not register the toggle for "${feature.id}".`, error);
     }
-  }
 
+    if (feature.settingsAfterToggle === true) {
+      try {
+        feature.registerSettings?.();
+      } catch (error) {
+        console.error(`[Many Tweaks] Could not register additional settings for "${feature.id}".`, error);
+      }
+    }
+  }
 }
