@@ -103,8 +103,11 @@ export function getPrivateMessageAccess(message, user, {
   // Blind rolls are visible to GMs. Their author keeps Foundry's native
   // hidden-content placeholder, while uninvolved players see no card.
   if (blind) {
+    // The sender never sees the result of their own blind message, even when
+    // the sender is a GM. Other GMs receive the full content.
+    if (isAuthor) return ACCESS.VESTIGE;
     if (isGM) return ACCESS.CONTENT;
-    return isAuthor ? ACCESS.VESTIGE : ACCESS.HIDDEN;
+    return ACCESS.HIDDEN;
   }
 
   // The author always sees their own non-blind message, regardless of
@@ -147,6 +150,42 @@ function accessForCurrentUser(message) {
   return getPrivateMessageAccess(message, globalThis.game?.user, {
     hideOtherSelfOnly: shouldHideOtherSelfOnlyMessages()
   });
+}
+
+function applyMessageVestige(message, html) {
+  // ChatMessage.renderHTML may contain system-specific roll cards. Do not
+  // trust the native template to hide their payload for Blind/Self Only:
+  // preserve only the message header and discard every content/card node.
+  const header = html.querySelector?.(":scope > .message-header")
+    ?? html.querySelector?.(".message-header")
+    ?? null;
+  const safeHeader = header?.cloneNode?.(true) ?? null;
+
+  safeHeader?.querySelectorAll?.("button, a, [data-action], .message-control")
+    .forEach(element => element.remove());
+
+  if (typeof html.replaceChildren === "function") html.replaceChildren();
+  else {
+    for (const child of [...(html.children ?? [])]) child.remove?.();
+    html.textContent = "";
+  }
+
+  if (safeHeader) html.appendChild?.(safeHeader);
+  else {
+    // Fallback for custom system cards that do not use Foundry's header.
+    const placeholder = globalThis.document?.createElement?.("div");
+    if (placeholder) {
+      placeholder.className = "message-content many-tweaks-private-message-vestige-label";
+      placeholder.textContent = message?.alias
+        ? `${message.alias} — conteúdo ocultado`
+        : "Conteúdo ocultado";
+      html.appendChild?.(placeholder);
+    }
+  }
+
+  html.classList?.add("many-tweaks-private-message-vestige");
+  html.setAttribute?.("aria-label", "Conteúdo ocultado");
+  html.setAttribute?.("data-private-message-vestige", "true");
 }
 
 function createSuppressedMessageElement(message) {
@@ -338,11 +377,16 @@ export const privateMessages = Object.freeze({
     const cleanups = [];
 
     const onRenderChatMessage = (message, html) => {
-      if (!html || accessForCurrentUser(message) !== ACCESS.HIDDEN) return;
-      html.hidden = true;
-      html.setAttribute?.("aria-hidden", "true");
-      if (html.style) html.style.display = "none";
-      html.classList?.add("many-tweaks-private-message-hidden");
+      if (!html) return;
+      const access = accessForCurrentUser(message);
+      if (access === ACCESS.HIDDEN) {
+        html.hidden = true;
+        html.setAttribute?.("aria-hidden", "true");
+        if (html.style) html.style.display = "none";
+        html.classList?.add("many-tweaks-private-message-hidden");
+        return;
+      }
+      if (access === ACCESS.VESTIGE) applyMessageVestige(message, html);
     };
     const hookId = globalThis.Hooks?.on?.("renderChatMessageHTML", onRenderChatMessage);
     if (hookId !== undefined && hookId !== null) {
