@@ -242,6 +242,8 @@ function organizePrivateMessagesSettings(application, element) {
   if (!childRow) return;
 
   childRow.classList?.add?.("many-tweaks-private-messages-child-setting");
+  synchronizePrivateMessagesChildSetting(parentControl, childControl, childRow);
+
   if (globalThis.game?.user?.isGM !== true) {
     childRow.hidden = true;
     return;
@@ -253,8 +255,6 @@ function organizePrivateMessagesSettings(application, element) {
     // Keep the child directly after its parent in the module's settings list.
     parentRow.after(childRow);
   }
-
-  synchronizePrivateMessagesChildSetting(parentControl, childControl, childRow);
   parentControl?.addEventListener?.("change", () => {
     synchronizePrivateMessagesChildSetting(parentControl, childControl, childRow);
   });
