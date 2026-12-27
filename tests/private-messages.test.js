@@ -60,6 +60,17 @@ describe("Private Messages access rules", () => {
     assert.equal(getPrivateMessageAccess(chatMessage, playerB), ACCESS.HIDDEN);
   });
 
+  it("keeps a GM sender at vestige-only for their own Blind message", () => {
+    const chatMessage = message({
+      user: gmA.id,
+      whisper: [gmA.id, gmB.id],
+      blind: true
+    });
+    assert.equal(getPrivateMessageAccess(chatMessage, gmA), ACCESS.VESTIGE);
+    assert.equal(getPrivateMessageAccess(chatMessage, gmB), ACCESS.CONTENT);
+    assert.equal(getPrivateMessageAccess(chatMessage, playerA), ACCESS.HIDDEN);
+  });
+
   it("shows Self Only content to its author and only a vestige to GMs", () => {
     const chatMessage = message({
       user: playerA.id,
@@ -175,6 +186,53 @@ describe("Private Messages access rules", () => {
 
 console.log("Private Messages tests passed.");
 
+
+function createChatMessageHtmlFixture(content = "SECRET ROLL RESULT") {
+  const makeNode = (className, text = "") => ({
+    className,
+    textContent: text,
+    removed: false,
+    children: [],
+    classList: {
+      add() {},
+      remove() {}
+    },
+    remove() { this.removed = true; },
+    cloneNode() {
+      return makeNode(className, text);
+    },
+    querySelectorAll() { return []; }
+  });
+  const header = makeNode("message-header", "Player A · 12:30");
+  const body = makeNode("message-content", content);
+  const root = {
+    children: [header, body],
+    textContent: "",
+    hidden: false,
+    style: {},
+    attributes: {},
+    classList: {
+      added: [],
+      add(name) { this.added.push(name); }
+    },
+    querySelector(selector) {
+      return selector.includes("message-header") ? header : null;
+    },
+    replaceChildren(...children) {
+      this.children = children;
+      this.textContent = children.map(child => child.textContent).join("");
+    },
+    appendChild(child) {
+      this.children.push(child);
+      this.textContent += child.textContent;
+      return child;
+    },
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    }
+  };
+  return { root, header, body };
+}
 
 describe("Private Messages ChatLog integration", () => {
   it("suppresses hidden posts, updates, and notifications while preserving native render placeholders", async () => {
@@ -340,8 +398,44 @@ describe("Private Messages ChatLog integration", () => {
       renderHook(senderMessage, senderHtml);
       assert.equal(senderHtml.hidden, false, "the render hook must not hide the sender's message");
 
+      // Blind: sender gets only the message header, never the rendered result.
+      globalThis.game.user = playerA;
+      const blindMessage = message({
+        user: playerA.id,
+        whisper: [gmA.id],
+        blind: true
+      });
+      blindMessage.id = "blind-result";
+      const blindHtml = createChatMessageHtmlFixture("ROLL TOTAL: 27");
+      renderHook(blindMessage, blindHtml.root);
+      assert.equal(blindHtml.root.classList.added.includes("many-tweaks-private-message-vestige"), true);
+      assert.equal(blindHtml.root.children.length, 1, "only the vestige header remains");
+      assert.equal(blindHtml.root.children[0].className, "message-header");
+      assert.equal(blindHtml.root.textContent.includes("ROLL TOTAL: 27"), false, "the blind result is removed");
+
+      // The same blind message remains fully visible to an uninvolved GM.
+      globalThis.game.user = gmB;
+      const gmBlindHtml = createChatMessageHtmlFixture("ROLL TOTAL: 27");
+      renderHook(blindMessage, gmBlindHtml.root);
+      assert.equal(gmBlindHtml.root.children.length, 2, "the GM keeps the full roll card");
+      assert.equal(gmBlindHtml.root.textContent.includes("ROLL TOTAL: 27"), true);
+
+      // Self Only: other GMs also receive a vestige without message content.
+      const selfOnlyMessage = message({
+        user: playerA.id,
+        whisper: [playerA.id],
+        blind: false
+      });
+      selfOnlyMessage.id = "self-only-result";
+      const selfOnlyHtml = createChatMessageHtmlFixture("PRIVATE SELF RESULT");
+      renderHook(selfOnlyMessage, selfOnlyHtml.root);
+      assert.equal(selfOnlyHtml.root.children.length, 1);
+      assert.equal(selfOnlyHtml.root.children[0].className, "message-header");
+      assert.equal(selfOnlyHtml.root.textContent.includes("PRIVATE SELF RESULT"), false);
+
       // The createChatMessage hook's userId must also identify the sender
       // when a system-created message has no usable user/author field.
+      globalThis.game.user = playerA;
       const systemCreatedMessage = {
         id: "system-created-private-message",
         user: null,
