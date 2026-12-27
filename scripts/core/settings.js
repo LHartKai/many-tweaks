@@ -4,12 +4,6 @@ import { featureManager } from "./feature-manager.js";
 export function registerSettings() {
   for (const feature of featureManager.getFeatures()) {
     try {
-      feature.registerSettings?.();
-    } catch (error) {
-      console.error(`[Many Tweaks] Could not register additional settings for "${feature.id}".`, error);
-    }
-
-    try {
       game.settings.register(MODULE_ID, feature.settingKey, {
         name: feature.name,
         hint: feature.hint,
@@ -23,6 +17,13 @@ export function registerSettings() {
     } catch (error) {
       console.error(`[Many Tweaks] Could not register the toggle for "${feature.id}".`, error);
     }
-  }
 
+    // Register feature-specific options after the feature toggle so dependent
+    // controls can be visually grouped beneath their parent feature.
+    try {
+      feature.registerSettings?.();
+    } catch (error) {
+      console.error(`[Many Tweaks] Could not register additional settings for "${feature.id}".`, error);
+    }
+  }
 }

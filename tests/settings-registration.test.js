@@ -49,7 +49,7 @@ describe("Many Tweaks native module settings", () => {
     const features = featureManager.getFeatures();
     assert.deepEqual(
       features.map((feature) => feature.id).sort(),
-      ["actor-sheet-image-adjustment", "actor-type-filtering-and-search", "batch-select", "better-thumbnails-display", "configuration-organizer", "easy-prototype-token"]
+      ["actor-sheet-image-adjustment", "actor-type-filtering-and-search", "batch-select", "better-thumbnails-display", "configuration-organizer", "easy-prototype-token", "private-messages"]
     );
 
     for (const feature of features) {
@@ -65,11 +65,29 @@ describe("Many Tweaks native module settings", () => {
     }
   });
 
+
+  it("registers the Self Only visibility option directly after its parent feature toggle", () => {
+    const moduleSettings = registeredSettings.filter(({ moduleId }) => moduleId === "many-tweaks");
+    const parentIndex = moduleSettings.findIndex(({ key }) => key === "feature-private-messages");
+    const childIndex = moduleSettings.findIndex(({ key }) => key === "hide-self-only-from-others");
+
+    assert.ok(parentIndex >= 0, "missing Private Messages parent setting");
+    assert.equal(childIndex, parentIndex + 1, "the child setting must be registered directly beneath its parent");
+
+    const child = moduleSettings[childIndex];
+    assert.equal(child.definition.config, true);
+    assert.equal(child.definition.type, Boolean);
+    assert.equal(child.definition.default, false);
+    assert.equal(child.definition.scope, "client");
+  });
+
   it("keeps feature-specific data settings hidden from the native activation list", () => {
     const featureSettingKeys = new Set(
       featureManager.getFeatures().map((feature) => feature.settingKey)
     );
-    const auxiliarySettings = registeredSettings.filter(({ key }) => !featureSettingKeys.has(key));
+    const auxiliarySettings = registeredSettings.filter(({ key }) =>
+      !featureSettingKeys.has(key) && key !== "hide-self-only-from-others"
+    );
 
     assert.deepEqual(
       auxiliarySettings.map(({ key }) => key).sort(),
