@@ -160,6 +160,7 @@ export const privateMessages = Object.freeze({
   scope: "client",
   defaultEnabled: false,
   requiresReload: false,
+  settingsAfterToggle: true,
   name: "MANY_TWEAKS.Features.PrivateMessages.Name",
   hint: "MANY_TWEAKS.Features.PrivateMessages.Hint",
 
