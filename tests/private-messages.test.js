@@ -91,6 +91,17 @@ describe("Private Messages access rules", () => {
     );
   });
 
+  it("trusts Foundry's native isAuthor accessor when sender metadata is not exposed", () => {
+    const chatMessage = {
+      isAuthor: true,
+      whisper: [gmA.id],
+      blind: false
+    };
+    assert.equal(getPrivateMessageAccess(chatMessage, playerA), ACCESS.CONTENT);
+    assert.equal(getPrivateMessageAccess(chatMessage, gmA), ACCESS.CONTENT);
+    assert.equal(getPrivateMessageAccess(chatMessage, playerB), ACCESS.HIDDEN);
+  });
+
   it("keeps GM-authored Self Only content visible to its author, not to other users", () => {
     const chatMessage = message({
       user: gmA.id,
@@ -272,6 +283,41 @@ describe("Private Messages ChatLog integration", () => {
       assert.equal(html.hidden, true);
       assert.equal(html.style.display, "none");
       assert.equal(html.attributes["aria-hidden"], "true");
+
+      // The sender must still see normal content for Private to Gamemasters.
+      globalThis.game.user = playerA;
+      const senderChat = new ChatLog();
+      const senderMessage = message({
+        user: playerA.id,
+        whisper: [gmA.id],
+        blind: false
+      });
+      senderMessage.id = "sender-private-message";
+
+      await senderChat.postOne(senderMessage);
+      await senderChat.updateMessage(senderMessage);
+      senderChat.notify(senderMessage);
+
+      assert.equal(senderChat.postCalls, 1, "the sender's private message is posted normally");
+      assert.equal(senderChat.updateCalls, 1, "the sender's private message updates are retained");
+      assert.equal(senderChat.notifyCalls, 1, "the sender receives normal chat notifications");
+      assert.deepEqual(
+        await ChatLog.renderMessage(senderMessage),
+        { renderedMessageId: senderMessage.id },
+        "the sender receives the original rendered message instead of a hidden placeholder"
+      );
+
+      const senderHtml = {
+        hidden: false,
+        style: {},
+        attributes: {},
+        classList: { add() {} },
+        setAttribute(name, value) {
+          this.attributes[name] = value;
+        }
+      };
+      renderHook(senderMessage, senderHtml);
+      assert.equal(senderHtml.hidden, false, "the render hook must not hide the sender's message");
     } finally {
       cleanup?.();
       assert.deepEqual(removedHook, { name: "renderChatMessageHTML", id: 42 });
