@@ -35,6 +35,15 @@
           "Hint": "Personal zoom and focal-position settings for Actor images displayed in open Actor sheets."
         }
       },
+      "EasyPrototypeToken": {
+        "Name": "Easy Prototype Token",
+        "Hint": "Moves the native Prototype Token action out of the Actor sheet's three-dot menu and places it directly in the header beside the menu."
+      },
+      "ActorTypeFilteringAndSearch": {
+        "Name": "Actor Type Filtering and Search",
+        "Hint": "Adds a compact row of native-style icon filters for the Actor types defined by the active game system. Each type uses its configured icon and localized tooltip; the native Foundry search field continues to work alongside the filters.",
+        "TypeFilterLabel": "Filter Actors by type"
+      },
       "BetterThumbnailsDisplay": {
         "Name": "Actor Portrait Framing",
         "Hint": "Adjust each Actor portrait's zoom and framing in the Sidebar and other interface areas that reuse actor.img. Actor sheets and token images remain untouched.",
@@ -45,11 +54,12 @@
         "HorizontalPosition": "Horizontal position",
         "VerticalPosition": "Vertical position",
         "SavePortrait": "Save framing",
+        "ResetPortrait": "Restore original framing",
         "ActorNotFound": "Could not identify the selected Actor.",
         "SaveFailed": "The Actor portrait adjustment could not be saved.",
         "Settings": {
           "PortraitAdjustments": "Actor Sidebar portrait adjustments",
-          "PortraitAdjustmentsHint": "Personal settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Actor sheets and token images are excluded."
+          "PortraitAdjustmentsHint": "Personal, per-world settings applied to Sidebar thumbnails and interface portraits that use actor.img itself. Each Foundry user has separate adjustments in each world. Actor sheets and token images are excluded."
         }
       },
       "ConfigurationOrganizer": {
@@ -59,9 +69,9 @@
     },
     "ConfigurationOrganizer": {
       "SettingName": "Configuration Organizer layout",
-      "SettingHint": "Stores the personal organization of module categories.",
+      "SettingHint": "Stores module category folders separately for each user in each world.",
       "Title": "Configuration Organizer",
-      "Description": "Create shared folders to organize modules in Foundry's Game Settings and Controls Configuration.",
+      "Description": "Create folders to organize modules in Foundry's Game Settings and Controls Configuration. This layout is personal to you and separate in each world.",
       "OpenManager": "Organize module folders",
       "FolderNamePlaceholder": "Folder name",
       "SearchModules": "Search modules...",

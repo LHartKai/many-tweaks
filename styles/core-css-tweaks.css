@@ -37,3 +37,24 @@
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
+
+.many-tweaks-portrait-reset {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--color-border-light-primary);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.many-tweaks-portrait-reset:hover {
+  border-color: var(--color-border-highlight);
+  background: var(--button-hover-background);
+  color: var(--color-text-primary);
+}
