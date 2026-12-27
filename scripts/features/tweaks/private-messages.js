@@ -19,13 +19,14 @@ function messageAuthorId(message) {
     ?? documentId(message?.author);
 }
 
+function messageWhisperRecipients(message) {
+  if (Array.isArray(message?.whisper)) return message.whisper;
+  if (Array.isArray(message?._source?.whisper)) return message._source.whisper;
+  return [];
+}
+
 function messageWhisperIds(message) {
-  const whisper = Array.isArray(message?.whisper)
-    ? message.whisper
-    : Array.isArray(message?._source?.whisper)
-      ? message._source.whisper
-      : [];
-  return [...new Set(whisper.map(documentId).filter(Boolean))];
+  return [...new Set(messageWhisperRecipients(message).map(documentId).filter(Boolean))];
 }
 
 /**
@@ -43,6 +44,7 @@ export function getPrivateMessageAccess(message, user, {
     || Boolean(userId && authorId && userId === authorId);
   const isGM = user.isGM === true;
   const blind = message.blind === true || message?._source?.blind === true;
+  const whisperRecipients = messageWhisperRecipients(message);
   const whisperIds = messageWhisperIds(message);
 
   // Blind rolls are visible to GMs. Their author keeps Foundry's native
@@ -66,7 +68,7 @@ export function getPrivateMessageAccess(message, user, {
 
   // Public messages remain public. For every other whisper, only the author
   // and explicit recipients are involved; GMs do not gain implicit access.
-  if (whisperIds.length === 0) return ACCESS.CONTENT;
+  if (whisperRecipients.length === 0) return ACCESS.CONTENT;
   if (isAuthor || Boolean(userId && whisperIds.includes(userId))) return ACCESS.CONTENT;
   return ACCESS.HIDDEN;
 }
