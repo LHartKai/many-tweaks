@@ -207,7 +207,7 @@ function createChatMessageHtmlFixture(content = "SECRET ROLL RESULT") {
   const body = makeNode("message-content", content);
   const root = {
     children: [header, body],
-    textContent: "",
+    textContent: [header, body].map(child => child.textContent).join(""),
     hidden: false,
     style: {},
     attributes: {},
