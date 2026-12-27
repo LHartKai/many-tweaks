@@ -49,7 +49,7 @@ describe("Many Tweaks native module settings", () => {
     const features = featureManager.getFeatures();
     assert.deepEqual(
       features.map((feature) => feature.id).sort(),
-      ["actor-sheet-image-adjustment", "actor-type-filtering-and-search", "batch-select", "better-thumbnails-display", "configuration-organizer", "easy-prototype-token"]
+      ["actor-sheet-image-adjustment", "actor-type-filtering-and-search", "batch-select", "better-thumbnails-display", "configuration-organizer", "easy-prototype-token", "private-messages"]
     );
 
     for (const feature of features) {
@@ -60,7 +60,7 @@ describe("Many Tweaks native module settings", () => {
       assert.equal(registration.definition.config, true, `${feature.id} must appear in native settings`);
       assert.equal(registration.definition.type, Boolean, `${feature.id} must remain Boolean`);
       assert.equal(registration.definition.default, false, `${feature.id} must default to false`);
-      assert.equal(registration.definition.scope, "client");
+      assert.equal(registration.definition.scope, feature.scope);
       assert.equal(typeof registration.definition.onChange, "function");
     }
   });
@@ -73,12 +73,23 @@ describe("Many Tweaks native module settings", () => {
 
     assert.deepEqual(
       auxiliarySettings.map(({ key }) => key).sort(),
-      ["actor-sheet-image-adjustments", "actor-sidebar-portrait-adjustments", "configuration-organizer-layout"]
+      ["actor-sheet-image-adjustments", "actor-sidebar-portrait-adjustments", "configuration-organizer-layout", "private-messages-hide-other-self-only"]
     );
-    for (const registration of auxiliarySettings) {
+    const hiddenAuxiliarySettings = auxiliarySettings.filter(({ key }) =>
+      key !== "private-messages-hide-other-self-only"
+    );
+    for (const registration of hiddenAuxiliarySettings) {
       assert.equal(registration.definition.config, false);
       assert.equal(registration.definition.type, Object);
     }
+
+    const hideSelfOnly = auxiliarySettings.find(({ key }) =>
+      key === "private-messages-hide-other-self-only"
+    );
+    assert.equal(hideSelfOnly.definition.config, true);
+    assert.equal(hideSelfOnly.definition.type, Boolean);
+    assert.equal(hideSelfOnly.definition.default, false);
+    assert.equal(hideSelfOnly.definition.scope, "user");
 
     const organizerLayout = auxiliarySettings.find(({ key }) =>
       key === "configuration-organizer-layout"
