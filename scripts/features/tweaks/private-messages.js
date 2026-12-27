@@ -17,6 +17,13 @@ function documentId(value) {
   return null;
 }
 
+function messageAuthorId(message) {
+  return documentId(message?.user)
+    ?? documentId(message?._source?.user)
+    ?? documentId(message?.author)
+    ?? documentId(message?._source?.author);
+}
+
 function isMessageAuthor(message, user) {
   // Foundry v14 exposes the authoritative ChatMessage.isAuthor accessor.
   // Use it first, then fall back to the persisted sender IDs for plain data
@@ -100,7 +107,7 @@ export function getPrivateMessageAccess(message, user, {
   // Other GMs receive a vestige; unrelated players receive no card.
   const selfOnly = !malformedRecipients && whisperRecipients.length === 1
     && whisperIds.length === 1
-    && whisperIds[0] === documentId(message?.user ?? message?._source?.user);
+    && Boolean(messageAuthorId(message) && whisperIds[0] === messageAuthorId(message));
 
   if (selfOnly) {
     if (!isGM || hideOtherSelfOnly) return ACCESS.HIDDEN;
