@@ -3,6 +3,8 @@ import { MODULE_ID, getFeatureSettingKey } from "../../core/constants.js";
 const HIDE_OTHER_SELF_ONLY_SETTING = "private-messages-hide-other-self-only";
 const PRIVATE_MESSAGES_FEATURE_SETTING = getFeatureSettingKey("private-messages");
 let settingsRenderHookRegistered = false;
+const messageCreatorIds = new Map();
+const MAX_TRACKED_MESSAGE_CREATORS = 500;
 
 const ACCESS = Object.freeze({
   CONTENT: "content",
@@ -42,6 +44,13 @@ function isMessageAuthor(message, user) {
     documentId(user?._source),
     documentId(user?.data)
   ].filter(Boolean));
+
+  // Foundry's createChatMessage hook supplies the authoritative creator ID
+  // on every connected client. Keep it as a fallback for system/macros that
+  // serialize message.user differently in the ChatLog rendering pipeline.
+  const messageId = documentId(message);
+  const creatorId = messageId ? messageCreatorIds.get(messageId) : null;
+  if (creatorId && userIds.has(creatorId)) return true;
 
   const authorCandidates = [
     message?.user,
@@ -338,6 +347,28 @@ export const privateMessages = Object.freeze({
     const hookId = globalThis.Hooks?.on?.("renderChatMessageHTML", onRenderChatMessage);
     if (hookId !== undefined && hookId !== null) {
       cleanups.push(() => globalThis.Hooks?.off?.("renderChatMessageHTML", hookId));
+    }
+
+    const createMessageHookId = globalThis.Hooks?.on?.(
+      "createChatMessage",
+      (message, _options, userId) => {
+        const messageId = documentId(message);
+        const creatorId = documentId(userId);
+        if (!messageId || !creatorId) return;
+
+        messageCreatorIds.delete(messageId);
+        messageCreatorIds.set(messageId, creatorId);
+        while (messageCreatorIds.size > MAX_TRACKED_MESSAGE_CREATORS) {
+          const oldestMessageId = messageCreatorIds.keys().next().value;
+          messageCreatorIds.delete(oldestMessageId);
+        }
+      }
+    );
+    if (createMessageHookId !== undefined && createMessageHookId !== null) {
+      cleanups.push(() => {
+        globalThis.Hooks?.off?.("createChatMessage", createMessageHookId);
+        messageCreatorIds.clear();
+      });
     }
 
     const prototype = ChatLog?.prototype;
