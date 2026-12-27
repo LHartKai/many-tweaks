@@ -89,7 +89,7 @@ Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to
 
 Hides private ChatLog entries from users who are not involved in the interaction. **Private to Gamemasters** messages and rolls are visible only to their author and the GM recipients. **Blind to Gamemasters** content remains visible to GMs, while its author sees Foundry's native hidden-content placeholder; other players see no chat card. **Self Only** content remains visible to its author, GMs see only Foundry's native placeholder, and other players see nothing. Ordinary whispers between selected users are limited to the sender and recipients; GMs do not gain implicit access to messages that do not include them.
 
-The feature is world-scoped so the GM can enable the behavior consistently for everyone. Each GM can separately enable **Hide other users' Self Only messages** as a personal, per-world preference. The feature filters the ChatLog display and notifications; it does not change ChatMessage data, the selected Foundry roll mode, or server-side permissions.
+The feature is world-scoped so the GM can enable the behavior consistently for everyone. Each GM can separately enable **Hide other users' Self Only messages** as a personal, per-world preference. In the native module settings, this option is indented directly beneath **Private Messages** and remains disabled until the parent feature is enabled. The feature filters the ChatLog display and notifications; it does not change ChatMessage data, the selected Foundry roll mode, or server-side permissions.
 
 ### Actor Sheet Image Framing
 
