@@ -80,16 +80,9 @@ Use `requiresReload: true` only when the feature cannot safely apply changes imm
 | Tweaks | Actor Sheet Image Framing | Off | Client |
 | Tweaks | Easy Prototype Token | Off | Client |
 | Tweaks | Actor Type Filtering and Search | Off | Client |
-| Tweaks | Private Messages | Off | World |
 ### Better Thumbnails Display
 
 Right-click an Actor in the Sidebar and choose **Adjust Sidebar portrait…** to set that Actor's zoom and horizontal/vertical focal position. The per-user, per-world preference is reused by interface portraits which display the exact same `actor.img`, including Actor portraits inside chat cards. The editor includes **Restore original framing**, which resets the live preview and all three controls before saving. It also applies to the thumbnail rendered for each Combatant in the Combat Tracker, including Foundry's default token-image fallback. This is strictly a presentation adjustment on the tracker thumbnail: it does not change the scene token, the Prototype Token, their image paths, or any Actor/Token data. The Actor sheet's main image and the Prototype Token configuration preview are excluded.
-
-### Private Messages
-
-Hides private ChatLog entries from users who are not involved in the interaction. **Private to Gamemasters** messages and rolls are visible only to their author and the GM recipients. **Blind to Gamemasters** content remains visible to GMs, while its author sees Foundry's native hidden-content placeholder; other players see no chat card. **Self Only** content remains visible to its author, GMs see only Foundry's native placeholder, and other players see nothing. Ordinary whispers between selected users are limited to the sender and recipients; GMs do not gain implicit access to messages that do not include them.
-
-The feature is world-scoped so the GM can enable the behavior consistently for everyone. Each GM can separately enable **Hide other users' Self Only messages** as a personal, per-world preference. In the native module settings, this option is indented directly beneath **Private Messages** and remains disabled until the parent feature is enabled. The feature filters the ChatLog display and notifications; it does not change ChatMessage data, the selected Foundry roll mode, or server-side permissions.
 
 ### Actor Sheet Image Framing
 
