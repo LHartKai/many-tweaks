@@ -270,3 +270,122 @@ describe("Private Messages ChatLog integration", () => {
     }
   });
 });
+
+
+describe("Private Messages child setting in Foundry configuration", () => {
+  it("places the GM preference beneath Private Messages and disables it until the parent is enabled", () => {
+    const previousGlobals = {
+      game: globalThis.game,
+      Hooks: globalThis.Hooks,
+      foundry: globalThis.foundry
+    };
+    let settingsRenderHook = null;
+    let parentChangeHandler = null;
+    const parentRow = {
+      parentElement: {},
+      classList: { add() {}, toggle() {} },
+      after(element) { element.movedAfter = this; }
+    };
+    const childRow = {
+      parentElement: parentRow.parentElement,
+      classList: {
+        added: [],
+        states: {},
+        add(name) { this.added.push(name); },
+        toggle(name, enabled) { this.states[name] = enabled; }
+      },
+      setAttribute(name, value) { this[name] = value; }
+    };
+    const parentControl = {
+      type: "checkbox",
+      name: "many-tweaks.feature-private-messages",
+      checked: false,
+      closest() { return parentRow; },
+      addEventListener(name, callback) {
+        assert.equal(name, "change");
+        parentChangeHandler = callback;
+      }
+    };
+    const childControl = {
+      type: "checkbox",
+      name: "many-tweaks.private-messages-hide-other-self-only",
+      disabled: false,
+      closest() { return childRow; }
+    };
+    class SettingsConfig {}
+    const root = {
+      querySelectorAll() { return [parentControl, childControl]; }
+    };
+
+    globalThis.game = { user: { isGM: true }, settings: { register() {} } };
+    globalThis.foundry = { applications: { settings: { SettingsConfig } } };
+    globalThis.Hooks = {
+      on(name, callback) {
+        assert.equal(name, "renderApplicationV2");
+        settingsRenderHook = callback;
+        return 7;
+      }
+    };
+
+    try {
+      privateMessages.registerSettings();
+      assert.equal(typeof settingsRenderHook, "function");
+      settingsRenderHook(new SettingsConfig(), root);
+
+      assert.equal(childRow.movedAfter, parentRow, "the child row must immediately follow the parent");
+      assert.ok(childRow.classList.added.includes("many-tweaks-private-messages-child-setting"));
+      assert.equal(childControl.disabled, true, "the child must be disabled when the parent is off");
+      assert.equal(childRow["aria-disabled"], "true");
+
+      parentControl.checked = true;
+      parentChangeHandler();
+      assert.equal(childControl.disabled, false, "the child becomes available when the parent is enabled");
+      assert.equal(childRow["aria-disabled"], "false");
+    } finally {
+      for (const [key, value] of Object.entries(previousGlobals)) {
+        if (value === undefined) delete globalThis[key];
+        else globalThis[key] = value;
+      }
+    }
+  });
+
+  it("hides the GM-only child preference from non-GM users", () => {
+    const previousGlobals = {
+      game: globalThis.game,
+      Hooks: globalThis.Hooks,
+      foundry: globalThis.foundry
+    };
+    let settingsRenderHook = null;
+    const parentRow = { parentElement: {}, classList: { add() {}, toggle() {} } };
+    const childRow = { parentElement: parentRow.parentElement, classList: { add() {}, toggle() {} } };
+    const parentControl = {
+      type: "checkbox",
+      name: "many-tweaks.feature-private-messages",
+      checked: true,
+      closest() { return parentRow; },
+      addEventListener() {}
+    };
+    const childControl = {
+      type: "checkbox",
+      name: "many-tweaks.private-messages-hide-other-self-only",
+      closest() { return childRow; }
+    };
+    class SettingsConfig {}
+    const root = { querySelectorAll() { return [parentControl, childControl]; } };
+
+    globalThis.game = { user: { isGM: false }, settings: { register() {} } };
+    globalThis.foundry = { applications: { settings: { SettingsConfig } } };
+    globalThis.Hooks = { on(name, callback) { settingsRenderHook = callback; } };
+
+    try {
+      privateMessages.registerSettings();
+      settingsRenderHook(new SettingsConfig(), root);
+      assert.equal(childRow.hidden, true);
+    } finally {
+      for (const [key, value] of Object.entries(previousGlobals)) {
+        if (value === undefined) delete globalThis[key];
+        else globalThis[key] = value;
+      }
+    }
+  });
+});
