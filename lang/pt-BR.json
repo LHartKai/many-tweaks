@@ -71,7 +71,7 @@
         "Hint": "Oculta do ChatLog mensagens privadas para usuários que não participam da interação. Private to Gamemasters e Blind to Gamemasters aparecem apenas para o autor e os GMs envolvidos; Self Only deixa apenas um vestígio para os GMs.",
         "HideOtherSelfOnly": {
           "Name": "Ocultar mensagens Self Only de outros usuários",
-          "Hint": "Preferência pessoal do GM. Quando ativada, remove do seu ChatLog os vestígios de mensagens Self Only enviadas por outras pessoas."
+          "Hint": "Preferência pessoal do GM. Só pode ser ativada quando Private Messages estiver ativo; quando ativada, remove do seu ChatLog os vestígios de mensagens Self Only enviadas por outras pessoas."
         }
       }
     },
