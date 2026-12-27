@@ -2121,14 +2121,3 @@ img.many-tweaks-actor-sheet-image-adjustable {
   border-radius: 4px;
   background: var(--color-text-secondary);
 }
-
-
-/* Private Messages: indent the GM-only preference under its parent feature toggle. */
-.many-tweaks-private-messages-child-setting {
-  margin-inline-start: 1.25rem;
-  padding-inline-start: 0.85rem;
-  border-inline-start: 2px solid var(--color-border-light-primary);
-}
-.many-tweaks-private-messages-child-setting.is-disabled {
-  opacity: 0.55;
-}
