@@ -70,15 +70,23 @@ describe("Many Tweaks native module settings", () => {
     const moduleSettings = registeredSettings.filter(({ moduleId }) => moduleId === "many-tweaks");
     const parentIndex = moduleSettings.findIndex(({ key }) => key === "feature-private-messages");
     const childIndex = moduleSettings.findIndex(({ key }) => key === "hide-self-only-from-others");
+    const ghostDiceIndex = moduleSettings.findIndex(({ key }) => key === "apply-private-message-rules-to-ghost-dice");
 
     assert.ok(parentIndex >= 0, "missing Private Messages parent setting");
-    assert.equal(childIndex, parentIndex + 1, "the child setting must be registered directly beneath its parent");
+    assert.equal(childIndex, parentIndex + 1, "the first child setting must be registered directly beneath its parent");
+    assert.equal(ghostDiceIndex, childIndex + 1, "the Ghost Dice child setting must follow the Self Only child setting");
 
     const child = moduleSettings[childIndex];
     assert.equal(child.definition.config, true);
     assert.equal(child.definition.type, Boolean);
     assert.equal(child.definition.default, false);
-    assert.equal(child.definition.scope, "client");
+    assert.equal(child.definition.scope, "client", "the explicitly personal Self Only visibility preference remains per GM");
+
+    const ghostDiceChild = moduleSettings[ghostDiceIndex];
+    assert.equal(ghostDiceChild.definition.config, true);
+    assert.equal(ghostDiceChild.definition.type, Boolean);
+    assert.equal(ghostDiceChild.definition.default, true);
+    assert.equal(ghostDiceChild.definition.scope, "world");
 
     const parent = moduleSettings[parentIndex];
     assert.equal(parent.definition.scope, "world", "Private Messages activation must be shared by all clients");
@@ -89,7 +97,7 @@ describe("Many Tweaks native module settings", () => {
       featureManager.getFeatures().map((feature) => feature.settingKey)
     );
     const auxiliarySettings = registeredSettings.filter(({ key }) =>
-      !featureSettingKeys.has(key) && key !== "hide-self-only-from-others"
+      !featureSettingKeys.has(key) && !["hide-self-only-from-others", "apply-private-message-rules-to-ghost-dice"].includes(key)
     );
 
     assert.deepEqual(

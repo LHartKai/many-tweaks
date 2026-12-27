@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import {
+  APPLY_GHOST_DICE_PRIVACY_SETTING_KEY,
   HIDE_SELF_ONLY_SETTING_KEY,
   handleDiceSoNiceRollStart,
   handlePrivateMessageRender,
@@ -22,8 +23,9 @@ describe("Private Messages visibility", () => {
     assert.equal(privateMessages.scope, "world");
   });
 
-  it("uses the expected child setting key", () => {
+  it("uses the expected child setting keys", () => {
     assert.equal(HIDE_SELF_ONLY_SETTING_KEY, "hide-self-only-from-others");
+    assert.equal(APPLY_GHOST_DICE_PRIVACY_SETTING_KEY, "apply-private-message-rules-to-ghost-dice");
   });
 
   it("keeps public messages visible to everyone", () => {
@@ -124,6 +126,22 @@ describe("Private Messages rendering and Dice So Nice", () => {
     globalThis.game.messages.set(message.id, message);
     const context = { blind: false };
     assert.equal(handleDiceSoNiceRollStart(message.id, context, gm, true), true);
+    assert.equal(context.blind, true);
+  });
+
+  it("can disable Private Messages filtering for Ghost Dice without changing message-card filtering", () => {
+    const message = { id: "message-4", author, whisper: [gm.id], blind: false };
+    globalThis.game.messages.set(message.id, message);
+    const context = { blind: false };
+    assert.equal(handleDiceSoNiceRollStart(message.id, context, otherPlayer, false, false), false);
+    assert.equal(context.blind, false);
+  });
+
+  it("keeps Ghost Dice privacy enabled by default", () => {
+    const message = { id: "message-5", author, whisper: [gm.id], blind: false };
+    globalThis.game.messages.set(message.id, message);
+    const context = { blind: false };
+    assert.equal(handleDiceSoNiceRollStart(message.id, context, otherPlayer), true);
     assert.equal(context.blind, true);
   });
 

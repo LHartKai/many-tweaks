@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../../core/constants.js";
 
 export const HIDE_SELF_ONLY_SETTING_KEY = "hide-self-only-from-others";
+export const APPLY_GHOST_DICE_PRIVACY_SETTING_KEY = "apply-private-message-rules-to-ghost-dice";
 const PRIVATE_MESSAGES_SETTING_KEY = "feature-private-messages";
 const PRIVATE_MESSAGE_HIDDEN_CLASS = "many-tweaks-private-message-hidden";
 
@@ -85,7 +86,8 @@ function getMessageById(messageId) {
     ?? null;
 }
 
-export function handleDiceSoNiceRollStart(messageId, context, user, hideSelfOnlyFromOthers = false) {
+export function handleDiceSoNiceRollStart(messageId, context, user, hideSelfOnlyFromOthers = false, applyGhostDicePrivacy = true) {
+  if (applyGhostDicePrivacy !== true) return false;
   const message = getMessageById(messageId);
   if (!message || !context || typeof context !== "object") return false;
   if (shouldShowPrivateMessage(message, user, hideSelfOnlyFromOthers)) return false;
@@ -105,6 +107,16 @@ function readHideSelfOnlySetting() {
   }
 }
 
+function readGhostDicePrivacySetting() {
+  try {
+    // Default to enabled when the setting is not yet available, preserving the
+    // feature behavior for worlds upgrading from an earlier Private Messages build.
+    return globalThis.game.settings.get(MODULE_ID, APPLY_GHOST_DICE_PRIVACY_SETTING_KEY) !== false;
+  } catch {
+    return true;
+  }
+}
+
 function resolveSettingsRoot(html) {
   if (html && typeof html.querySelector === "function") return html;
   if (html?.[0] && typeof html[0].querySelector === "function") return html[0];
@@ -117,36 +129,53 @@ function registerChildSettingAvailabilityHook() {
     if (!root) return;
 
     const parentName = [MODULE_ID, PRIVATE_MESSAGES_SETTING_KEY].join(".");
-    const childName = [MODULE_ID, HIDE_SELF_ONLY_SETTING_KEY].join(".");
     const parentInput = root.querySelector(`[name="${parentName}"]`);
-    const childInput = root.querySelector(`[name="${childName}"]`);
-    const parentRow = root.querySelector(`[data-setting-id="${parentName}"]`);
-    const childRow = root.querySelector(`[data-setting-id="${childName}"]`)
-      ?? childInput?.closest?.(".form-group");
+    const parentRow = root.querySelector(`[data-setting-id="${parentName}"]`)
+      ?? parentInput?.closest?.(".form-group");
 
-    if (!childInput) return;
+    const childSettings = [
+      HIDE_SELF_ONLY_SETTING_KEY,
+      APPLY_GHOST_DICE_PRIVACY_SETTING_KEY
+    ];
+    const childRows = childSettings.map((key) => {
+      const name = [MODULE_ID, key].join(".");
+      const input = root.querySelector(`[name="${name}"]`);
+      const row = root.querySelector(`[data-setting-id="${name}"]`)
+        ?? input?.closest?.(".form-group");
+      return { input, row };
+    }).filter(({ input, row }) => input && row);
 
-    // Keep the child directly beneath its parent in Foundry's settings list,
-    // even if another module sorts the surrounding controls.
-    if (parentRow && childRow && parentRow.parentElement === childRow.parentElement) {
-      parentRow.insertAdjacentElement?.("afterend", childRow);
-    }
-    childRow?.classList?.add?.("many-tweaks-private-messages-child-setting");
-    if (childRow?.style) {
-      childRow.style.marginInlineStart = "1.25rem";
-      childRow.style.paddingInlineStart = "0.75rem";
-      childRow.style.borderInlineStart = "2px solid var(--color-border-light-2)";
-    }
+    // Keep both child settings together, directly below Private Messages and
+    // in registration order, even if another module changes the settings list.
+    let insertionAnchor = parentRow;
+    for (const { row } of childRows) {
+      if (
+        insertionAnchor
+        && row.parentElement === insertionAnchor.parentElement
+        && insertionAnchor !== row
+      ) {
+        insertionAnchor.insertAdjacentElement?.("afterend", row);
+      }
+      insertionAnchor = row;
+      row.classList?.add?.("many-tweaks-private-messages-child-setting");
+      if (row.style) {
+        row.style.marginInlineStart = "1.25rem";
+        row.style.paddingInlineStart = "0.75rem";
+        row.style.borderInlineStart = "2px solid var(--color-border-light-2)";
+      }
 
-    if (globalThis.game?.user?.isGM !== true && childRow) {
-      childRow.hidden = true;
-      childRow.setAttribute?.("aria-hidden", "true");
+      if (globalThis.game?.user?.isGM !== true) {
+        row.hidden = true;
+        row.setAttribute?.("aria-hidden", "true");
+      }
     }
 
     const updateAvailability = () => {
-      childInput.disabled = parentInput?.checked !== true;
-      childInput.setAttribute?.("aria-disabled", String(childInput.disabled));
-      childRow?.classList?.toggle?.("is-disabled", childInput.disabled);
+      for (const { input, row } of childRows) {
+        input.disabled = parentInput?.checked !== true;
+        input.setAttribute?.("aria-disabled", String(input.disabled));
+        row.classList?.toggle?.("is-disabled", input.disabled);
+      }
     };
 
     parentInput?.addEventListener?.("change", updateAvailability);
@@ -169,13 +198,23 @@ export const privateMessages = Object.freeze({
     game.settings.register(MODULE_ID, HIDE_SELF_ONLY_SETTING_KEY, {
       name: "MANY_TWEAKS.Features.PrivateMessages.HideSelfOnlyFromOthers.Name",
       hint: "MANY_TWEAKS.Features.PrivateMessages.HideSelfOnlyFromOthers.Hint",
+      // "Para você" is an explicitly personal visibility preference for each GM.
       scope: "client",
       config: true,
       type: Boolean,
       default: false
     });
 
-    // This dependency must remain visible even while the parent feature is off.
+    game.settings.register(MODULE_ID, APPLY_GHOST_DICE_PRIVACY_SETTING_KEY, {
+      name: "MANY_TWEAKS.Features.PrivateMessages.ApplyGhostDicePrivacy.Name",
+      hint: "MANY_TWEAKS.Features.PrivateMessages.ApplyGhostDicePrivacy.Hint",
+      scope: "world",
+      config: true,
+      type: Boolean,
+      default: true
+    });
+
+    // Keep both child settings under their parent and disable them with it.
     registerChildSettingAvailabilityHook();
   },
 
@@ -194,7 +233,8 @@ export const privateMessages = Object.freeze({
         messageId,
         context,
         globalThis.game?.user,
-        readHideSelfOnlySetting()
+        readHideSelfOnlySetting(),
+        readGhostDicePrivacySetting()
       );
     };
 

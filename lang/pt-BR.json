@@ -72,6 +72,10 @@
         "HideSelfOnlyFromOthers": {
           "Name": "Ocultar mensagens Self Only de outros usuários",
           "Hint": "Para GMs: quando ativada, remove também os vestígios de mensagens Self Only enviadas por outros usuários. A alteração afeta apenas a sua visualização."
+        },
+        "ApplyGhostDicePrivacy": {
+          "Name": "Aplicar ocultação aos Ghost Dice",
+          "Hint": "Quando ativada, os dados fantasma do Dice So Nice! seguem as mesmas regras de visibilidade do Private Messages. Desative para deixar as animações de Ghost Dice seguirem apenas as configurações próprias do Dice So Nice!"
         }
       }
     },

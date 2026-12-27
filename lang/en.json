@@ -72,6 +72,10 @@
         "HideSelfOnlyFromOthers": {
           "Name": "Hide other users' Self Only messages",
           "Hint": "For GMs: when enabled, also removes vestiges from Self Only messages sent by other users. This only affects your own view."
+        },
+        "ApplyGhostDicePrivacy": {
+          "Name": "Apply privacy rules to Ghost Dice",
+          "Hint": "When enabled, Dice So Nice! ghost dice follow the same visibility rules as Private Messages. Disable this option to let Ghost Dice animations follow Dice So Nice!'s own settings only."
         }
       }
     },
