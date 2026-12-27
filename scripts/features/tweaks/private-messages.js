@@ -23,14 +23,20 @@ function messageAuthorId(message) {
     ?? documentId(message?.author);
 }
 
-function messageWhisperRecipients(message) {
-  if (Array.isArray(message?.whisper)) return message.whisper;
-  if (Array.isArray(message?._source?.whisper)) return message._source.whisper;
-  return [];
+function messageWhisperState(message) {
+  if (Array.isArray(message?.whisper)) {
+    return { recipients: message.whisper, malformed: false };
+  }
+  if (Array.isArray(message?._source?.whisper)) {
+    return { recipients: message._source.whisper, malformed: false };
+  }
+  // ChatMessage data should always contain an array. Missing or invalid
+  // recipient data must never turn an unknown private message into a public one.
+  return { recipients: [], malformed: true };
 }
 
-function messageWhisperIds(message) {
-  return [...new Set(messageWhisperRecipients(message).map(documentId).filter(Boolean))];
+function messageWhisperIds(recipients) {
+  return [...new Set(recipients.map(documentId).filter(Boolean))];
 }
 
 /**
@@ -48,8 +54,11 @@ export function getPrivateMessageAccess(message, user, {
     || Boolean(userId && authorId && userId === authorId);
   const isGM = user.isGM === true;
   const blind = message.blind === true || message?._source?.blind === true;
-  const whisperRecipients = messageWhisperRecipients(message);
-  const whisperIds = messageWhisperIds(message);
+  const whisperState = messageWhisperState(message);
+  const whisperRecipients = whisperState.recipients;
+  const whisperIds = messageWhisperIds(whisperRecipients);
+  const malformedRecipients = whisperState.malformed
+    || whisperIds.length !== whisperRecipients.length;
 
   // Blind rolls are visible to GMs. Their author keeps Foundry's native
   // hidden-content placeholder, while uninvolved players see no card.
@@ -58,17 +67,24 @@ export function getPrivateMessageAccess(message, user, {
     return isAuthor ? ACCESS.VESTIGE : ACCESS.HIDDEN;
   }
 
-  // Foundry's Self Only mode writes only the author's ID into whisper.
-  const selfOnly = whisperIds.length === 1 && (
-    Boolean(authorId && whisperIds[0] === authorId)
-    || Boolean(isAuthor && userId && whisperIds[0] === userId)
-  );
+  // Foundry's Self Only mode has exactly one valid recipient: its author.
+  // Do not classify malformed or partially-resolved lists as Self Only.
+  const selfOnly = !malformedRecipients && whisperRecipients.length === 1
+    && whisperIds.length === 1
+    && (
+      Boolean(authorId && whisperIds[0] === authorId)
+      || Boolean(isAuthor && userId && whisperIds[0] === userId)
+    );
 
   if (selfOnly) {
     if (isAuthor) return ACCESS.CONTENT;
     if (!isGM || hideOtherSelfOnly) return ACCESS.HIDDEN;
     return ACCESS.VESTIGE;
   }
+
+  // Missing or invalid recipient data fails closed for everyone except the
+  // author. A malformed non-empty list must never be interpreted as public.
+  if (whisperState.malformed) return isAuthor ? ACCESS.CONTENT : ACCESS.HIDDEN;
 
   // Public messages remain public. For every other whisper, only the author
   // and explicit recipients are involved; GMs do not gain implicit access.
