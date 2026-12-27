@@ -68,7 +68,7 @@
       },
       "PrivateMessages": {
         "Name": "Private Messages",
-        "Hint": "Remove do chat os vestígios de mensagens privadas para usuários que não participam da interação. Private to Gamemasters, Blind to Gamemasters e Self Only respeitam os destinatários definidos pelo Foundry.",
+        "Hint": "Remove do chat os vestígios de mensagens privadas para usuários que não participam da interação. A ativação é compartilhada por todo o mundo. Private to Gamemasters, Blind to Gamemasters e Self Only respeitam os destinatários definidos pelo Foundry.",
         "HideSelfOnlyFromOthers": {
           "Name": "Ocultar mensagens Self Only de outros usuários",
           "Hint": "Para GMs: quando ativada, remove também os vestígios de mensagens Self Only enviadas por outros usuários. A alteração afeta apenas a sua visualização."

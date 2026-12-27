@@ -68,7 +68,7 @@
       },
       "PrivateMessages": {
         "Name": "Private Messages",
-        "Hint": "Removes private-message vestiges from users who are not part of the interaction. Private to Gamemasters, Blind to Gamemasters, and Self Only messages follow Foundry's configured recipients.",
+        "Hint": "Removes private-message vestiges from users who are not part of the interaction. Enabling this feature applies to everyone in the world. Private to Gamemasters, Blind to Gamemasters, and Self Only messages follow Foundry's configured recipients.",
         "HideSelfOnlyFromOthers": {
           "Name": "Hide other users' Self Only messages",
           "Hint": "For GMs: when enabled, also removes vestiges from Self Only messages sent by other users. This only affects your own view."
