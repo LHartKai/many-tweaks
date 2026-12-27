@@ -65,6 +65,14 @@
       "ConfigurationOrganizer": {
         "Name": "Configuration Organizer",
         "Hint": "Creates custom folders to visually group module categories in Foundry's Game Settings and Controls Configuration windows."
+      },
+      "PrivateMessages": {
+        "Name": "Private Messages",
+        "Hint": "Hides private ChatLog messages from users who are not involved in the interaction. Private to Gamemasters and Blind to Gamemasters are shown only to the author and involved GMs; Self Only leaves a vestige for GMs.",
+        "HideOtherSelfOnly": {
+          "Name": "Hide other users' Self Only messages",
+          "Hint": "Personal GM preference. Can only be enabled while Private Messages is active; when enabled, removes Self Only message vestiges authored by other users from your ChatLog."
+        }
       }
     },
     "ConfigurationOrganizer": {

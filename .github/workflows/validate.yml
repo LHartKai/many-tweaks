@@ -28,6 +28,8 @@ jobs:
         run: node --test tests/easy-prototype-token.test.js
       - name: Run Actor Type Filtering and Search tests
         run: node --test tests/actor-type-filtering-and-search.test.js
+      - name: Run Private Messages tests
+        run: node --test tests/private-messages.test.js
       - name: Run feature and release version tests
         run: npm test
       - name: Verify Foundry release package
